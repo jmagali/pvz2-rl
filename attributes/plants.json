@@ -1,0 +1,47 @@
+{
+  "peashooter": {
+    "display_name": "Peashooter",
+    "sun_cost": 100,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 20,
+    "attack_interval": 1.5,
+    "projectile_speed": 1.5,
+    "piercing": false,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "sun_amount": null,
+    "sun_interval": null,
+    "blocks_zombies": false
+  },
+  "sunflower": {
+    "display_name": "Sunflower",
+    "sun_cost": 50,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": null,
+    "attack_interval": null,
+    "projectile_speed": null,
+    "piercing": null,
+    "range": null,
+    "target": null,
+    "sun_amount": 50,
+    "sun_interval": 24,
+    "blocks_zombies": false
+  },
+  "wallnut": {
+    "display_name": "Wall-nut",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 4000,
+    "damage": null,
+    "attack_interval": null,
+    "projectile_speed": null,
+    "piercing": null,
+    "range": null,
+    "target": null,
+    "sun_amount": null,
+    "sun_interval": null,
+    "blocks_zombies": true
+  }
+}
