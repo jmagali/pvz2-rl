@@ -3,7 +3,7 @@ import random
 from collections import Counter
 from functools import lru_cache
 import pygame
-from game import CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from game import BLAST_SECONDS, CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -46,12 +46,10 @@ SPEEDS_PER_ROW = 4
 CYCLE_SECONDS = 0.8
 POSES = 16
 
-# How long the sun animations last, in seconds of game time.
-# They finish at the moment the game adds the sun to the counter.
-SUN_FLY = 0.8
+# How long a sun lies still before it is collected for the AI, in seconds of game time
 SUN_REST = 0.6
-SUN_FALL = 3.5
-SUN_POP = 0.6
+# How close to the middle of a sun the mouse has to be to pick it up, in cells
+SUN_REACH = 0.35
 
 # Models are drawn on a 200 x 200 canvas, then shrunk, which smooths their edges
 CANVAS = 200
@@ -90,6 +88,102 @@ def draw_peashooter(canvas):
     pygame.draw.rect(canvas, LEAF, (164, 52, 14, 52), border_radius=5)
     pygame.draw.circle(canvas, PEA_GREEN, (94, 78), 46)
     draw_eyes(canvas, (82, 66, 15), (116, 66, 15), look=(1, 0))
+
+def draw_pea_head(canvas, centre, size):
+    x, y = centre
+    pygame.draw.rect(canvas, PEA_GREEN, (x, y - 18 * size, 74 * size, 38 * size))
+    pygame.draw.rect(canvas, LEAF, (x + 66 * size, y - 25 * size, 14 * size, 52 * size), border_radius=4)
+    pygame.draw.circle(canvas, PEA_GREEN, centre, 44 * size)
+    draw_eyes(canvas, (x - 13 * size, y - 11 * size, 15 * size), (x + 19 * size, y - 11 * size, 15 * size), look=(1, 0))
+
+def draw_threepeater(canvas):
+    for x, y in ((104, 38), (62, 82), (116, 112)):
+        pygame.draw.line(canvas, LEAF, (96, 172), (x, y), 11)
+    pygame.draw.ellipse(canvas, LEAF, (48, 160, 96, 24))
+    for centre in ((104, 38), (62, 82), (116, 116)):
+        draw_pea_head(canvas, centre, 0.68)
+
+def draw_kernel_pult(canvas):
+    # The arm with its basket reaches back over its head
+    pygame.draw.line(canvas, LEAF, (104, 150), (40, 62), 12)
+    pygame.draw.ellipse(canvas, "#8A5624", (12, 36, 58, 34))
+    pygame.draw.circle(canvas, SUN_COLOUR, (41, 38), 13)
+    pygame.draw.ellipse(canvas, SUN_COLOUR, (66, 40, 80, 132))
+    for y in range(66, 160, 22):
+        pygame.draw.line(canvas, "#DDA31A", (76, y), (136, y), 4)
+    pygame.draw.polygon(canvas, "#5FA83A", [(58, 96), (106, 182), (54, 178)])
+    pygame.draw.polygon(canvas, "#5FA83A", [(154, 96), (106, 182), (158, 178)])
+    draw_eyes(canvas, (92, 84, 15), (124, 84, 15), look=(1, 0))
+
+def draw_snapdragon(canvas):
+    draw_stem(canvas)
+    for angle in (150, 185, 220, 255):
+        pygame.draw.circle(canvas, "#C9302C", pygame.Vector2(88, 80) + pygame.Vector2(46, 0).rotate(angle), 20)
+    pygame.draw.circle(canvas, "#F0652F", (88, 80), 46)
+    pygame.draw.polygon(canvas, "#F0652F", [(100, 46), (182, 62), (176, 84), (100, 92)])
+    pygame.draw.polygon(canvas, "#F7B23B", [(98, 94), (164, 100), (150, 120), (92, 124)])
+    draw_eyes(canvas, (78, 66, 15), (112, 66, 15), look=(1, 0))
+
+def draw_spikes(canvas, colour, height):
+    for x in range(30, 171, 28):
+        pygame.draw.polygon(canvas, colour, [(x - 13, 156), (x + 13, 156), (x, 156 - height)])
+
+def draw_spikeweed(canvas):
+    draw_spikes(canvas, "#C9D3A2", 46)
+    pygame.draw.rect(canvas, "#5E8F3A", (16, 142, 168, 40), border_radius=18)
+    draw_eyes(canvas, (84, 160, 13), (116, 160, 13))
+
+def draw_spikerock(canvas):
+    draw_spikes(canvas, "#D5DADF", 70)
+    pygame.draw.polygon(canvas, "#7B848C", [(10, 184), (20, 140), (60, 128), (140, 128), (180, 140), (190, 184)])
+    draw_eyes(canvas, (82, 156, 15), (118, 156, 15))
+
+# "asleep" is 1 while it recovers from throwing a zombie back
+def draw_spring_bean(canvas, asleep=0):
+    for y in (178, 164, 150):
+        pygame.draw.ellipse(canvas, "#8A949C", (68, y - 8, 64, 14), 6)
+    top = 92 if asleep else 70
+    pygame.draw.ellipse(canvas, "#7CC24A", (52, top, 96, 146 - top + 6))
+    if asleep:
+        for x in (82, 118):
+            pygame.draw.arc(canvas, BLACK, (x - 13, 104, 26, 20), math.pi, 2 * math.pi, 5)
+    else:
+        draw_eyes(canvas, (83, 102, 16), (117, 102, 16))
+
+def draw_cherry_bomb(canvas):
+    pygame.draw.line(canvas, LEAF, (62, 110), (104, 34), 9)
+    pygame.draw.line(canvas, LEAF, (140, 116), (104, 34), 9)
+    pygame.draw.ellipse(canvas, LEAF, (100, 22, 58, 26))
+    for x, y in ((60, 126), (142, 132)):
+        pygame.draw.circle(canvas, "#D8242C", (x, y), 42)
+        draw_eyes(canvas, (x - 14, y - 6, 13), (x + 14, y - 6, 13))
+
+# "empty" is 1 while it reloads
+def draw_coconut_cannon(canvas, empty=0):
+    pygame.draw.ellipse(canvas, LEAF, (30, 150, 140, 34))
+    pygame.draw.polygon(canvas, "#8A5A30", [(34, 84), (150, 66), (150, 146), (34, 150)])
+    pygame.draw.circle(canvas, "#8A5A30", (46, 118), 36)
+    pygame.draw.ellipse(canvas, "#5E3A1C", (132, 62, 40, 88))
+    if not empty:
+        pygame.draw.circle(canvas, "#B98A55", (156, 106), 24)
+    draw_eyes(canvas, (62, 104, 15), (96, 104, 15), look=(1, 0))
+
+# A blast and Snapdragon's fire are drawn over 3 x 3 cells and 3 x 2 cells
+def draw_blast(canvas):
+    for radius, colour in ((96, "#E8452A"), (74, "#F7922E"), (48, "#FFE27A")):
+        for i in range(8):
+            pygame.draw.circle(canvas, colour, pygame.Vector2(100, 100) + pygame.Vector2(radius * 0.62, 0).rotate(i * 45), radius * 0.36)
+        pygame.draw.circle(canvas, colour, (100, 100), radius * 0.7)
+
+def draw_flames(canvas):
+    for y in (34, 100, 166):
+        for x, radius in ((30, 16), (74, 24), (124, 30), (170, 24)):
+            pygame.draw.circle(canvas, "#F0562A", (x, y), radius)
+            pygame.draw.circle(canvas, "#FFC63B", (x - 4, y), radius * 0.55)
+
+def draw_butter(canvas):
+    pygame.draw.polygon(canvas, "#FFE88A", [(40, 120), (70, 70), (170, 70), (150, 120)])
+    pygame.draw.rect(canvas, "#F7D34A", (40, 118, 110, 34))
 
 # A peashooter with a leaf at the back of its head and angry brows
 def draw_repeater(canvas):
@@ -206,11 +300,22 @@ PLANT_MODELS = {
     "bloomerang": draw_bloomerang,
     "bonkchoy": draw_bonk_choy,
     "iceberglettuce": draw_iceberg_lettuce,
-    "twinsunflower": draw_twin_sunflower
+    "twinsunflower": draw_twin_sunflower,
+    "kernelpult": draw_kernel_pult,
+    "snapdragon": draw_snapdragon,
+    "spikeweed": draw_spikeweed,
+    "springbean": draw_spring_bean,
+    "threepeater": draw_threepeater,
+    "spikerock": draw_spikerock,
+    "cherrybomb": draw_cherry_bomb,
+    "coconutcannon": draw_coconut_cannon
 }
 
-# A fist stays stretched out for this long after a punch, in seconds
+# A fist stays stretched out for this long after a punch, and fire stays visible for this long, in seconds
 PUNCH_SECONDS = 0.2
+FLAME_SECONDS = 0.4
+# How high lobbed projectiles fly, in cells
+LOB_HEIGHT = 0.9
 
 # Puts a black copy of the shape behind it, shifted in every direction
 def add_outline(canvas):
@@ -301,15 +406,15 @@ def mower_at(game, size, position):
     return row if SIDEBAR_WIDTH <= position[0] < LAWN_LEFT and 0 <= row < game.rows else None
 
 # The cards to choose plants from before the level starts, as {plant number: box}
-CHOICES_PER_ROW = 4
+CHOICES_PER_ROW = 6
 
 def choice_cards(screen, game):
-    width, height, gap = 180, 120, 14
+    width, height, gap = 178, 104, 10
     left = LAWN_LEFT + (screen.get_width() - LAWN_LEFT - CHOICES_PER_ROW * (width + gap) + gap) // 2
     cards = {}
     for i in range(len(game.plant_types)):
         row, col = divmod(i, CHOICES_PER_ROW)
-        cards[i] = pygame.Rect(left + col * (width + gap), 100 + row * (height + gap), width, height)
+        cards[i] = pygame.Rect(left + col * (width + gap), 84 + row * (height + gap), width, height)
     return cards
 
 def choice_at(screen, game, position):
@@ -320,7 +425,7 @@ def choice_at(screen, game, position):
 
 def start_button(screen):
     button = pygame.Rect(0, 0, 300, 56)
-    button.midbottom = ((LAWN_LEFT + screen.get_width()) // 2, screen.get_height() - 24)
+    button.midbottom = ((LAWN_LEFT + screen.get_width()) // 2, screen.get_height() - 14)
     return button
 
 # Returns the (row, column) of the lawn at this position, or None
@@ -399,11 +504,26 @@ def draw_plants(screen, game, size):
         stats, details = game.plant_types[plant.type], ()
         if stats["range"] == "close" and plant.timer > to_ticks(stats["attack_interval"] - PUNCH_SECONDS):
             details = (plant.side,)
+        elif (stats["sleep_time"] or stats["manual"]) and plant.timer > 0:
+            details = (1,)
         screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
         
         fraction = plant.health / game.plant_types[plant.type]["max_health"]
         if fraction < 1:
             draw_health_bar(screen, x + size // 2, y + size - 10, size // 2, fraction)
+
+# Fire and explosions, over the plants and zombies
+def draw_effects(screen, game, size):
+    for plant in game.plants:
+        stats = game.plant_types[plant.type]
+        if stats["thaws"] and not stats["fuse_time"] and plant.timer > to_ticks(stats["attack_interval"] - FLAME_SECONDS):
+            flames = pygame.transform.scale(make_model(draw_flames, 3 * size), (2 * size, 3 * size))
+            flames.set_alpha(190)
+            screen.blit(flames, (LAWN_LEFT + (plant.col + 1) * size, (plant.row - 1) * size))
+    for blast in game.blasts:
+        model = make_model(draw_blast, 3 * size).copy()
+        model.set_alpha(round(230 * blast.ticks / to_ticks(BLAST_SECONDS)))
+        screen.blit(model, (LAWN_LEFT + (blast.col - 1) * size, (blast.row - 1) * size))
 
 # "progress" goes from 0 to 1 between the previous tick and the latest one. These two work out
 # where something was at that moment, which gives the in-between frames.
@@ -418,11 +538,26 @@ def zombie_x(game, zombie, progress):
 def draw_projectiles(screen, game, size, progress):
     for projectile in game.projectiles:
         # Level with the peashooter's snout
-        centre = (LAWN_LEFT + round(projectile_x(projectile, progress) * size), round((projectile.row + 0.39) * size))
+        x = projectile_x(projectile, progress)
+        centre = (LAWN_LEFT + round(x * size), round((projectile.row + 0.39) * size))
+        if game.plant_types[projectile.type]["lobbed"]:
+            flown = min(max((x - projectile.home) / max(projectile.aim - projectile.home, 0.1), 0), 1)
+            centre = (centre[0], centre[1] - round(LOB_HEIGHT * size * math.sin(math.pi * flown)))
+            if projectile.butter:
+                model = make_model(draw_butter, size // 3)
+                screen.blit(model, model.get_rect(center=centre))
+            else:
+                pygame.draw.circle(screen, BLACK, centre, size // 14)
+                pygame.draw.circle(screen, SUN_COLOUR, centre, size // 18)
+            continue
         if game.plant_types[projectile.type]["max_targets"] > 1:
             # Spins as it flies
             model = pygame.transform.rotate(make_model(draw_boomerang, size // 3), -projectile.x * 240)
             screen.blit(model, model.get_rect(center=centre))
+            continue
+        if game.plant_types[projectile.type]["splash_damage"]:
+            pygame.draw.circle(screen, BLACK, centre, size // 6)
+            pygame.draw.circle(screen, "#B98A55", centre, size // 7)
             continue
         pygame.draw.circle(screen, BLACK, centre, size // 11)
         pygame.draw.circle(screen, PEA_GREEN, centre, size // 14)
@@ -434,7 +569,10 @@ def draw_zombies(screen, game, size, progress):
         # Line the middle of the model up with the middle of the zombie's body
         centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
         y = zombie.row * size
-        screen.blit(make_model(draw_zombie, size, zombie.name, 0 if zombie.frozen else pose, zombie.eating, zombie.frozen > 0), (centre_x - size // 2, y))
+        screen.blit(make_model(draw_zombie, size, zombie.name, 0 if zombie.frozen else pose, zombie.eating, zombie.frozen > 0 and not zombie.buttered), (centre_x - size // 2, y))
+        if zombie.buttered and zombie.frozen:
+            butter = make_model(draw_butter, size // 2)
+            screen.blit(butter, butter.get_rect(center=(centre_x, y + size // 8)))
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
@@ -465,9 +603,32 @@ def draw_moving_sun(screen, start, landing, left, travel_time, hop, size):
         position.y -= hop * 4 * progress * (1 - progress)
     draw_sun_at(screen, position, size // 2)
 
-# The timers in the game already say when the next suns are due, so the animations are worked
-# out from them. The game itself does not need to know about flying suns.
+# Returns the sun on the lawn at this position that can be picked up, or None
+def sun_at(game, size, position):
+    # The latest one is drawn on top
+    for sun in reversed(game.suns):
+        x, y = sun.position()
+        if sun.flying is None and math.dist(position, (LAWN_LEFT + x * size, y * size)) <= SUN_REACH * size:
+            return sun
+    return None
+
+# The suns a person has to pick up
+def draw_lawn_suns(screen, game, size, progress):
+    for sun in game.suns:
+        x, y = sun.position(progress)
+        position = pygame.Vector2(LAWN_LEFT + x * size, y * size)
+        if sun.flying is not None:
+            left = (sun.flying + 1 - progress) * TICK_SECONDS
+            position = position.lerp(SUN_COUNTER, min(max(1 - left / SUN_FLY, 0), 1))
+        draw_sun_at(screen, position, size // 2)
+
+# The suns that are collected for the AI. The timers in the game already say when the next ones are due,
+# so the animations are worked out from them, and end when the game adds the sun to the counter.
 def draw_suns(screen, game, size, progress):
+    if not game.auto_collect:
+        draw_lawn_suns(screen, game, size, progress)
+        return
+
     # Time left in the current tick
     extra = (1 - progress) * TICK_SECONDS
     
@@ -489,7 +650,7 @@ def draw_suns(screen, game, size, progress):
             start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
             # One sun for every 50, next to each other
             for i in range(stats["sun_amount"] // 50):
-                draw_moving_sun(screen, start, (landing[0] - i * size * 0.5, landing[1]), left * TICK_SECONDS + extra, SUN_POP, size * 0.4, size)
+                draw_moving_sun(screen, start, (landing[0] - i * size * 0.5, landing[1]), left * TICK_SECONDS + extra, SUN_POP, size * SUN_HOP, size)
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):
@@ -498,25 +659,25 @@ def draw_chooser(screen, game, playing):
     screen.blit(shade, (LAWN_LEFT, 0))
     middle = (LAWN_LEFT + screen.get_width()) // 2
     title = "Choose your plants" if playing else "The AI is choosing its plants"
-    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 52))
+    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 44))
     
     for plant_type, card in choice_cards(screen, game).items():
         stats = game.plant_types[plant_type]
         draw_box(screen, CARD_COLOUR, card)
-        screen.blit(plant_model(game.plant_names[plant_type], 78), (card.x + 8, card.y + 6))
-        draw_text(screen, str(stats["sun_cost"]), 36, TEXT_DARK, center=(card.right - 42, card.y + 46))
-        draw_text(screen, stats["display_name"], 24, TEXT_DARK, center=(card.centerx, card.bottom - 18))
+        screen.blit(plant_model(game.plant_names[plant_type], 70), (card.x + 10, card.y + 4))
+        draw_text(screen, str(stats["sun_cost"]), 36, TEXT_DARK, center=(card.right - 42, card.y + 40))
+        draw_text(screen, stats["display_name"], 24, TEXT_DARK, center=(card.centerx, card.bottom - 16))
         if plant_type in game.chosen:
             pygame.draw.rect(screen, SUN_COLOUR, card, 6)
     
-    draw_text(screen, "Zombies in this level", 30, TEXT_LIGHT, center=(middle, 392))
+    draw_text(screen, "Zombies in this level", 30, TEXT_LIGHT, center=(middle, 442))
     counts = Counter(spawn["zombie"] for spawn in game.spawns)
     names = [name for name in game.zombie_types if counts[name]]
     for i, name in enumerate(names):
         x = middle + round((i - (len(names) - 1) / 2) * 170)
         model = make_model(draw_zombie, 100, name, 0, False, False)
-        screen.blit(model, model.get_rect(center=(x - 24, 462)))
-        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + 22, 462))
+        screen.blit(model, model.get_rect(center=(x - 24, 502)))
+        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + 22, 502))
     
     if playing:
         button = start_button(screen)
@@ -565,6 +726,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_plants(screen, game, size)
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
+    draw_effects(screen, game, size)
     draw_removed(screen, size, removed)
     draw_sidebar(screen, game, controls, real_seconds)
     if game.status == PLAYING:

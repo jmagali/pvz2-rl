@@ -41,10 +41,12 @@ class training_environemnt(gym.Env):
         self.cols = cols
         
         self.number_of_plants = len(load_attributes("plants"))
+        # Plants that have to be clicked to shoot, which the AI has no move for
+        self.manual_plants = [i for i, stats in enumerate(load_attributes("plants").values()) if stats.get("manual")]
         self.zombie_numbers = {name: i for i, name in enumerate(load_attributes("zombies"))}
         
         # TODO: Later, add plant food (max 10?) to the observations
-        # TODO: Later, add placing plant food and releasing lawn mowers to the actions
+        # TODO: Later, add placing plant food and releasing lawn mowers to the actions, and firing the Coconut Cannon
         
         def box(*shape):
             return spaces.Box(low=0.0, high=1.0, shape=shape, dtype=np.float32)
@@ -56,9 +58,12 @@ class training_environemnt(gym.Env):
             "seed_recharge": box(self.number_of_plants),
             "plant_position_grid": box(self.rows, self.cols, self.number_of_plants),
             "plant_health_grid": box(self.rows, self.cols),
+            # Spring Beans that are asleep, which zombies can eat
+            "plant_asleep_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
+            # Zombies that can't move because of ice or butter
             "zombie_frozen_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
@@ -98,6 +103,7 @@ class training_environemnt(gym.Env):
             # The AI always fills every slot, so it never has to put a plant back
             choose[:] = True
             choose[self.game.chosen] = False
+            choose[self.manual_plants] = False
         # Waiting gets the AI nowhere while it still has to choose
         return np.concatenate(([self.game.status != CHOOSING], allowed.ravel(), choose))
     
@@ -118,6 +124,8 @@ class training_environemnt(gym.Env):
         
         for plant in game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
+            if game.plant_types[plant.type]["sleep_time"] and plant.timer > 0:
+                obs["plant_asleep_grid"][plant.row, plant.col] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / game.plant_types[plant.type]["max_health"]
         
         obs["zombie_front"][:] = 1
@@ -158,7 +166,7 @@ class training_environemnt(gym.Env):
     def start_step(self, action):
         if action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
-            if self.game.status == CHOOSING and plant_type not in self.game.chosen:
+            if self.game.status == CHOOSING and plant_type not in self.game.chosen + self.manual_plants:
                 self.game.choose(plant_type)
                 # No game time passes until every slot is filled
                 if len(self.game.chosen) == self.game.slots:
