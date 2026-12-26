@@ -1,0 +1,78 @@
+import pygame
+import renderer
+from game import PLAYING
+
+# What the person at the window has chosen. None of this is seen by the AI.
+class Controls:
+    def __init__(self):
+        # How fast the window plays: one of renderer.SPEEDS, where 1 is normal speed. Does not change the game itself.
+        self.speed = 1
+        # True when a person plays instead of the AI
+        self.playing = False
+        # The plant number that was picked up, renderer.SHOVEL, or None
+        self.selected = None
+
+    # Reacts to a key or a click. Returns True when a new game should start.
+    def handle(self, event, screen, game, size):
+        if event.type == pygame.KEYDOWN:
+            if event.unicode in [str(i + 1) for i in range(len(renderer.SPEEDS))]:
+                self.speed = renderer.SPEEDS[int(event.unicode) - 1]
+            elif event.key == pygame.K_p:
+                return self.switch_player()
+            elif event.key == pygame.K_r:
+                self.selected = None
+                return True
+            elif event.key == pygame.K_ESCAPE:
+                self.selected = None
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1:
+                return self.click(event.pos, screen, game, size)
+            elif event.button == 3:
+                self.selected = None
+        return False
+
+    def switch_player(self):
+        self.playing = not self.playing
+        self.selected = None
+        return True
+
+    def click(self, position, screen, game, size):
+        speed = renderer.speed_at(screen, position)
+        if speed is not None:
+            self.speed = speed
+            return False
+        if renderer.player_button(screen).collidepoint(position):
+            return self.switch_player()
+
+        cell = renderer.cell_at(game, size, position)
+        if game.status != PLAYING:
+            self.selected = None
+            return cell is not None
+        if not self.playing:
+            return False
+
+        if cell is not None:
+            self.use_selected(game, *cell)
+        elif renderer.shovel_button(screen).collidepoint(position):
+            self.select(renderer.SHOVEL)
+        else:
+            plant_type = renderer.seed_packet_at(game, position)
+            if plant_type is not None and game.is_ready(plant_type):
+                self.select(plant_type)
+        return False
+
+    # Clicking the same thing again puts it back
+    def select(self, choice):
+        self.selected = None if self.selected == choice else choice
+
+    # Follows the same rules as the AI. The choice is kept when the move isn't allowed.
+    def use_selected(self, game, row, col):
+        if self.selected is None:
+            return
+        elif self.selected == renderer.SHOVEL:
+            done = game.remove(row, col)
+        else:
+            done = game.place(row, col, self.selected)
+
+        if done:
+            self.selected = None
