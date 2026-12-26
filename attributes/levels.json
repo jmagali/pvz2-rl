@@ -1,0 +1,22 @@
+{
+  "level_1": {
+    "starting_sun": 50,
+    "sky_sun_amount": 50,
+    "sky_sun_interval": 10,
+    "spawns": [
+      { "time": 30, "zombie": "basic" },
+      { "time": 55, "zombie": "basic" },
+      { "time": 75, "zombie": "basic" },
+      { "time": 95, "zombie": "conehead" },
+      { "time": 110, "zombie": "basic" },
+      { "time": 125, "zombie": "basic" },
+      { "time": 140, "zombie": "conehead" },
+      { "time": 155, "zombie": "basic" },
+      { "time": 170, "zombie": "basic" },
+      { "time": 172, "zombie": "basic" },
+      { "time": 174, "zombie": "conehead" },
+      { "time": 176, "zombie": "conehead" },
+      { "time": 180, "zombie": "buckethead" }
+    ]
+  }
+}
