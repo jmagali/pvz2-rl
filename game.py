@@ -30,6 +30,8 @@ PLANT_DEFAULTS = {
     "lobbed": False,        # Whether projectiles are thrown in an arc. Only changes how they look.
     "rows_each_side": 0,    # Rows above and below that are shot at too
     "area": None,           # For range "area": rows above and below, cells behind, and cells ahead
+    "manual": False,        # Whether it only shoots when a person clicks it. The AI can't bring these.
+    "splash_damage": None,  # For zombies in the 3 x 3 cells around the one that was hit
     "thaws": False,         # Whether its fire melts frozen zombies
     "fuse_time": None,      # Explodes once after this time, and is then used up
     "butter_chance": 0, "butter_damage": None, "butter_time": None,
@@ -205,6 +207,18 @@ class Game:
         self.grid[row][col] = None
         return True
     
+    # Shoots with a plant that waits for a click. Returns whether it was loaded.
+    def fire(self, row, col):
+        plant = self.grid[row][col]
+        if self.status != PLAYING or plant is None or plant.timer > 0:
+            return False
+        stats = self.plant_types[plant.type]
+        if not stats["manual"]:
+            return False
+        self._shoot(plant, stats, row, col + 0.5)
+        plant.timer = to_ticks(stats["attack_interval"])
+        return True
+    
     # Sends off the mower in this row. Returns whether there was one waiting.
     def release_mower(self, row):
         mower = self.mowers[row]
@@ -270,7 +284,7 @@ class Game:
                 plant.made_sun = True
                 plant.timer = to_ticks(stats["sun_interval"])
             
-            if stats["range"] == "lane":
+            if stats["range"] == "lane" and not stats["manual"]:
                 x = plant.col + 0.5
                 rows = self._rows_near(plant.row, stats["rows_each_side"])
                 # Only shoot when a zombie in one of its rows is in front of the plant
@@ -311,6 +325,14 @@ class Game:
         # Fire melts ice, but not butter
         if thaws and not zombie.buttered:
             zombie.frozen = 0
+    
+    # Hurts the other zombies around the one that was hit
+    def _splash(self, target, damage):
+        col = min(max(int(target.x + ZOMBIE_WIDTH / 2), 0), self.cols - 1)
+        for zombie in self._zombies_in_area(target.row, col, 1, 1, 1):
+            if zombie is not target:
+                self._damage(zombie, damage)
+        self.blasts.append(Blast(target.row, col, to_ticks(BLAST_SECONDS)))
     
     def _shoot(self, plant, stats, row, x):
         aim = min((z.x for z in self.zombies if z.row == row and z.x + ZOMBIE_WIDTH >= x), default=self.cols)
@@ -357,6 +379,8 @@ class Game:
                     zombie.buttered = True
                     zombie.eating = False
                 projectile.hit.add(zombie)
+                if self.plant_types[projectile.type]["splash_damage"]:
+                    self._splash(zombie, self.plant_types[projectile.type]["splash_damage"])
                 projectile.targets -= 1
             
             # A boomerang turns around at the edge of the lawn or once it can't hit more, and hits again on the way back

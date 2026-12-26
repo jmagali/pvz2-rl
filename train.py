@@ -41,10 +41,12 @@ class training_environemnt(gym.Env):
         self.cols = cols
         
         self.number_of_plants = len(load_attributes("plants"))
+        # Plants that have to be clicked to shoot, which the AI has no move for
+        self.manual_plants = [i for i, stats in enumerate(load_attributes("plants").values()) if stats.get("manual")]
         self.zombie_numbers = {name: i for i, name in enumerate(load_attributes("zombies"))}
         
         # TODO: Later, add plant food (max 10?) to the observations
-        # TODO: Later, add placing plant food and releasing lawn mowers to the actions
+        # TODO: Later, add placing plant food and releasing lawn mowers to the actions, and firing the Coconut Cannon
         
         def box(*shape):
             return spaces.Box(low=0.0, high=1.0, shape=shape, dtype=np.float32)
@@ -101,6 +103,7 @@ class training_environemnt(gym.Env):
             # The AI always fills every slot, so it never has to put a plant back
             choose[:] = True
             choose[self.game.chosen] = False
+            choose[self.manual_plants] = False
         # Waiting gets the AI nowhere while it still has to choose
         return np.concatenate(([self.game.status != CHOOSING], allowed.ravel(), choose))
     
@@ -163,7 +166,7 @@ class training_environemnt(gym.Env):
     def start_step(self, action):
         if action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
-            if self.game.status == CHOOSING and plant_type not in self.game.chosen:
+            if self.game.status == CHOOSING and plant_type not in self.game.chosen + self.manual_plants:
                 self.game.choose(plant_type)
                 # No game time passes until every slot is filled
                 if len(self.game.chosen) == self.game.slots:

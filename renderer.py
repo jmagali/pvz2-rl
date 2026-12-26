@@ -160,6 +160,16 @@ def draw_cherry_bomb(canvas):
         pygame.draw.circle(canvas, "#D8242C", (x, y), 42)
         draw_eyes(canvas, (x - 14, y - 6, 13), (x + 14, y - 6, 13))
 
+# "empty" is 1 while it reloads
+def draw_coconut_cannon(canvas, empty=0):
+    pygame.draw.ellipse(canvas, LEAF, (30, 150, 140, 34))
+    pygame.draw.polygon(canvas, "#8A5A30", [(34, 84), (150, 66), (150, 146), (34, 150)])
+    pygame.draw.circle(canvas, "#8A5A30", (46, 118), 36)
+    pygame.draw.ellipse(canvas, "#5E3A1C", (132, 62, 40, 88))
+    if not empty:
+        pygame.draw.circle(canvas, "#B98A55", (156, 106), 24)
+    draw_eyes(canvas, (62, 104, 15), (96, 104, 15), look=(1, 0))
+
 # A blast and Snapdragon's fire are drawn over 3 x 3 cells and 3 x 2 cells
 def draw_blast(canvas):
     for radius, colour in ((96, "#E8452A"), (74, "#F7922E"), (48, "#FFE27A")):
@@ -299,7 +309,8 @@ PLANT_MODELS = {
     "springbean": draw_spring_bean,
     "threepeater": draw_threepeater,
     "spikerock": draw_spikerock,
-    "cherrybomb": draw_cherry_bomb
+    "cherrybomb": draw_cherry_bomb,
+    "coconutcannon": draw_coconut_cannon
 }
 
 # A fist stays stretched out for this long after a punch, and fire stays visible for this long, in seconds
@@ -495,7 +506,7 @@ def draw_plants(screen, game, size):
         stats, details = game.plant_types[plant.type], ()
         if stats["range"] == "close" and plant.timer > to_ticks(stats["attack_interval"] - PUNCH_SECONDS):
             details = (plant.side,)
-        elif stats["sleep_time"] and plant.timer > 0:
+        elif (stats["sleep_time"] or stats["manual"]) and plant.timer > 0:
             details = (1,)
         screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
         
@@ -545,6 +556,10 @@ def draw_projectiles(screen, game, size, progress):
             # Spins as it flies
             model = pygame.transform.rotate(make_model(draw_boomerang, size // 3), -projectile.x * 240)
             screen.blit(model, model.get_rect(center=centre))
+            continue
+        if game.plant_types[projectile.type]["splash_damage"]:
+            pygame.draw.circle(screen, BLACK, centre, size // 6)
+            pygame.draw.circle(screen, "#B98A55", centre, size // 7)
             continue
         pygame.draw.circle(screen, BLACK, centre, size // 11)
         pygame.draw.circle(screen, PEA_GREEN, centre, size // 14)

@@ -85,6 +85,8 @@ class Controls:
     # Follows the same rules as the AI. The choice is kept when the move isn't allowed.
     def use_selected(self, game, row, col):
         if self.selected is None:
+            # An empty hand fires the Coconut Cannon
+            game.fire(row, col)
             return
         elif self.selected == renderer.SHOVEL:
             done = game.remove(row, col)

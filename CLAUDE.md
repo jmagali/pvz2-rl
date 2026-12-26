@@ -35,7 +35,7 @@ By default every training game is a new random level. `python ppo.py --level lev
 
 `train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game unless you add `--level level_1`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
 
-- **Play yourself:** press P or click "Play yourself". This starts a new level. Choose up to 7 plants and click "Start the level". Then click a seed packet, then a cell. The shovel removes a plant, and clicking a lawn mower sends it off. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
+- **Play yourself:** press P or click "Play yourself". This starts a new level. Choose up to 7 plants and click "Start the level". Then click a seed packet, then a cell. The shovel removes a plant, clicking a lawn mower sends it off, and clicking a Coconut Cannon fires it. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
 - **Start again:** press R, or click the lawn when the level is over.
 - **Speed:** press 1 to 8, or click the buttons in the bottom left, for 1x, 2x, 3x, 4x, 10x, 25x, 50x or 100x speed.
 
@@ -56,7 +56,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
 - `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
-- `attributes/plants.json`: stats for Peashooter, Sunflower, Wall-nut and the plants from Ancient Egypt and Pirate Seas, without Grave Buster because there are no graves. Those stats come from plantsvszombies.wiki.gg (level 1). Guesses: projectile speeds, the attack intervals of Repeater, Threepeater and Spikerock, and Cherry Bomb's fuse. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end, because their position is their number.
+- `attributes/plants.json`: stats for Peashooter, Sunflower, Wall-nut and the plants from Ancient Egypt and Pirate Seas, without Grave Buster because there are no graves. Those stats come from plantsvszombies.wiki.gg (level 1). Guesses: projectile speeds, the attack intervals of Repeater, Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end, because their position is their number.
 - `attributes/zombies.json`: stats for the zombies. Placeholder values, not checked against a wiki.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up. Random levels are not in here.
 
@@ -64,10 +64,10 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 
 ## How the environment is set up
 
-- The lawn is 5 rows by 9 columns. There are 15 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
-- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming.
+- The lawn is 5 rows by 9 columns. There are 16 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
+- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. It can't bring plants with `manual`, which is only Coconut Cannon: a person fires it by clicking it, and the AI has no action for that.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
-- An action is one number from 0 to 735. 0 waits. 1 to 720 go through every cell, with 16 choices each: remove the plant, or place plant number `choice - 1`. The last 15 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
+- An action is one number from 0 to 781. 0 waits. 1 to 765 go through every cell, with 17 choices each: remove the plant, or place plant number `choice - 1`. The last 16 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
 - `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `train.py`), because some runs learned to dig up everything.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `train.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
@@ -101,7 +101,7 @@ The details are in the `TODO` comments in `train.py`. When one is finished, dele
    - [x] Random levels, so the model learns the game in general and not one level.
    - [x] The plants from Ancient Egypt, choosing 7 plants for each level, and lawn mowers.
    - [x] The plants from Pirate Seas.
-   - [ ] Plant food, more plants, and letting the AI send off lawn mowers.
+   - [ ] Plant food, more plants, and letting the AI send off lawn mowers and fire the Coconut Cannon.
 
 ## Training machine
 

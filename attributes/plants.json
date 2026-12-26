@@ -228,5 +228,18 @@
     "thaws": true,
     "fuse_time": 1,
     "blocks_zombies": false
+  },
+  "coconutcannon": {
+    "display_name": "Coconut Cannon",
+    "sun_cost": 400,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 900,
+    "attack_interval": 15,
+    "projectile_speed": 4,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "manual": true,
+    "splash_damage": 300
   }
 }
