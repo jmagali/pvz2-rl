@@ -14,6 +14,10 @@ TICK_SECONDS = 1 / TICKS_PER_SECOND
 # How far a zombie's body extends behind its front edge, in cells
 ZOMBIE_WIDTH = 0.6
 
+# Lawn mowers wait just left of the lawn. Speed is in cells per second.
+MOWER_WIDTH = 0.5
+MOWER_SPEED = 5
+
 PLAYING = "playing"
 WON = "won"
 LOST = "lost"
@@ -53,6 +57,12 @@ class Projectile:
     speed: float    # Cells per second
     damage: float
 
+@dataclass
+class Mower:
+    row: int
+    x: float = -MOWER_WIDTH # Left edge
+    moving: bool = False
+
 class Game:
     def __init__(self, rows, cols, rng, level="level_1"):
         self.rows = rows
@@ -80,6 +90,8 @@ class Game:
         self.grid = [[None] * cols for _ in range(rows)]
         self.zombies = []
         self.projectiles = []
+        # One for each row. A used mower is None.
+        self.mowers = [Mower(row) for row in range(rows)]
     
     @property
     def seconds(self):
@@ -123,6 +135,14 @@ class Game:
         self.grid[row][col] = None
         return True
     
+    # Sends off the mower in this row. Returns whether there was one waiting.
+    def release_mower(self, row):
+        mower = self.mowers[row]
+        if self.status != PLAYING or mower is None or mower.moving:
+            return False
+        mower.moving = True
+        return True
+    
     # Moves the game forward by one tick
     def tick(self):
         if self.status != PLAYING:
@@ -138,8 +158,10 @@ class Game:
         self._update_plants()
         self._update_projectiles()
         self._update_zombies()
+        self._update_mowers()
         
-        if any(zombie.x < 0 for zombie in self.zombies):
+        # A mower clears its row once. After that, nothing stops the zombies there.
+        if any(zombie.x < 0 and self.mowers[zombie.row] is None for zombie in self.zombies):
             self.status = LOST
         elif self.next_spawn == len(self.spawns) and not self.zombies:
             self.status = WON
@@ -205,7 +227,7 @@ class Game:
         for zombie in self.zombies:
             stats = self.zombie_types[zombie.name]
             col = int(zombie.x)
-            plant = self.grid[zombie.row][col] if col < self.cols else None
+            plant = self.grid[zombie.row][col] if 0 <= zombie.x < self.cols else None
             
             zombie.eating = plant is not None and self.plant_types[plant.type]["blocks_zombies"]
             if zombie.eating:
@@ -214,3 +236,15 @@ class Game:
                     self.grid[plant.row][plant.col] = None
             else:
                 zombie.x -= stats["speed"] * TICK_SECONDS
+    
+    def _update_mowers(self):
+        for row, mower in enumerate(self.mowers):
+            if mower is None:
+                continue
+            if any(zombie.row == row and zombie.x < 0 for zombie in self.zombies):
+                mower.moving = True
+            if mower.moving:
+                mower.x += MOWER_SPEED * TICK_SECONDS
+                self.zombies = [z for z in self.zombies if z.row != row or z.x > mower.x + MOWER_WIDTH]
+                if mower.x > self.cols:
+                    self.mowers[row] = None

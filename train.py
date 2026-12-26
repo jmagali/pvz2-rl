@@ -42,7 +42,7 @@ class training_environemnt(gym.Env):
         self.seed_slots = 3 
         self.number_of_plants = len(load_attributes("plants"))
         
-        # TODO: Later, add plant food (max 10?) and remaining lawn mowers (max 5) to the observations
+        # TODO: Later, add plant food (max 10?) to the observations
         # TODO: Later, add placing plant food and releasing lawn mowers to the actions
         
         def box(*shape):
@@ -58,6 +58,8 @@ class training_environemnt(gym.Env):
             "zombie_eating_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
+            # 1 for each row that still has its lawn mower waiting
+            "mowers": box(self.rows),
             "game_time": box(1)
         })
         
@@ -88,6 +90,7 @@ class training_environemnt(gym.Env):
         
         obs["sun"][0] = game.sun / MAX_SUN
         obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
+        obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         

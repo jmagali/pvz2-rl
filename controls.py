@@ -51,7 +51,10 @@ class Controls:
         if not self.playing:
             return False
 
-        if cell is not None:
+        row = renderer.mower_at(game, size, position)
+        if row is not None:
+            game.release_mower(row)
+        elif cell is not None:
             self.use_selected(game, *cell)
         elif renderer.shovel_button(screen).collidepoint(position):
             self.select(renderer.SHOVEL)

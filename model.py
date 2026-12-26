@@ -12,18 +12,16 @@ WAIT_HEAD_START = 7.0
 def to_layers(obs):
     plants = obs["plant_position_grid"]
     rows, cols, kinds = plants.shape
-    numbers = (*obs["sun"], *obs["seed_recharge"], *obs["game_time"])
+    grids = [obs[name] for name in ("plant_health_grid", "zombie_health_grid", "zombie_eating_grid")]
+    # Numbers about a row are repeated along it, and numbers about the whole game in every cell
+    grids += [obs[name][:, None] for name in ("zombie_front", "mowers")]
+    grids += [number for name in ("sun", "seed_recharge", "game_time") for number in obs[name]]
     
     # Filling in one array is quicker than stacking many small ones
-    layers = np.empty((kinds + 5 + len(numbers), rows, cols), dtype=np.float32)
+    layers = np.empty((kinds + len(grids) + 1, rows, cols), dtype=np.float32)
     layers[:kinds] = plants.transpose(2, 0, 1)
-    layers[kinds] = obs["plant_health_grid"]
-    layers[kinds + 1] = obs["zombie_health_grid"]
-    layers[kinds + 2] = obs["zombie_eating_grid"]
-    # Numbers about a row are repeated along it, and numbers about the whole game in every cell
-    layers[kinds + 3] = obs["zombie_front"][:, None]
-    for i, number in enumerate(numbers):
-        layers[kinds + 4 + i] = number
+    for i, grid in enumerate(grids, kinds):
+        layers[i] = grid
     # The same weights are used in every cell, so the network has to be told which column it is looking at
     layers[-1] = np.arange(cols) / (cols - 1)
     return layers

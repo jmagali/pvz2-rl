@@ -2,7 +2,7 @@ import math
 import random
 from functools import lru_cache
 import pygame
-from game import PLAYING, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from game import MOWER_SPEED, MOWER_WIDTH, PLAYING, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -19,6 +19,10 @@ WHITE = pygame.Color("#FFFFFF")
 # The bar to the left of the lawn, from top to bottom:
 # sun, seed packets, shovel, who is playing, time, speed buttons
 SIDEBAR_WIDTH = 160
+# Between the bar and the lawn, where the lawn mowers wait
+MOWER_STRIP = 72
+LAWN_LEFT = SIDEBAR_WIDTH + MOWER_STRIP
+STRIP_COLOUR = pygame.Color("#B9A77C")
 SUN_COUNTER = (36, 34)
 # Slots without a plant are drawn empty
 SEED_SLOTS = 7
@@ -105,6 +109,15 @@ def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (130, 30), (170, 70), 16)
     pygame.draw.polygon(canvas, "#6F7880", [(70, 85), (115, 130), (75, 170), (28, 172), (30, 125)])
 
+def draw_mower(canvas):
+    pygame.draw.line(canvas, "#7A828A", (70, 110), (22, 48), 12)
+    pygame.draw.line(canvas, BLACK, (10, 48), (40, 48), 14)
+    pygame.draw.rect(canvas, "#D8362A", (50, 88, 126, 50), border_radius=14)
+    pygame.draw.rect(canvas, "#4A5056", (88, 62, 50, 32), border_radius=6)
+    for x in (72, 152):
+        pygame.draw.circle(canvas, "#2E2E2E", (x, 144), 24)
+        pygame.draw.circle(canvas, "#C9CED3", (x, 144), 10)
+
 # Used until a plant gets a model of its own
 def draw_unknown_plant(canvas):
     draw_stem(canvas)
@@ -178,9 +191,10 @@ def draw_health_bar(screen, centre_x, y, width, fraction):
     pygame.draw.rect(screen, colour, bar.inflate(-2, -2), border_radius=3)
 
 def draw_lawn(screen, rows, cols, size):
+    pygame.draw.rect(screen, STRIP_COLOUR, (SIDEBAR_WIDTH, 0, MOWER_STRIP, rows * size))
     for r in range(rows):
         for c in range(cols):
-            cell = pygame.Rect(SIDEBAR_WIDTH + c * size, r * size, size, size)
+            cell = pygame.Rect(LAWN_LEFT + c * size, r * size, size, size)
             
             # To select the colour
             if (r + c) % 2 == 0:
@@ -220,9 +234,14 @@ def seed_packet_at(game, position):
             return slot
     return None
 
+# Returns the row whose lawn mower is at this position, or None
+def mower_at(game, size, position):
+    row = position[1] // size
+    return row if SIDEBAR_WIDTH <= position[0] < LAWN_LEFT and 0 <= row < game.rows else None
+
 # Returns the (row, column) of the lawn at this position, or None
 def cell_at(game, size, position):
-    row, col = position[1] // size, (position[0] - SIDEBAR_WIDTH) // size
+    row, col = position[1] // size, (position[0] - LAWN_LEFT) // size
     if 0 <= row < game.rows and 0 <= col < game.cols:
         return row, col
     return None
@@ -291,7 +310,7 @@ def draw_sidebar(screen, game, controls, real_seconds):
 
 def draw_plants(screen, game, size):
     for plant in game.plants:
-        x, y = SIDEBAR_WIDTH + plant.col * size, plant.row * size
+        x, y = LAWN_LEFT + plant.col * size, plant.row * size
         screen.blit(plant_model(game.plant_names[plant.type], size), (x, y))
         
         fraction = plant.health / game.plant_types[plant.type]["max_health"]
@@ -311,7 +330,7 @@ def zombie_x(game, zombie, progress):
 def draw_projectiles(screen, game, size, progress):
     for projectile in game.projectiles:
         # Level with the peashooter's snout
-        centre = (SIDEBAR_WIDTH + round(projectile_x(projectile, progress) * size), round((projectile.row + 0.39) * size))
+        centre = (LAWN_LEFT + round(projectile_x(projectile, progress) * size), round((projectile.row + 0.39) * size))
         pygame.draw.circle(screen, BLACK, centre, size // 11)
         pygame.draw.circle(screen, PEA_GREEN, centre, size // 14)
 
@@ -320,13 +339,20 @@ def draw_zombies(screen, game, size, progress):
     pose = int(seconds / CYCLE_SECONDS * POSES) % POSES
     for zombie in sorted(game.zombies, key=lambda z: z.row):
         # Line the middle of the model up with the middle of the zombie's body
-        centre_x = SIDEBAR_WIDTH + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
+        centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
         y = zombie.row * size
         screen.blit(make_model(draw_zombie, size, zombie.name, pose, zombie.eating), (centre_x - size // 2, y))
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
             draw_health_bar(screen, centre_x, y + size - 8, size // 2, fraction)
+
+def draw_mowers(screen, game, size, progress):
+    model = make_model(draw_mower, round(MOWER_STRIP * 0.95))
+    for mower in game.mowers:
+        if mower is not None:
+            x = mower.x - (MOWER_SPEED * TICK_SECONDS * (1 - progress) if mower.moving else 0)
+            screen.blit(model, model.get_rect(center=(LAWN_LEFT + round((x + MOWER_WIDTH / 2) * size), round((mower.row + 0.6) * size))))
 
 def draw_sun_at(screen, centre, size):
     model = make_model(draw_sun, size)
@@ -357,7 +383,7 @@ def draw_suns(screen, game, size, progress):
     drop, passed = divmod(max(game.ticks - 1, 0), interval)
     # The drop number picks the cell, so the sun keeps the same target while it falls
     cell = random.Random(drop)
-    x = SIDEBAR_WIDTH + (cell.randrange(game.cols) + 0.5) * size
+    x = LAWN_LEFT + (cell.randrange(game.cols) + 0.5) * size
     y = (cell.randrange(game.rows) + 0.5) * size
     draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size)
     
@@ -366,7 +392,7 @@ def draw_suns(screen, game, size, progress):
         if stats["sun_amount"]:
             # The timer has already restarted if the sun was added in this tick
             left = 0 if plant.made_sun else plant.timer
-            x, y = SIDEBAR_WIDTH + plant.col * size, plant.row * size
+            x, y = LAWN_LEFT + plant.col * size, plant.row * size
             start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
             draw_moving_sun(screen, start, landing, left * TICK_SECONDS + extra, SUN_POP, size * 0.4, size)
 
@@ -386,7 +412,7 @@ def draw_selected(screen, game, size, selected):
         return
 
     row, col = cell
-    corner = (SIDEBAR_WIDTH + col * size, row * size)
+    corner = (LAWN_LEFT + col * size, row * size)
     if selected != SHOVEL and game.can_place(row, col, selected):
         preview = plant_model(game.plant_names[selected], size).copy()
         preview.set_alpha(130)
@@ -399,7 +425,7 @@ def draw_removed(screen, size, removed):
     now = pygame.time.get_ticks()
     for (row, col), time in removed.items():
         if now - time < REMOVED_MILLISECONDS:
-            pygame.draw.rect(screen, REMOVED_COLOUR, (SIDEBAR_WIDTH + col * size, row * size, size, size), 5)
+            pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
 def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0):
     # The game stops moving once it is over
@@ -410,6 +436,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     # Peas go behind the plants, so they appear to come out of the snout
     draw_projectiles(screen, game, size, progress)
     draw_plants(screen, game, size)
+    draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
     draw_removed(screen, size, removed)
     draw_sidebar(screen, game, controls, real_seconds)
