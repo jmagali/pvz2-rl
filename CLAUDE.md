@@ -7,6 +7,12 @@ A reinforcement learning project for Plants vs. Zombies 2. The goal: the player 
 
 Explain reinforcement learning terms in plain language when they come up.
 
+## Workflow
+
+When the user suggests a change to how we work, add it to this list.
+
+- Make a separate commit for each feature, even when several are asked for together. Commit each one when it is finished, because features that change the same files are hard to separate afterwards.
+
 ## Run it
 
 Use Python 3.10 to 3.13. The code uses `match`, and `pygame` has no ready-made Windows install for 3.14.
