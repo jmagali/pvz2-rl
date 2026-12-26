@@ -56,7 +56,10 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
 - `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
-- `attributes/plants.json`: stats for Peashooter, Sunflower, Wall-nut and the plants from Ancient Egypt and Pirate Seas, without Grave Buster because there are no graves. Those stats come from plantsvszombies.wiki.gg (level 1). Guesses: projectile speeds, the attack intervals of Repeater, Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end, because their position is their number.
+- `attributes/plants/`: stats for the plants, in one file per world. `WORLDS` in `game.py` lists the worlds in order. So far there are Peashooter, Sunflower, Wall-nut and the plants from Ancient Egypt and Pirate Seas, without Grave Buster because there are no graves. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end of their world's file. That changes the numbers of the plants in later worlds, so older models stop fitting. The stats come from plantsvszombies.wiki.gg (level 1), except for these guesses:
+  - All worlds: projectile speeds.
+  - Ancient Egypt: the attack interval of Repeater.
+  - Pirate Seas: the attack intervals of Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted.
 - `attributes/zombies.json`: stats for the zombies. Placeholder values, not checked against a wiki.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up. Random levels are not in here.
 
@@ -72,8 +75,8 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `train.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
 - Observations are scaled to between 0 and 1. The last axis of `plant_position_grid` is the plant number.
-- The order of plants must match between the action and `plant_position_grid`. A plant's number is its position in `plants.json`.
-- Times in the JSON files are in seconds, distances are in cells, and speeds are in cells per second.
+- The order of plants must match between the action and `plant_position_grid`. A plant's number is its position in all files of `attributes/plants/` together, in the order of `WORLDS`.
+- Times in the JSON files are in seconds, distances are in cells, and speeds are in cells per second. The files are only read once, so restart the program after changing them.
 - `Game.tick()` moves the game by 0.1 seconds, and each step runs 5 ticks. `step` is split into `start_step`, the ticks and `finish_step`, so that `window.py` can draw between ticks.
 - The window draws up to 60 frames per second. `animate_tick` in `window.py` draws the in-between frames, which show positions between the last two ticks.
 - For the AI, the game adds sun by itself (`auto_collect` in `Game`). Its falling and flying suns are only drawn, timed to reach the counter when the sun is added. A person picks up each sun (`Sun` in `game.py`) by moving the mouse over it, which works as soon as it appears. It stays until it is picked up.

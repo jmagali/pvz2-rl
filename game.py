@@ -1,10 +1,18 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
 import json
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from levels import random_level
 
 ATTRIBUTES = Path(__file__).parent / "attributes"
+
+# Each world has a file with its plants in attributes/plants. A plant's number is its position in all of these
+# files together, in this order, so adding a plant also changes the numbers of the plants in later worlds.
+WORLDS = (
+    "players_house", "ancient_egypt", "pirate_seas", "wild_west", "far_future", "dark_ages", "big_wave_beach",
+    "frostbite_caves", "lost_city", "neon_mixtape_tour", "jurassic_marsh", "modern_day", "gem_plants"
+)
 
 # The game moves in small ticks so that peas and zombies cannot skip past each other.
 # Every timer is counted in whole ticks, which avoids decimal rounding errors building up.
@@ -21,7 +29,7 @@ SEED_SLOTS = 7
 MOWER_WIDTH = 0.5
 MOWER_SPEED = 5
 
-# What a plant in plants.json does not mention. Times are in seconds, and distances in cells.
+# What a plant in attributes/plants does not mention. Times are in seconds, and distances in cells.
 PLANT_DEFAULTS = {
     "damage": None, "attack_interval": None, "projectile_speed": None, "range": None,
     "projectiles": 1,       # Fired after each other in one shot
@@ -63,9 +71,31 @@ LOST = "lost"
 # The level name that makes up a new level for every game
 RANDOM_LEVEL = "random"
 
-def load_attributes(name):
+# Like dict(), but refuses equal names. JSON quietly keeps only the last one, so a plant that was added twice
+# would lose its first stats without anyone noticing.
+def unique_names(pairs):
+    data = {}
+    for name, value in pairs:
+        if name in data:
+            raise ValueError(f"{name} is listed twice in the attributes folder")
+        data[name] = value
+    return data
+
+def read_json(name):
     with open(ATTRIBUTES / f"{name}.json", encoding="utf-8") as file:
-        return json.load(file)
+        return json.load(file, object_pairs_hook=unique_names)
+
+# The files are only read once, because every training level creates a new Game. What was read is kept as text,
+# so that load_attributes gives everyone a copy of their own. Changing that copy can't affect another game.
+@lru_cache(maxsize=None)
+def attributes_text(name):
+    if name == "plants":
+        return json.dumps(unique_names(plant for world in WORLDS for plant in read_json(f"plants/{world}").items()))
+    return json.dumps(read_json(name))
+
+# "plants" gives the plants of all worlds together
+def load_attributes(name):
+    return json.loads(attributes_text(name))
 
 def to_ticks(seconds):
     return round(seconds * TICKS_PER_SECOND)
@@ -142,7 +172,7 @@ class Game:
         self.cols = cols
         self.rng = rng
         
-        # A plant's number is its position in plants.json
+        # A plant's number is its position in here
         plants = load_attributes("plants")
         self.plant_names = list(plants)
         self.plant_types = [PLANT_DEFAULTS | stats for stats in plants.values()]
