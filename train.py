@@ -56,9 +56,12 @@ class training_environemnt(gym.Env):
             "seed_recharge": box(self.number_of_plants),
             "plant_position_grid": box(self.rows, self.cols, self.number_of_plants),
             "plant_health_grid": box(self.rows, self.cols),
+            # Spring Beans that are asleep, which zombies can eat
+            "plant_asleep_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
+            # Zombies that can't move because of ice or butter
             "zombie_frozen_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
@@ -118,6 +121,8 @@ class training_environemnt(gym.Env):
         
         for plant in game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
+            if game.plant_types[plant.type]["sleep_time"] and plant.timer > 0:
+                obs["plant_asleep_grid"][plant.row, plant.col] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / game.plant_types[plant.type]["max_health"]
         
         obs["zombie_front"][:] = 1

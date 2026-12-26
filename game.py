@@ -21,6 +21,27 @@ SEED_SLOTS = 7
 MOWER_WIDTH = 0.5
 MOWER_SPEED = 5
 
+# What a plant in plants.json does not mention. Times are in seconds, and distances in cells.
+PLANT_DEFAULTS = {
+    "damage": None, "attack_interval": None, "projectile_speed": None, "range": None,
+    "projectiles": 1,       # Fired after each other in one shot
+    "max_targets": 1,       # Zombies that one projectile can hit
+    "returns": False,       # Whether projectiles fly back, like a boomerang
+    "lobbed": False,        # Whether projectiles are thrown in an arc. Only changes how they look.
+    "rows_each_side": 0,    # Rows above and below that are shot at too
+    "area": None,           # For range "area": rows above and below, cells behind, and cells ahead
+    "thaws": False,         # Whether its fire melts frozen zombies
+    "fuse_time": None,      # Explodes once after this time, and is then used up
+    "butter_chance": 0, "butter_damage": None, "butter_time": None,
+    "freeze_time": None,
+    "knockback": None, "sleep_time": None,
+    "sun_amount": None, "sun_interval": None,
+    "blocks_zombies": True
+}
+
+# How long an explosion stays visible, in seconds
+BLAST_SECONDS = 0.6
+
 # How far apart the peas of one shot fly, in cells
 SHOT_GAP = 0.3
 
@@ -59,7 +80,8 @@ class Zombie:
     x: float        # Front edge, the side that faces the house
     health: float
     eating: bool = False
-    frozen: int = 0 # Ticks until it can move again
+    frozen: int = 0 # Ticks until it can move again, because of ice or butter
+    buttered: bool = False  # Whether that is because of butter
 
 @dataclass
 class Projectile:
@@ -70,8 +92,17 @@ class Projectile:
     damage: float
     targets: int    # How many more zombies it can hit
     home: float     # Where it was shot from
+    aim: float      # Where the closest zombie was when it was shot
+    butter: bool = False
     returns: bool = False   # Whether it still has to turn around, like a boomerang
     hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+
+# An explosion. It has done its damage already, and is only kept to draw it.
+@dataclass
+class Blast:
+    row: int
+    col: int
+    ticks: int
 
 @dataclass
 class Mower:
@@ -88,7 +119,7 @@ class Game:
         # A plant's number is its position in plants.json
         plants = load_attributes("plants")
         self.plant_names = list(plants)
-        self.plant_types = list(plants.values())
+        self.plant_types = [PLANT_DEFAULTS | stats for stats in plants.values()]
         self.zombie_types = load_attributes("zombies")
         
         if level == RANDOM_LEVEL:
@@ -109,6 +140,7 @@ class Game:
         self.grid = [[None] * cols for _ in range(rows)]
         self.zombies = []
         self.projectiles = []
+        self.blasts = []
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
     
@@ -160,8 +192,8 @@ class Game:
         stats = self.plant_types[plant_type]
         self.sun -= stats["sun_cost"]
         self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
-        # Shooters are ready immediately, sun producers have to wait a full interval first
-        timer = to_ticks(stats["sun_interval"]) if stats["sun_interval"] else 0
+        # Shooters are ready immediately, sun producers and bombs have to wait first
+        timer = to_ticks(stats["sun_interval"] or stats["fuse_time"] or 0)
         self.grid[row][col] = Plant(plant_type, row, col, stats["max_health"], timer)
         return True
     
@@ -191,6 +223,10 @@ class Game:
         
         if self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             self.sun += self.level["sky_sun_amount"]
+        
+        for blast in self.blasts:
+            blast.ticks -= 1
+        self.blasts = [blast for blast in self.blasts if blast.ticks > 0]
         
         self._spawn_zombies()
         self._update_plants()
@@ -236,19 +272,54 @@ class Game:
             
             if stats["range"] == "lane":
                 x = plant.col + 0.5
-                # Only shoot when a zombie in this row is in front of the plant
-                if reach[plant.row] >= x:
-                    for i in range(stats["projectiles"]):
-                        self.projectiles.append(Projectile(
-                            plant.type, plant.row, x - i * SHOT_GAP, stats["projectile_speed"], stats["damage"],
-                            stats["max_targets"], x, stats["returns"]
-                        ))
+                rows = self._rows_near(plant.row, stats["rows_each_side"])
+                # Only shoot when a zombie in one of its rows is in front of the plant
+                if any(reach[row] >= x for row in rows):
+                    for row in rows:
+                        self._shoot(plant, stats, row, x)
                     plant.timer = to_ticks(stats["attack_interval"])
             
             elif stats["range"] == "close":
                 self._punch(plant, stats)
+            
+            elif stats["range"] == "area":
+                targets = self._zombies_in_area(plant.row, plant.col, *stats["area"])
+                for zombie in targets:
+                    self._damage(zombie, stats["damage"], stats["thaws"])
+                if stats["fuse_time"]:
+                    self.blasts.append(Blast(plant.row, plant.col, to_ticks(BLAST_SECONDS)))
+                    self.grid[plant.row][plant.col] = None
+                elif targets:
+                    plant.timer = to_ticks(stats["attack_interval"])
         
         self.zombies = [z for z in self.zombies if z.health > 0]
+    
+    # The row itself and the ones around it, without those outside the lawn
+    def _rows_near(self, row, each_side):
+        return range(max(row - each_side, 0), min(row + each_side + 1, self.rows))
+    
+    def _zombies_in_area(self, row, col, rows_each_side, behind, ahead):
+        rows = self._rows_near(row, rows_each_side)
+        return [
+            z for z in self.zombies
+            if z.row in rows and z.health > 0
+            and z.x <= col + 1 + ahead and z.x + ZOMBIE_WIDTH >= col - behind
+        ]
+    
+    def _damage(self, zombie, damage, thaws=False):
+        zombie.health -= damage
+        # Fire melts ice, but not butter
+        if thaws and not zombie.buttered:
+            zombie.frozen = 0
+    
+    def _shoot(self, plant, stats, row, x):
+        aim = min((z.x for z in self.zombies if z.row == row and z.x + ZOMBIE_WIDTH >= x), default=self.cols)
+        for i in range(stats["projectiles"]):
+            butter = stats["butter_chance"] > 0 and self.rng.random() < stats["butter_chance"]
+            self.projectiles.append(Projectile(
+                plant.type, row, x - i * SHOT_GAP, stats["projectile_speed"], stats["butter_damage"] if butter else stats["damage"],
+                stats["max_targets"], x, aim, butter, stats["returns"]
+            ))
     
     # Hits the closest zombie that is in the plant's own cell or the ones right in front of and behind it
     def _punch(self, plant, stats):
@@ -280,7 +351,11 @@ class Game:
             # In the order it meets them
             touched.sort(key=lambda z: z.x, reverse=projectile.speed < 0)
             for zombie in touched[:projectile.targets]:
-                zombie.health -= projectile.damage
+                self._damage(zombie, projectile.damage)
+                if projectile.butter:
+                    zombie.frozen = max(zombie.frozen, to_ticks(self.plant_types[projectile.type]["butter_time"]))
+                    zombie.buttered = True
+                    zombie.eating = False
                 projectile.hit.add(zombie)
                 projectile.targets -= 1
             
@@ -303,6 +378,7 @@ class Game:
             if zombie.frozen:
                 zombie.frozen -= 1
                 continue
+            zombie.buttered = False
             
             stats = self.zombie_types[zombie.name]
             col = int(zombie.x)
@@ -313,6 +389,13 @@ class Game:
                 zombie.frozen = to_ticks(self.plant_types[plant.type]["freeze_time"])
                 zombie.eating = False
                 self.grid[plant.row][plant.col] = None
+                continue
+            
+            # Spring Bean throws it back, and then sleeps. Zombies can eat it until it wakes up.
+            if plant is not None and self.plant_types[plant.type]["knockback"] and plant.timer == 0:
+                zombie.x = min(zombie.x + self.plant_types[plant.type]["knockback"], float(self.cols))
+                zombie.eating = False
+                plant.timer = to_ticks(self.plant_types[plant.type]["sleep_time"])
                 continue
             
             zombie.eating = plant is not None and self.plant_types[plant.type]["blocks_zombies"]
