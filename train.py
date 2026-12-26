@@ -10,7 +10,7 @@ TICKS_PER_STEP = TICKS_PER_SECOND // 2
 # Observations are divided by these, so that they end up between 0 and 1
 MAX_SUN = 1000
 MAX_ZOMBIE_HEALTH = 2500
-MAX_WAITING = 40            # Zombies of one type that still have to spawn
+MAX_WAITING = 80            # Zombies of one type that still have to spawn
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
 
 # A level is cut off after this many steps (10 minutes of game time)

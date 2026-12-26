@@ -1,7 +1,8 @@
 """Makes up random levels, so that training does not repeat the same one."""
 
 # Zombie health that spawns per second, on average, in the easiest and hardest levels. level_1 is about 28.
-EASIEST, HARDEST = 10, 45
+# With 8 plants and lawn mowers, an untrained model wins about 10% of these levels and a simple scripted player 93%.
+EASIEST, HARDEST = 20, 180
 # The first zombie always arrives between these times, in seconds
 FIRST_ZOMBIE = 20, 35
 # A zombie type can only appear once the level has lasted long enough to prepare for it:
