@@ -25,6 +25,8 @@ class Window:
     
     def new_game(self):
         self.env.reset()
+        # Whoever plays only changes together with a new game
+        self.env.game.auto_collect = not self.controls.playing
         # When the AI last removed a plant from each cell, so the window can point it out
         self.removed = {}
         # Real time spent watching this level, to compare with the game time. Stops when the level is over.

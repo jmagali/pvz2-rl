@@ -3,7 +3,7 @@ import random
 from collections import Counter
 from functools import lru_cache
 import pygame
-from game import BLAST_SECONDS, CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from game import BLAST_SECONDS, CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -46,12 +46,10 @@ SPEEDS_PER_ROW = 4
 CYCLE_SECONDS = 0.8
 POSES = 16
 
-# How long the sun animations last, in seconds of game time.
-# They finish at the moment the game adds the sun to the counter.
-SUN_FLY = 0.8
+# How long a sun lies still before it is collected for the AI, in seconds of game time
 SUN_REST = 0.6
-SUN_FALL = 3.5
-SUN_POP = 0.6
+# How close to the middle of a sun a click has to be, in cells
+SUN_REACH = 0.35
 
 # Models are drawn on a 200 x 200 canvas, then shrunk, which smooths their edges
 CANVAS = 200
@@ -605,9 +603,32 @@ def draw_moving_sun(screen, start, landing, left, travel_time, hop, size):
         position.y -= hop * 4 * progress * (1 - progress)
     draw_sun_at(screen, position, size // 2)
 
-# The timers in the game already say when the next suns are due, so the animations are worked
-# out from them. The game itself does not need to know about flying suns.
+# Returns the sun on the lawn at this position that can be picked up, or None
+def sun_at(game, size, position):
+    # The latest one is drawn on top
+    for sun in reversed(game.suns):
+        x, y = sun.position()
+        if sun.flying is None and math.dist(position, (LAWN_LEFT + x * size, y * size)) <= SUN_REACH * size:
+            return sun
+    return None
+
+# The suns a person has to pick up
+def draw_lawn_suns(screen, game, size, progress):
+    for sun in game.suns:
+        x, y = sun.position(progress)
+        position = pygame.Vector2(LAWN_LEFT + x * size, y * size)
+        if sun.flying is not None:
+            left = (sun.flying + 1 - progress) * TICK_SECONDS
+            position = position.lerp(SUN_COUNTER, min(max(1 - left / SUN_FLY, 0), 1))
+        draw_sun_at(screen, position, size // 2)
+
+# The suns that are collected for the AI. The timers in the game already say when the next ones are due,
+# so the animations are worked out from them, and end when the game adds the sun to the counter.
 def draw_suns(screen, game, size, progress):
+    if not game.auto_collect:
+        draw_lawn_suns(screen, game, size, progress)
+        return
+
     # Time left in the current tick
     extra = (1 - progress) * TICK_SECONDS
     
@@ -629,7 +650,7 @@ def draw_suns(screen, game, size, progress):
             start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
             # One sun for every 50, next to each other
             for i in range(stats["sun_amount"] // 50):
-                draw_moving_sun(screen, start, (landing[0] - i * size * 0.5, landing[1]), left * TICK_SECONDS + extra, SUN_POP, size * 0.4, size)
+                draw_moving_sun(screen, start, (landing[0] - i * size * 0.5, landing[1]), left * TICK_SECONDS + extra, SUN_POP, size * SUN_HOP, size)
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):

@@ -41,6 +41,13 @@ PLANT_DEFAULTS = {
     "blocks_zombies": True
 }
 
+# How long sun takes to fall from the sky, to pop out of a plant, and to fly to the counter, in seconds
+SUN_FALL = 3.5
+SUN_POP = 0.6
+SUN_FLY = 0.8
+# How high it jumps when it pops out of a plant, in cells
+SUN_HOP = 0.4
+
 # How long an explosion stays visible, in seconds
 BLAST_SECONDS = 0.6
 
@@ -99,6 +106,23 @@ class Projectile:
     returns: bool = False   # Whether it still has to turn around, like a boomerang
     hit: set = field(default_factory=set)   # The zombies it already hit in this direction
 
+# Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
+@dataclass(eq=False)
+class Sun:
+    amount: int
+    start: tuple    # (x, y) where it appears
+    landing: tuple  # (x, y) where it comes to rest
+    travel: int     # Ticks between those two
+    hop: float      # How high it jumps on the way
+    age: int = 0
+    flying: int | None = None   # Ticks until it reaches the counter, once it is picked up
+
+    # Where it is, "progress" of the way through the latest tick
+    def position(self, progress=1.0):
+        done = min(max(self.age - 1 + progress, 0) / self.travel, 1)
+        x, y = (a + (b - a) * done for a, b in zip(self.start, self.landing))
+        return x, y - self.hop * 4 * done * (1 - done)
+
 # An explosion. It has done its damage already, and is only kept to draw it.
 @dataclass
 class Blast:
@@ -137,6 +161,9 @@ class Game:
         self.chosen = []
         self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
+        # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
+        self.auto_collect = True
+        self.suns = []
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
         self.grid = [[None] * cols for _ in range(rows)]
@@ -207,6 +234,14 @@ class Game:
         self.grid[row][col] = None
         return True
     
+    # Picks up a sun from the lawn. It counts right away, and then flies to the counter.
+    def collect(self, sun):
+        if self.status != PLAYING or sun.flying is not None:
+            return False
+        self.sun += sun.amount
+        sun.flying = to_ticks(SUN_FLY)
+        return True
+
     # Shoots with a plant that waits for a click. Returns whether it was loaded.
     def fire(self, row, col):
         plant = self.grid[row][col]
@@ -236,8 +271,19 @@ class Game:
         self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
         
         if self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
-            self.sun += self.level["sky_sun_amount"]
+            if self.auto_collect:
+                self.sun += self.level["sky_sun_amount"]
+            else:
+                x, y = int(self.rng.integers(self.cols)) + 0.5, int(self.rng.integers(self.rows)) + 0.5
+                # Starts at the very top, so it can be picked up as soon as it is there
+                self.suns.append(Sun(self.level["sky_sun_amount"], (x, 0.0), (x, y), to_ticks(SUN_FALL), 0))
         
+        for sun in self.suns:
+            sun.age += 1
+            if sun.flying is not None:
+                sun.flying -= 1
+        self.suns = [sun for sun in self.suns if sun.flying is None or sun.flying > 0]
+
         for blast in self.blasts:
             blast.ticks -= 1
         self.blasts = [blast for blast in self.blasts if blast.ticks > 0]
@@ -278,9 +324,14 @@ class Game:
             if plant.timer > 0:
                 continue
             
-            # Sun goes straight to the counter, so the AI does not have to collect it
             if stats["sun_amount"]:
-                self.sun += stats["sun_amount"]
+                if self.auto_collect:
+                    self.sun += stats["sun_amount"]
+                else:
+                    # One sun for every 50, next to each other
+                    for i in range(stats["sun_amount"] // 50):
+                        landing = (plant.col + 0.75 - i * 0.5, plant.row + 0.75)
+                        self.suns.append(Sun(50, (plant.col + 0.5, plant.row + 0.4), landing, to_ticks(SUN_POP), SUN_HOP))
                 plant.made_sun = True
                 plant.timer = to_ticks(stats["sun_interval"])
             

@@ -54,6 +54,12 @@ class Controls:
             self.choose(position, screen, game)
             return False
 
+        # Sun goes first, also when it lies on top of something else
+        sun = renderer.sun_at(game, size, position)
+        if sun is not None:
+            game.collect(sun)
+            return False
+
         row = renderer.mower_at(game, size, position)
         if row is not None:
             game.release_mower(row)
