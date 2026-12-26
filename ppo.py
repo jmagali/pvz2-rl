@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from game import RANDOM_LEVEL, TICK_SECONDS, WON, load_attributes
 from model import PlantModel, to_layers
-from runs import LEADERBOARD, MODELS, find_run, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
+from runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
 from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
 # Steps in a new run, over all games
@@ -306,10 +306,8 @@ def train_several(number, options, folder=MODELS):
 
 # Tests every saved model again, for when the levels or the game have changed
 def rank_again(folder=MODELS):
-    env = training_environemnt()
-    settings = PlantModel(layers=len(to_layers(env.reset()[0])), choices=env.choices).settings
     for path, run in ranked_runs(folder):
-        if run["settings"] != settings:
+        if not fits_game(run):
             print(f"{path.stem}: made for a different version of the game, skipped")
             continue
         run["scores"] = test_levels(load_model(run))

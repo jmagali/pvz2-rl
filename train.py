@@ -168,14 +168,16 @@ def load_player(env, use_random, name=None):
     
     # Imported here because it is slow, and only needed for a trained model
     import torch
-    from runs import find_run, load_model, ranked_runs, read_run
+    from runs import find_run, fits_game, load_model, ranked_runs, read_run
     if name:
         path = find_run(name)
         run = read_run(path)
+        if not fits_game(run):
+            raise SystemExit(f"{path.stem} was made for a different version of the game, so it can't play this one.")
     else:
-        runs = ranked_runs()
+        runs = [(path, run) for path, run in ranked_runs() if fits_game(run)]
         if not runs:
-            print("No trained model yet, so playing random moves. Train one with: python ppo.py")
+            print("No trained model for this version of the game yet, so playing random moves. Train one with: python ppo.py")
             return random_move
         path, run = runs[0]
     

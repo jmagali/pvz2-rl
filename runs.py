@@ -2,10 +2,11 @@
 import csv
 import os
 import time
+from functools import lru_cache
 from pathlib import Path
 import torch
 from game import RANDOM_LEVEL
-from model import PlantModel
+from model import PlantModel, to_layers
 
 MODELS = Path(__file__).parent / "models"
 LEADERBOARD = "leaderboard.txt"
@@ -65,7 +66,19 @@ def write_history(path, run):
         # Excel locks files it has open. The run keeps the history too, so the next save writes all of it.
         print(f"Can't write {path.stem}.csv while another program has it open")
 
-# Every saved run as (path, run), best first. Runs that have not been tested come last.
+# The shape a network needs for the current game. It changes when plants or observations are added.
+@lru_cache(maxsize=None)
+def game_settings():
+    # Imported here because train.py imports this file too
+    from train import training_environemnt
+    env = training_environemnt()
+    return {"layers": len(to_layers(env.reset()[0])), "choices": env.choices}
+
+# Whether the run was trained on this version of the game. Other ones can't play it.
+def fits_game(run):
+    return run["settings"] == game_settings()
+
+# Every saved run as (path, run), best first. Runs that have not been tested come last, after them those that don't fit the game.
 def ranked_runs(folder=MODELS):
     runs = []
     for path in folder.glob("*.pt"):
@@ -74,7 +87,7 @@ def ranked_runs(folder=MODELS):
         except Exception as error:
             print(f"Skipping {path.name}, which can't be read: {error}")
     # All runs are ranked on random levels, also the ones that trained on something else
-    return sorted(runs, key=lambda item: item[1]["scores"].get(RANDOM_LEVEL, (-1, 0)), reverse=True)
+    return sorted(runs, key=lambda item: (fits_game(item[1]), item[1]["scores"].get(RANDOM_LEVEL, (-1, 0))), reverse=True)
 
 def write_leaderboard(folder=MODELS):
     lines = [
@@ -83,6 +96,10 @@ def write_leaderboard(folder=MODELS):
         f"{'rank':<6}{'model':<12}{'random':>8}{'reward':>8}{'level_1':>9}{'steps':>12}  {'trained on':<12}last trained"
     ]
     for rank, (path, run) in enumerate(ranked_runs(folder), 1):
+        if not fits_game(run):
+            lines.append(f"{'-':<6}{path.stem:<12}{'made for an older version of the game':<37}{run['steps'] or '?':>12}  {run['level']:<12}"
+                         f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(run['saved']))}")
+            continue
         wins, reward = run["scores"].get(RANDOM_LEVEL, (None, None))
         level_1 = run["scores"].get("level_1", (None, None))[0]
         lines.append(
