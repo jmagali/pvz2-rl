@@ -17,15 +17,16 @@ python ppo.py
 python train.py
 ```
 
-`ppo.py` trains the model without a window (`render_mode=None`), as fast as the processor allows. Each new run gets its own file in `models/`, such as `run_001.pt`. That folder is not committed. See `python ppo.py --help` for its options.
+`ppo.py` trains the model without a window, as fast as the processor allows. Each new run gets its own file in `models/`, such as `run_001.pt`, and a `run_001.csv` with the results of every round, to see whether it got better or worse. That folder is not committed. See `python ppo.py --help` for its options.
 
-By default every training game is a new random level. `python ppo.py --level level_1` repeats one level instead.
+By default every training game is a new random level. `python ppo.py --level level_1` repeats one level instead. Each run uses its own number as its seed, so new runs differ from each other. `--seed 1` repeats the training of run 1, but only with the same `--threads` and `--envs`. Results differ a lot from run to run, so judge a change by the average and the worst of at least 3 runs, never by the best one.
 
 - **Stop:** press Ctrl+C once. It finishes the round, tests the model, saves and exits. Pressing it twice quits without saving.
 - **Resume:** `python ppo.py --resume` continues the run that was trained last, and `--resume run_001` a specific one. It keeps using the same file. Without `--steps`, a run that was stopped finishes its planned steps.
-- **Compare:** `models/leaderboard.txt` ranks all runs by their wins on 50 random test levels. After changing the game or `levels.py`, run `python ppo.py --rank` to test every model again, because old scores no longer compare.
+- **Several at once:** run `python ppo.py --threads 2` in separate terminals. Start the next one once the previous one has printed its name, so that they get different numbers.
+- **Compare:** `models/leaderboard.txt` ranks all runs by their wins on 300 random test levels, tested when training ends or is stopped. Until then a run says `untested`, and `test_wins` in its `.csv` shows how it is doing. The best model within a run is picked on 200 other levels, so a lucky pick doesn't raise its rank. Differences of a few points between runs are still luck. After changing the game or `levels.py`, run `python ppo.py --rank` to test every model again, because old scores no longer compare.
 
-`train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays `level_1` unless you add `--level random`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
+`train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game unless you add `--level level_1`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
 
 - **Play yourself:** press P or click "Play yourself". This starts a new level. Click a seed packet, then a cell. The shovel removes a plant. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
 - **Start again:** press R, or click the lawn when the level is over.
@@ -39,14 +40,15 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 
 ## Files
 
-- `train.py`: the environment class and the window loop that shows it playing. Training itself is in `ppo.py`. The class name is spelled `training_environemnt`.
+- `train.py`: the environment class, and the command that opens the window to watch it play. Training itself is in `ppo.py`. The class name is spelled `training_environemnt`.
 - `model.py`: the neural network (`PlantModel`). It scores each move from the cell, its row and the whole lawn, using the same weights in every cell.
 - `ppo.py`: trains the model with our own PPO, a method that improves the model in small steps. No training library, on purpose.
 - `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
 - `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are.
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes, without faces.
-- `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used when `render_mode` is `"human"`.
+- `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
+- `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
 - `attributes/plants.json`: stats for Peashooter, Sunflower and Wall-nut. To be replaced with stats scraped from wikis later.
 - `attributes/zombies.json`: stats for the zombies. Placeholder values, not checked against a wiki.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up. Random levels are not in here.
@@ -57,13 +59,14 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 
 - The lawn is 5 rows by 9 columns, with 3 plants and 3 seed slots for now. The window already draws all 7 slots (`SEED_SLOTS` in `renderer.py`) and leaves unused ones empty.
 - An action is one number from 0 to 180. 0 waits. The rest go through every cell, with 4 choices each: remove the plant, or place plant number `choice - 1`. `decode_action` turns a number into `(row, column, choice)`.
-- `action_masks()` says which actions are allowed. The model never picks the others.
-- The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. A level is cut off (`truncated`) after 1,200 steps.
+- `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `train.py`), because it never needs to with 3 plants. Allow it again when there are more plants to swap.
+- A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
+- The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `train.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
 - Observations are scaled to between 0 and 1. The last axis of `plant_position_grid` is the plant number.
 - The order of plants must match between the action and `plant_position_grid`. A plant's number is its position in `plants.json`.
 - Times in the JSON files are in seconds, distances are in cells, and speeds are in cells per second.
-- `Game.tick()` moves the game by 0.1 seconds, and each step runs 5 ticks.
-- The window draws up to 60 frames per second. `animate_tick` in `train.py` draws the in-between frames, which show positions between the last two ticks.
+- `Game.tick()` moves the game by 0.1 seconds, and each step runs 5 ticks. `step` is split into `start_step`, the ticks and `finish_step`, so that `window.py` can draw between ticks.
+- The window draws up to 60 frames per second. `animate_tick` in `window.py` draws the in-between frames, which show positions between the last two ticks.
 - The game adds sun by itself. The falling and flying suns are only drawn, timed to reach the counter when the sun is added.
 - A zombie picks a random row when it spawns, using the environment's seed. The level is lost when one walks past the left edge, and won when all have spawned and died.
 - `blocks_zombies` means a zombie stops to eat the plant. `false` is for plants that zombies walk over, such as Spikeweed.
@@ -82,8 +85,8 @@ The details are in the `TODO` comments in `train.py`. When one is finished, dele
    - [x] Return a reward, and `terminated` when the level is won or lost.
    - [x] Pass the `check_env` command above.
 3. **Clean up the window code**
-   - [x] Only open the window when `render_mode` is `"human"`, so training runs faster.
-   - [ ] Move drawing and window events out of `reset` and `step`, and redraw as the game changes.
+   - [x] Only open the window for watching, so training runs faster.
+   - [x] Move drawing and window events out of `reset` and `step`, and redraw as the game changes.
 4. **Later**
    - [x] Get actions from a trained model instead of random moves.
    - [x] Random levels, so the model learns the game in general and not one level.

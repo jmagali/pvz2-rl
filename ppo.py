@@ -13,27 +13,32 @@ import torch
 from game import RANDOM_LEVEL, TICK_SECONDS, WON, load_attributes
 from model import PlantModel, to_layers
 from runs import LEADERBOARD, MODELS, find_run, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
-from train import TICKS_PER_STEP, training_environemnt
+from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
 # Steps in a new run, over all games
 DEFAULT_STEPS = 1_000_000
 # Steps played in each game before every update
 ROUND_STEPS = 256
-# How much a reward one step later is worth. 0.995 makes rewards about 100 game seconds away still matter.
-DISCOUNT = 0.995
+# Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
+GAMES = 48
 # Between 0 and 1. Lower trusts the model's own guesses more, higher trusts what really happened more.
 GAE_LAMBDA = 0.95
 EPOCHS = 4              # Times each round's steps are reused
 BATCH_SIZE = 512
 LEARNING_RATE = 3e-4
 CLIP = 0.2              # How far the chance of a move may shift in one round
-ENTROPY_BONUS = 0.01    # Rewards keeping several options open, so it keeps trying new moves
+# Rewards keeping several options open. It shrinks during a run, to try many moves early on and settle later.
+FIRST_ENTROPY_BONUS, LAST_ENTROPY_BONUS = 0.01, 0.001
+# A round's steps are no longer reused once the model differs this much (KL divergence) from the one that played them
+MAX_KL = 0.02
 VALUE_WEIGHT = 0.5
 MAX_GRADIENT = 0.5
 
-# Test levels use seeds that training never uses. The best model is picked on these.
-TEST_SEEDS = range(1_000_000, 1_000_050)
-TEST_EVERY = 10         # Rounds
+# These levels use seeds that training never uses. The best model of a run is picked on the first group.
+# The leaderboard uses the second, because the picked model may just have been lucky on the first.
+PICK_SEEDS = range(1_000_000, 1_000_200)
+TEST_SEEDS = range(2_000_000, 2_000_300)
+PICK_EVERY = 7          # Rounds
 
 # How much better each move went than expected, with shape (steps, games).
 # "values" is what the model expected at each step, plus one extra row for the step after the last.
@@ -100,8 +105,9 @@ def play_round(model, games):
     targets = advantages + values
     return [part.flatten(0, 1) for part in (layers, masks, actions, log_chances, advantages, targets)]
 
-# Improves the model with one round of steps. Returns the average entropy (how undecided the model is).
-def update(model, optimizer, data):
+# Improves the model with one round of steps. Returns the average entropy (how undecided the model is)
+# and the last KL divergence (how far the model moved from the one that played the round).
+def update(model, optimizer, data, entropy_bonus):
     entropies = []
     for _ in range(EPOCHS):
         for batch in torch.randperm(len(data[0])).split(BATCH_SIZE):
@@ -114,17 +120,22 @@ def update(model, optimizer, data):
             
             advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
             # How much more likely the move is now than when it was played. Going past the clip earns nothing extra.
-            ratio = (chosen - old_log_chances).exp()
+            change = chosen - old_log_chances
+            ratio = change.exp()
+            kl = (ratio - 1 - change).mean().item()
+            if kl > MAX_KL:
+                return float(np.mean(entropies)), kl
+            
             policy_loss = -torch.min(ratio * advantages, ratio.clamp(1 - CLIP, 1 + CLIP) * advantages).mean()
             value_loss = (values - targets).pow(2).mean()
-            loss = policy_loss + VALUE_WEIGHT * value_loss - ENTROPY_BONUS * entropy
+            loss = policy_loss + VALUE_WEIGHT * value_loss - entropy_bonus * entropy
             
             optimizer.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), MAX_GRADIENT)
             optimizer.step()
             entropies.append(entropy.item())
-    return float(np.mean(entropies))
+    return float(np.mean(entropies)), kl
 
 # Plays one level for each seed, and returns the win rate and the average reward
 @torch.no_grad()
@@ -166,10 +177,14 @@ def copy_weights(model):
     return {name: weights.clone() for name, weights in model.state_dict().items()}
 
 # Starts a new run, or continues the one at resume_path. Without steps, a run that was stopped early finishes its plan.
-def train(steps=None, seed=0, number_of_games=16, level=None, resume_path=None, folder=MODELS):
+def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS):
     run = read_run(resume_path) if resume_path else None
     path = resume_path or new_run_path(folder)
     level = level or (run["level"] if run else RANDOM_LEVEL)
+    
+    if seed is None:
+        # Every new run gets a seed of its own, otherwise it would repeat the previous run exactly
+        seed = run["seed"] if run else int(path.stem.removeprefix("run_"))
     
     steps_before = run["steps"] if run else 0
     torch.manual_seed(seed + steps_before)
@@ -188,10 +203,13 @@ def train(steps=None, seed=0, number_of_games=16, level=None, resume_path=None, 
             optimizer.load_state_dict(run["optimizer"])
         # The levels may have changed since it was saved, so test its best model again
         print(f"Resuming {path.stem}. Testing its best model first...", flush=True)
-        run["scores"] = test_levels(load_model(run))
-        print(f"  {describe(run['scores'])}", flush=True)
+        run["picked"] = test_model(load_model(run), PICK_SEEDS, level)
+        print(f"  {describe({level: run['picked']})}", flush=True)
     else:
-        run = {"settings": model.settings, "weights": copy_weights(model), "scores": {}, "steps": 0, "schedule": (0, 0)}
+        run = {
+            "settings": model.settings, "weights": copy_weights(model), "picked": None, "scores": {},
+            "steps": 0, "schedule": (0, 0), "history": []
+        }
     
     if steps is not None or run["schedule"][1] - run["steps"] < round_size:
         # Whole rounds only, so a finished run has no steps left over
@@ -199,7 +217,7 @@ def train(steps=None, seed=0, number_of_games=16, level=None, resume_path=None, 
         run["schedule"] = (run["steps"], run["steps"] + length)
     first, last = run["schedule"]
     rounds = (last - run["steps"]) // round_size
-    run["level"] = level
+    run["level"], run["seed"] = level, seed
     
     def save():
         run.update(latest=model.state_dict(), optimizer=optimizer.state_dict(), saved=time.time())
@@ -223,26 +241,35 @@ def train(steps=None, seed=0, number_of_games=16, level=None, resume_path=None, 
     
     for i in range(1, rounds + 1):
         # Smaller changes towards the end help the model settle
-        optimizer.param_groups[0]["lr"] = LEARNING_RATE * (1 - (run["steps"] - first) / (last - first))
+        progress = (run["steps"] - first) / (last - first)
+        optimizer.param_groups[0]["lr"] = LEARNING_RATE * (1 - progress)
+        entropy_bonus = FIRST_ENTROPY_BONUS + (LAST_ENTROPY_BONUS - FIRST_ENTROPY_BONUS) * progress
         data = play_round(model, games)
-        entropy = update(model, optimizer, data)
+        entropy, kl = update(model, optimizer, data, entropy_bonus)
         run["steps"] += round_size
         
         rewards, wins, seconds = np.mean(games.finished, axis=0) if games.finished else (np.nan,) * 3
         speed = i * round_size / (time.perf_counter() - start)
-        print(f"round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)", flush=True)
+        print(f"round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  kl {kl:.3f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)", flush=True)
         
-        if i % TEST_EVERY == 0 or i == rounds or stopping:
-            scores = test_levels(model)
+        score = None
+        if i % PICK_EVERY == 0 or i == rounds or stopping:
             # The best model is picked on the level it trains on
-            best = level not in run["scores"] or scores[level] > run["scores"][level]
+            score = test_model(model, PICK_SEEDS, level)
+            best = run["picked"] is None or score > run["picked"]
             if best:
-                run["weights"], run["scores"] = copy_weights(model), scores
+                # The old test scores belong to the previous best model
+                run["weights"], run["picked"], run["scores"] = copy_weights(model), score, {}
+            print(f"  new levels: {describe({level: score})}{'  best so far' if best else ''}", flush=True)
+        run["history"].append([run["steps"], *(round(float(number), 4) for number in (wins, rewards, entropy, kl, *(score or ())))])
+        if score:
             save()
-            print(f"  test levels: {describe(scores)}{'  best so far' if best else ''}", flush=True)
         if stopping:
             break
     
+    print("Testing the best model for the leaderboard...", flush=True)
+    run["scores"] = test_levels(load_model(run))
+    save()
     signal.signal(signal.SIGINT, previous_handler)
     print(f"Saved {path}\n  best model: {describe(run['scores'])}\n  all models: {path.parent / LEADERBOARD}")
     if run["steps"] < last:
@@ -270,8 +297,8 @@ if __name__ == "__main__":
     parser.add_argument("--rank", action="store_true", help="test all saved models again and update the leaderboard, without training")
     parser.add_argument("--steps", type=int,
                         help=f"steps to play, over all games (default: {DEFAULT_STEPS:,}, or what is left when resuming a run that was stopped)")
-    parser.add_argument("--seed", type=int, default=0, help="a different number gives a different training run")
-    parser.add_argument("--envs", type=int, default=16, help="games played side by side")
+    parser.add_argument("--seed", type=int, help="the same number repeats the same training run, if --threads and --envs are the same too (default: the number of the run)")
+    parser.add_argument("--envs", type=int, default=GAMES, help="games played side by side")
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use")
     parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
                         help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")
