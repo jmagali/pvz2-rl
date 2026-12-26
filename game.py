@@ -156,6 +156,11 @@ class Game:
             self.next_spawn += 1
     
     def _update_plants(self):
+        # Where the back of the last zombie in each row is, which decides whether plants shoot
+        reach = [-1.0] * self.rows
+        for zombie in self.zombies:
+            reach[zombie.row] = max(reach[zombie.row], zombie.x + ZOMBIE_WIDTH)
+        
         for plant in self.plants:
             stats = self.plant_types[plant.type]
             plant.timer = max(plant.timer - 1, 0)
@@ -172,7 +177,7 @@ class Game:
             if stats["damage"]:
                 x = plant.col + 0.5
                 # Only shoot when a zombie in this row is in front of the plant
-                if any(z.row == plant.row and z.x + ZOMBIE_WIDTH >= x for z in self.zombies):
+                if reach[plant.row] >= x:
                     self.projectiles.append(Projectile(plant.row, x, stats["projectile_speed"], stats["damage"]))
                     plant.timer = to_ticks(stats["attack_interval"])
     

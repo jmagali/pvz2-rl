@@ -2,6 +2,7 @@
 import numpy as np
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 # An untrained network picks between up to 180 moves and only one "wait". Starting the score of "wait"
 # this much higher makes it wait about 90% of the time or more, so it can save up for expensive plants.
@@ -10,17 +11,22 @@ WAIT_HEAD_START = 7.0
 # Turns the observations into layers that each cover the whole lawn, with shape (layers, rows, columns)
 def to_layers(obs):
     plants = obs["plant_position_grid"]
-    rows, cols = plants.shape[:2]
+    rows, cols, kinds = plants.shape
+    numbers = (*obs["sun"], *obs["seed_recharge"], *obs["game_time"])
     
-    layers = [plants[:, :, i] for i in range(plants.shape[2])]
-    layers += [obs["plant_health_grid"], obs["zombie_health_grid"], obs["zombie_eating_grid"]]
+    # Filling in one array is quicker than stacking many small ones
+    layers = np.empty((kinds + 5 + len(numbers), rows, cols), dtype=np.float32)
+    layers[:kinds] = plants.transpose(2, 0, 1)
+    layers[kinds] = obs["plant_health_grid"]
+    layers[kinds + 1] = obs["zombie_health_grid"]
+    layers[kinds + 2] = obs["zombie_eating_grid"]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
-    layers.append(np.repeat(obs["zombie_front"][:, None], cols, axis=1))
-    for value in (*obs["sun"], *obs["seed_recharge"], *obs["game_time"]):
-        layers.append(np.full((rows, cols), value))
+    layers[kinds + 3] = obs["zombie_front"][:, None]
+    for i, number in enumerate(numbers):
+        layers[kinds + 4 + i] = number
     # The same weights are used in every cell, so the network has to be told which column it is looking at
-    layers.append(np.tile(np.linspace(0, 1, cols), (rows, 1)))
-    return np.stack(layers).astype(np.float32)
+    layers[-1] = np.arange(cols) / (cols - 1)
+    return layers
 
 class PlantModel(nn.Module):
     def __init__(self, layers, choices):
@@ -50,9 +56,15 @@ class PlantModel(nn.Module):
         row = torch.cat((cells.mean(3, keepdim=True), cells.amax(3, keepdim=True)), 1)
         lawn = torch.cat((cells.mean((2, 3)), cells.amax((2, 3))), 1)
         
-        everything = torch.cat((cells, row.expand(-1, -1, -1, cells.shape[3]), lawn[:, :, None, None].expand(-1, -1, *cells.shape[2:])), 1)
+        # The first layer adds up what it makes of the cell, its row and the lawn. Doing the three parts separately
+        # gives the same result, without repeating the work for the row and the lawn in every cell.
+        first, *rest = self.cell_scores
+        for_cell, for_row, for_lawn = first.weight.split((cells.shape[1], row.shape[1], lawn.shape[1]), 1)
+        mixed = F.conv2d(cells, for_cell, first.bias) + F.conv2d(row, for_row) + F.conv2d(lawn[:, :, None, None], for_lawn)
+        for layer in rest:
+            mixed = layer(mixed)
         # The environment counts through the choices of one cell before moving to the next cell
-        moves = self.cell_scores(everything).permute(0, 2, 3, 1).flatten(1)
+        moves = mixed.permute(0, 2, 3, 1).flatten(1)
         scores = torch.cat((self.wait_score(lawn), moves), 1)
         return scores.masked_fill(~masks, -torch.inf), self.value(lawn).squeeze(1)
     
