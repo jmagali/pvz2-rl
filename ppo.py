@@ -6,6 +6,8 @@ those moves a bit more likely. No window is opened, so the games run as fast as 
 """
 import argparse
 import signal
+import subprocess
+import sys
 import time
 from collections import deque
 import numpy as np
@@ -22,7 +24,9 @@ ROUND_STEPS = 256
 # Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
 GAMES = 48
 # Between 0 and 1. Lower trusts the model's own guesses more, higher trusts what really happened more.
-GAE_LAMBDA = 0.95
+# Together with DISCOUNT it decides how far back a move gets credit: about 33 game seconds with 0.99, and 9 with 0.95.
+# A sunflower takes 24 seconds to make its first sun, and with 0.95 some runs gave up on them.
+GAE_LAMBDA = 0.99
 EPOCHS = 4              # Times each round's steps are reused
 BATCH_SIZE = 512
 LEARNING_RATE = 3e-4
@@ -250,7 +254,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         
         rewards, wins, seconds = np.mean(games.finished, axis=0) if games.finished else (np.nan,) * 3
         speed = i * round_size / (time.perf_counter() - start)
-        print(f"round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  kl {kl:.3f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)", flush=True)
+        print(f"{path.stem}  round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  kl {kl:.3f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)", flush=True)
         
         score = None
         if i % PICK_EVERY == 0 or i == rounds or stopping:
@@ -260,7 +264,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
             if best:
                 # The old test scores belong to the previous best model
                 run["weights"], run["picked"], run["scores"] = copy_weights(model), score, {}
-            print(f"  new levels: {describe({level: score})}{'  best so far' if best else ''}", flush=True)
+            print(f"{path.stem}  new levels: {describe({level: score})}{'  best so far' if best else ''}", flush=True)
         run["history"].append([run["steps"], *(round(float(number), 4) for number in (wins, rewards, entropy, kl, *(score or ())))])
         if score:
             save()
@@ -274,6 +278,31 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
     print(f"Saved {path}\n  best model: {describe(run['scores'])}\n  all models: {path.parent / LEADERBOARD}")
     if run["steps"] < last:
         print(f"  continue with: python ppo.py --resume {path.stem}")
+
+# Trains several new runs side by side, each in its own process, and prints the average and the worst.
+# Runs with the same settings can end up far apart, so a single one says little about a change.
+def train_several(number, options, folder=MODELS):
+    # Ctrl+C reaches every run by itself, and each one tests and saves before it stops. Only wait for them here.
+    previous_handler = signal.signal(signal.SIGINT, lambda signal_number, frame: None)
+    paths, processes = [], []
+    for _ in range(number):
+        path = new_run_path(folder)
+        process = subprocess.Popen([sys.executable, __file__, *options])
+        # A run saves itself right away to claim its number, so wait for that before starting the next one
+        while not path.exists() and process.poll() is None:
+            time.sleep(0.2)
+        paths.append(path)
+        processes.append(process)
+    for process in processes:
+        process.wait()
+    signal.signal(signal.SIGINT, previous_handler)
+    
+    wins = {path.stem: read_run(path)["scores"][RANDOM_LEVEL][0] for path in paths if path.exists() and read_run(path)["scores"]}
+    print("\nWins on random test levels: " + ", ".join(f"{name} {share:.0%}" for name, share in wins.items()))
+    if wins:
+        print(f"  average {np.mean(list(wins.values())):.0%}, worst {min(wins.values()):.0%}")
+    if len(wins) < number:
+        print(f"  {number - len(wins)} of {number} runs did not finish")
 
 # Tests every saved model again, for when the levels or the game have changed
 def rank_again(folder=MODELS):
@@ -299,14 +328,24 @@ if __name__ == "__main__":
                         help=f"steps to play, over all games (default: {DEFAULT_STEPS:,}, or what is left when resuming a run that was stopped)")
     parser.add_argument("--seed", type=int, help="the same number repeats the same training run, if --threads and --envs are the same too (default: the number of the run)")
     parser.add_argument("--envs", type=int, default=GAMES, help="games played side by side")
-    parser.add_argument("--threads", type=int, default=8, help="processor threads to use")
+    parser.add_argument("--runs", type=int, default=1, help="train this many new runs side by side, and show their average and worst")
+    parser.add_argument("--threads", type=int, default=8, help="processor threads to use, shared by all runs")
     parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
                         help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")
     args = parser.parse_args()
+    if args.runs > 1 and (args.resume is not None or args.seed is not None or args.rank):
+        parser.error("--runs only starts new runs, so it can't be combined with --resume, --seed or --rank")
     
     torch.set_num_threads(args.threads)
     if args.rank:
         rank_again()
+    elif args.runs > 1:
+        options = ["--threads", str(max(args.threads // args.runs, 1)), "--envs", str(args.envs)]
+        if args.steps is not None:
+            options += ["--steps", str(args.steps)]
+        if args.level:
+            options += ["--level", args.level]
+        train_several(args.runs, options)
     else:
         resume_path = None
         if args.resume is not None:

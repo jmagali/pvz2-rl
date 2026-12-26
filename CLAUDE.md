@@ -23,7 +23,7 @@ By default every training game is a new random level. `python ppo.py --level lev
 
 - **Stop:** press Ctrl+C once. It finishes the round, tests the model, saves and exits. Pressing it twice quits without saving.
 - **Resume:** `python ppo.py --resume` continues the run that was trained last, and `--resume run_001` a specific one. It keeps using the same file. Without `--steps`, a run that was stopped finishes its planned steps.
-- **Several at once:** run `python ppo.py --threads 2` in separate terminals. Start the next one once the previous one has printed its name, so that they get different numbers.
+- **Several at once:** `python ppo.py --runs 3` trains 3 new runs side by side and ends with their average and worst. Use this to judge a change. Ctrl+C stops and saves all of them.
 - **Compare:** `models/leaderboard.txt` ranks all runs by their wins on 300 random test levels, tested when training ends or is stopped. Until then a run says `untested`, and `test_wins` in its `.csv` shows how it is doing. The best model within a run is picked on 200 other levels, so a lucky pick doesn't raise its rank. Differences of a few points between runs are still luck. After changing the game or `levels.py`, run `python ppo.py --rank` to test every model again, because old scores no longer compare.
 
 `train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game unless you add `--level level_1`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
