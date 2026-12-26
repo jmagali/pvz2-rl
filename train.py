@@ -20,6 +20,13 @@ MAX_ZOMBIE_HEALTH = 2500
 # A level is cut off after this many steps (10 minutes of game time)
 MAX_STEPS = 1200
 
+# How much a reward one step later is worth. 0.995 makes rewards about 100 game seconds away still matter.
+# Training uses it too. Both have to match, or the threat below changes which strategy is best.
+DISCOUNT = 0.995
+
+# How strongly the reward reacts to zombies getting closer to the house
+THREAT_WEIGHT = 1.0
+
 # The action that does nothing
 WAIT = 0
 
@@ -129,6 +136,13 @@ class training_environemnt(gym.Env):
         self.real_seconds = 0.0
         self.window_clock.tick()
     
+    # How much danger the zombies on the lawn are: their share of the level's health, counted more the closer they are.
+    # Nothing is left to fear once the level is over.
+    def threat(self):
+        if self.game.status != PLAYING:
+            return 0.0
+        return sum(zombie.health * (1 - zombie.x / self.cols) for zombie in self.game.zombies) / self.level_health
+    
     # Sets up a fresh environment
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -183,6 +197,7 @@ class training_environemnt(gym.Env):
                 self.removed[row, col] = pygame.time.get_ticks()
         
         health_before = self.game.zombie_health_left
+        threat_before = self.threat()
         for _ in range(TICKS_PER_STEP):
             self.game.tick()
             if self.render_mode == "human":
@@ -191,6 +206,9 @@ class training_environemnt(gym.Env):
         
         # Damaging every zombie in the level adds up to 1, and winning or losing adds or takes away 1
         reward = (health_before - self.game.zombie_health_left) / self.level_health
+        # Zombies walking closer costs reward, and killing them gives it back. Holding them in place costs nothing.
+        # What is taken away and given back cancels out over a level, so this only gives earlier feedback.
+        reward += THREAT_WEIGHT * (threat_before - DISCOUNT * self.threat())
         terminated = self.game.status != PLAYING
         if terminated:
             reward += 1 if self.game.status == WON else -1
@@ -232,7 +250,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Watch the AI play, or play yourself.")
     parser.add_argument("--random", action="store_true", help="play random moves instead of the trained model")
     parser.add_argument("--model", help="model to play, such as run_001 (default: the best one on the leaderboard)")
-    parser.add_argument("--level", choices=[*load_attributes("levels"), RANDOM_LEVEL], default="level_1", help="level to play")
+    parser.add_argument("--level", choices=[*load_attributes("levels"), RANDOM_LEVEL], default=RANDOM_LEVEL, help="level to play (default: a new random level every game)")
     args = parser.parse_args()
     
     env = training_environemnt(render_mode="human", level=args.level)
