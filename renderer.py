@@ -48,7 +48,7 @@ POSES = 16
 
 # How long a sun lies still before it is collected for the AI, in seconds of game time
 SUN_REST = 0.6
-# How close to the middle of a sun a click has to be, in cells
+# How close to the middle of a sun the mouse has to be to pick it up, in cells
 SUN_REACH = 0.35
 
 # Models are drawn on a 200 x 200 canvas, then shrunk, which smooths their edges

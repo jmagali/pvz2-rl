@@ -24,12 +24,20 @@ class Controls:
                 return True
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
+        elif event.type == pygame.MOUSEMOTION:
+            self.hover(event.pos, game, size)
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 return self.click(event.pos, screen, game, size)
             elif event.button == 3:
                 self.selected = None
         return False
+
+    # Picks up the sun under the mouse
+    def hover(self, position, game, size):
+        sun = renderer.sun_at(game, size, position)
+        if self.playing and sun is not None:
+            game.collect(sun)
 
     def switch_player(self):
         self.playing = not self.playing
@@ -52,12 +60,6 @@ class Controls:
             return False
         if game.status == CHOOSING:
             self.choose(position, screen, game)
-            return False
-
-        # Sun goes first, also when it lies on top of something else
-        sun = renderer.sun_at(game, size, position)
-        if sun is not None:
-            game.collect(sun)
             return False
 
         row = renderer.mower_at(game, size, position)

@@ -74,4 +74,7 @@ class Window:
                 pygame.quit()
                 raise SystemExit
             restart = self.controls.handle(event, self.screen, self.env.game, self.size) or restart
+        # Sun can also fall onto a mouse that isn't moving
+        if pygame.mouse.get_focused():
+            self.controls.hover(pygame.mouse.get_pos(), self.env.game, self.size)
         return restart
