@@ -14,10 +14,15 @@ TICK_SECONDS = 1 / TICKS_PER_SECOND
 # How far a zombie's body extends behind its front edge, in cells
 ZOMBIE_WIDTH = 0.6
 
+# Most plants that can be brought into a level
+SEED_SLOTS = 7
+
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
 MOWER_SPEED = 5
 
+# The plants are chosen before the level starts, and no game time passes until then
+CHOOSING = "choosing"
 PLAYING = "playing"
 WON = "won"
 LOST = "lost"
@@ -83,7 +88,10 @@ class Game:
         self.next_spawn = 0
         
         self.ticks = 0
-        self.status = PLAYING
+        self.status = CHOOSING
+        # Plant numbers, in the order of the seed slots
+        self.chosen = []
+        self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
@@ -107,9 +115,28 @@ class Game:
         waiting = sum(self.zombie_types[spawn["zombie"]]["max_health"] for spawn in self.spawns[self.next_spawn:])
         return waiting + sum(zombie.health for zombie in self.zombies)
     
-    # Whether the seed has recharged and there is enough sun for it
+    # Takes a plant along, or puts it back. Returns whether that was allowed.
+    def choose(self, plant_type):
+        if self.status != CHOOSING:
+            return False
+        if plant_type in self.chosen:
+            self.chosen.remove(plant_type)
+        elif len(self.chosen) < self.slots:
+            self.chosen.append(plant_type)
+        else:
+            return False
+        return True
+    
+    # Starts the level with the chosen plants
+    def start(self):
+        if self.status != CHOOSING or not self.chosen:
+            return False
+        self.status = PLAYING
+        return True
+    
+    # Whether the plant was brought along, its seed has recharged and there is enough sun for it
     def is_ready(self, plant_type):
-        return self.recharge[plant_type] == 0 and self.sun >= self.plant_types[plant_type]["sun_cost"]
+        return plant_type in self.chosen and self.recharge[plant_type] == 0 and self.sun >= self.plant_types[plant_type]["sun_cost"]
 
     def can_place(self, row, col, plant_type):
         return self.status == PLAYING and self.grid[row][col] is None and self.is_ready(plant_type)

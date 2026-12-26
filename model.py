@@ -15,7 +15,7 @@ def to_layers(obs):
     grids = [obs[name] for name in ("plant_health_grid", "zombie_health_grid", "zombie_eating_grid")]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers")]
-    grids += [number for name in ("sun", "seed_recharge", "game_time") for number in obs[name]]
+    grids += [number for name in ("sun", "sky_sun", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time") for number in obs[name]]
     
     # Filling in one array is quicker than stacking many small ones
     layers = np.empty((kinds + len(grids) + 1, rows, cols), dtype=np.float32)
@@ -39,10 +39,12 @@ class PlantModel(nn.Module):
         # Scores the choices for one cell from: the cell (64), its row (128) and the whole lawn (128)
         self.cell_scores = nn.Sequential(nn.Conv2d(320, 64, 1), nn.ReLU(), nn.Conv2d(64, choices, 1))
         self.wait_score = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
+        # Scores bringing each plant, before the level starts. Choice 0 of a cell is removing, so it isn't a plant.
+        self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - 1))
         self.value = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
         
         # Start with almost equal scores for every move, apart from the head start for waiting
-        for last in (self.cell_scores[-1], self.wait_score[-1]):
+        for last in (self.cell_scores[-1], self.wait_score[-1], self.plant_scores[-1]):
             nn.init.orthogonal_(last.weight, 0.01)
             nn.init.zeros_(last.bias)
         nn.init.constant_(self.wait_score[-1].bias, WAIT_HEAD_START)
@@ -63,7 +65,7 @@ class PlantModel(nn.Module):
             mixed = layer(mixed)
         # The environment counts through the choices of one cell before moving to the next cell
         moves = mixed.permute(0, 2, 3, 1).flatten(1)
-        scores = torch.cat((self.wait_score(lawn), moves), 1)
+        scores = torch.cat((self.wait_score(lawn), moves, self.plant_scores(lawn)), 1)
         return scores.masked_fill(~masks, -torch.inf), self.value(lawn).squeeze(1)
     
     # Picks one move for a single game, following the chances the network gives

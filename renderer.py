@@ -1,8 +1,9 @@
 import math
 import random
+from collections import Counter
 from functools import lru_cache
 import pygame
-from game import MOWER_SPEED, MOWER_WIDTH, PLAYING, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from game import CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -24,8 +25,7 @@ MOWER_STRIP = 72
 LAWN_LEFT = SIDEBAR_WIDTH + MOWER_STRIP
 STRIP_COLOUR = pygame.Color("#B9A77C")
 SUN_COUNTER = (36, 34)
-# Slots without a plant are drawn empty
-SEED_SLOTS = 7
+# Seed slots without a plant are drawn empty
 SLOT_COLOUR = pygame.Color("#432A14")
 CARD_TOP = 68
 CARD_HEIGHT = 50
@@ -229,15 +229,38 @@ def seed_packet(slot):
 
 # Returns the number of the plant whose seed packet is at this position, or None
 def seed_packet_at(game, position):
-    for slot in range(min(SEED_SLOTS, len(game.plant_types))):
+    for slot, plant_type in enumerate(game.chosen):
         if seed_packet(slot).collidepoint(position):
-            return slot
+            return plant_type
     return None
 
 # Returns the row whose lawn mower is at this position, or None
 def mower_at(game, size, position):
     row = position[1] // size
     return row if SIDEBAR_WIDTH <= position[0] < LAWN_LEFT and 0 <= row < game.rows else None
+
+# The cards to choose plants from before the level starts, as {plant number: box}
+CHOICES_PER_ROW = 4
+
+def choice_cards(screen, game):
+    width, height, gap = 180, 120, 14
+    left = LAWN_LEFT + (screen.get_width() - LAWN_LEFT - CHOICES_PER_ROW * (width + gap) + gap) // 2
+    cards = {}
+    for i in range(len(game.plant_types)):
+        row, col = divmod(i, CHOICES_PER_ROW)
+        cards[i] = pygame.Rect(left + col * (width + gap), 100 + row * (height + gap), width, height)
+    return cards
+
+def choice_at(screen, game, position):
+    for plant_type, card in choice_cards(screen, game).items():
+        if card.collidepoint(position):
+            return plant_type
+    return None
+
+def start_button(screen):
+    button = pygame.Rect(0, 0, 300, 56)
+    button.midbottom = ((LAWN_LEFT + screen.get_width()) // 2, screen.get_height() - 24)
+    return button
 
 # Returns the (row, column) of the lawn at this position, or None
 def cell_at(game, size, position):
@@ -249,11 +272,12 @@ def cell_at(game, size, position):
 def draw_seed_packets(screen, game, selected):
     for i in range(SEED_SLOTS):
         card = seed_packet(i)
-        if i >= len(game.plant_types):
+        if i >= len(game.chosen):
             draw_box(screen, SLOT_COLOUR, card)
             continue
 
-        name, stats = game.plant_names[i], game.plant_types[i]
+        plant_type = game.chosen[i]
+        name, stats = game.plant_names[plant_type], game.plant_types[plant_type]
         draw_box(screen, CARD_COLOUR, card)
         screen.blit(plant_model(name, CARD_HEIGHT - 4), (card.x + 10, card.y + 2))
         draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.right - 34, card.centery))
@@ -262,10 +286,10 @@ def draw_seed_packets(screen, game, selected):
         shade = pygame.Surface(card.size, pygame.SRCALPHA)
         if game.sun < stats["sun_cost"]:
             shade.fill((0, 0, 0, 90))
-        left = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
+        left = game.recharge[plant_type] / max(to_ticks(stats["seed_recharge_time"]), 1)
         shade.fill((0, 0, 0, 160), (0, 0, card.width, round(card.height * left)))
         screen.blit(shade, card)
-        if selected == i:
+        if selected == plant_type:
             pygame.draw.rect(screen, SUN_COLOUR, card, 4)
 
 def format_time(seconds):
@@ -396,6 +420,38 @@ def draw_suns(screen, game, size, progress):
             start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
             draw_moving_sun(screen, start, landing, left * TICK_SECONDS + extra, SUN_POP, size * 0.4, size)
 
+# Shown before the level starts: the plants to choose from, and which zombies are coming
+def draw_chooser(screen, game, playing):
+    shade = pygame.Surface((screen.get_width() - LAWN_LEFT, screen.get_height()), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 140))
+    screen.blit(shade, (LAWN_LEFT, 0))
+    middle = (LAWN_LEFT + screen.get_width()) // 2
+    title = "Choose your plants" if playing else "The AI is choosing its plants"
+    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 52))
+    
+    for plant_type, card in choice_cards(screen, game).items():
+        stats = game.plant_types[plant_type]
+        draw_box(screen, CARD_COLOUR, card)
+        screen.blit(plant_model(game.plant_names[plant_type], 78), (card.x + 8, card.y + 6))
+        draw_text(screen, str(stats["sun_cost"]), 36, TEXT_DARK, center=(card.right - 42, card.y + 46))
+        draw_text(screen, stats["display_name"], 24, TEXT_DARK, center=(card.centerx, card.bottom - 18))
+        if plant_type in game.chosen:
+            pygame.draw.rect(screen, SUN_COLOUR, card, 6)
+    
+    draw_text(screen, "Zombies in this level", 30, TEXT_LIGHT, center=(middle, 392))
+    counts = Counter(spawn["zombie"] for spawn in game.spawns)
+    names = [name for name in game.zombie_types if counts[name]]
+    for i, name in enumerate(names):
+        x = middle + round((i - (len(names) - 1) / 2) * 170)
+        model = make_model(draw_zombie, 100, name, 0, False)
+        screen.blit(model, model.get_rect(center=(x - 24, 462)))
+        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + 22, 462))
+    
+    if playing:
+        button = start_button(screen)
+        draw_box(screen, SUN_COLOUR if game.chosen else SLOT_COLOUR, button)
+        draw_text(screen, "Start the level", 36, TEXT_DARK, center=button.center)
+
 def draw_result(screen, game):
     shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     shade.fill((0, 0, 0, 140))
@@ -443,6 +499,8 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
         draw_suns(screen, game, size, progress)
+    elif game.status == CHOOSING:
+        draw_chooser(screen, game, controls.playing)
     else:
         draw_result(screen, game)
     

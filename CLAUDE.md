@@ -29,7 +29,7 @@ By default every training game is a new random level. `python ppo.py --level lev
 
 `train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game unless you add `--level level_1`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
 
-- **Play yourself:** press P or click "Play yourself". This starts a new level. Click a seed packet, then a cell. The shovel removes a plant, and clicking a lawn mower sends it off. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
+- **Play yourself:** press P or click "Play yourself". This starts a new level. Choose up to 7 plants and click "Start the level". Then click a seed packet, then a cell. The shovel removes a plant, and clicking a lawn mower sends it off. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
 - **Start again:** press R, or click the lawn when the level is over.
 - **Speed:** press 1 to 8, or click the buttons in the bottom left, for 1x, 2x, 3x, 4x, 10x, 25x, 50x or 100x speed.
 
@@ -58,9 +58,10 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 
 ## How the environment is set up
 
-- The lawn is 5 rows by 9 columns, with 3 plants and 3 seed slots for now. The window already draws all 7 slots (`SEED_SLOTS` in `renderer.py`) and leaves unused ones empty.
+- The lawn is 5 rows by 9 columns. There are 3 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
+- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
-- An action is one number from 0 to 180. 0 waits. The rest go through every cell, with 4 choices each: remove the plant, or place plant number `choice - 1`. `decode_action` turns a number into `(row, column, choice)`.
+- An action is one number from 0 to 183. 0 waits. 1 to 180 go through every cell, with 4 choices each: remove the plant, or place plant number `choice - 1`. The last 3 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
 - `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `train.py`), because it never needs to with 3 plants. Allow it again when there are more plants to swap.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `train.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
@@ -92,7 +93,8 @@ The details are in the `TODO` comments in `train.py`. When one is finished, dele
 4. **Later**
    - [x] Get actions from a trained model instead of random moves.
    - [x] Random levels, so the model learns the game in general and not one level.
-   - [ ] More plants, up to 7 seed slots, and plant food.
+   - [ ] More plants, and plant food.
+   - [x] Choosing up to 7 plants for each level.
    - [x] Lawn mowers. The AI cannot send them off yet.
 
 ## Training machine
