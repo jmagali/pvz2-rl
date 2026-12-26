@@ -52,7 +52,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `ppo.py`: trains the model with our own PPO, a method that improves the model in small steps. No training library, on purpose.
 - `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
-- `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are.
+- `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are. Every level starts with the same sun.
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
 - `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.

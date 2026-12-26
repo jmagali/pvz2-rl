@@ -3,6 +3,8 @@
 # Zombie health that spawns per second, on average, in the easiest and hardest levels. level_1 is about 28.
 # With 8 plants and lawn mowers, an untrained model wins about 10% of these levels and a simple scripted player 93%.
 EASIEST, HARDEST = 20, 180
+# Sun at the start of every level, the same as in level_1
+STARTING_SUN = 50
 # The first zombie always arrives between these times, in seconds
 FIRST_ZOMBIE = 20, 35
 # A zombie type can only appear once the level has lasted long enough to prepare for it:
@@ -36,7 +38,7 @@ def random_level(rng, zombie_types):
         health_left -= zombie_types[name]["max_health"]
     
     return {
-        "starting_sun": 25 * int(rng.integers(2, 7)),
+        "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
         "spawns": spawns
