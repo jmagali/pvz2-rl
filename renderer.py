@@ -1,18 +1,404 @@
+import math
+import random
+from functools import lru_cache
 import pygame
+from game import PLAYING, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
+SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
+CARD_COLOUR = pygame.Color("#E8D9A8")
+TEXT_LIGHT = pygame.Color("#FFF6D6")
+TEXT_DARK = pygame.Color("#33220F")
+SUN_COLOUR = pygame.Color("#FFD42A")
+LEAF = pygame.Color("#2F6B22")
+PEA_GREEN = pygame.Color("#A4E34F")
+BLACK = pygame.Color("#1B1B1B")
 
-def human_renderer(screen, rows, cols, size):
+# The bar to the left of the lawn, from top to bottom:
+# sun, seed packets, shovel, who is playing, time, speed buttons
+SIDEBAR_WIDTH = 160
+SUN_COUNTER = (36, 34)
+# Slots without a plant are drawn empty
+SEED_SLOTS = 7
+SLOT_COLOUR = pygame.Color("#432A14")
+CARD_TOP = 68
+CARD_HEIGHT = 50
+CARD_GAP = 4
+
+# Stands for the shovel when a person picks it up instead of a plant
+SHOVEL = "shovel"
+
+# Border around a cell where the AI just removed a plant
+REMOVED_COLOUR = pygame.Color("#E5281E")
+REMOVED_MILLISECONDS = 500
+
+# Keys 1 to 8 pick these in order
+SPEEDS = (1, 2, 3, 4, 10, 25, 50, 100)
+SPEEDS_PER_ROW = 4
+
+# One full walking or chewing movement takes this many seconds, split into this many poses
+CYCLE_SECONDS = 0.8
+POSES = 16
+
+# How long the sun animations last, in seconds of game time.
+# They finish at the moment the game adds the sun to the counter.
+SUN_FLY = 0.8
+SUN_REST = 0.6
+SUN_FALL = 3.5
+SUN_POP = 0.6
+
+# Models are drawn on a 200 x 200 canvas, then shrunk, which smooths their edges
+CANVAS = 200
+
+# Thickness of the black outline: on that canvas for models, and in pixels for boxes
+MODEL_OUTLINE = 6
+BOX_OUTLINE = 2
+
+def draw_sun(canvas):
+    centre = pygame.Vector2(100, 100)
+    for i in range(8):
+        tip = pygame.Vector2(94, 0).rotate(i * 45)
+        side = pygame.Vector2(62, 0)
+        pygame.draw.polygon(canvas, SUN_COLOUR, [centre + tip, centre + side.rotate(i * 45 - 16), centre + side.rotate(i * 45 + 16)])
+    pygame.draw.circle(canvas, SUN_COLOUR, centre, 54)
+
+def draw_stem(canvas):
+    pygame.draw.rect(canvas, LEAF, (94, 100, 12, 80))
+    pygame.draw.ellipse(canvas, LEAF, (52, 158, 96, 24))
+
+def draw_peashooter(canvas):
+    draw_stem(canvas)
+    pygame.draw.rect(canvas, PEA_GREEN, (100, 58, 74, 40))
+    pygame.draw.rect(canvas, LEAF, (164, 52, 14, 52), border_radius=5)
+    pygame.draw.circle(canvas, PEA_GREEN, (94, 78), 46)
+
+def draw_sunflower(canvas):
+    draw_stem(canvas)
+    centre = pygame.Vector2(100, 78)
+    for i in range(8):
+        pygame.draw.circle(canvas, SUN_COLOUR, centre + pygame.Vector2(42, 0).rotate(i * 45), 20)
+    pygame.draw.circle(canvas, "#7A4A1C", centre, 34)
+
+def draw_wallnut(canvas):
+    pygame.draw.ellipse(canvas, "#A5652A", (44, 28, 112, 152))
+    pygame.draw.ellipse(canvas, "#C08345", (60, 44, 44, 92))
+
+def draw_shovel(canvas):
+    pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
+    pygame.draw.line(canvas, "#8A5624", (130, 30), (170, 70), 16)
+    pygame.draw.polygon(canvas, "#6F7880", [(70, 85), (115, 130), (75, 170), (28, 172), (30, 125)])
+
+# Used until a plant gets a model of its own
+def draw_unknown_plant(canvas):
+    draw_stem(canvas)
+    pygame.draw.circle(canvas, "#B05CC8", (100, 78), 46)
+
+# Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
+def draw_zombie(canvas, hat, pose, eating):
+    skin, suit, trousers = "#B9C4AE", "#6B4A35", "#3E4A66"
+    
+    # Goes smoothly from 1 to -1 and back
+    swing = math.cos(2 * math.pi * pose / POSES)
+    stride = 16 if eating else round(24 * swing)
+    for hip, foot in ((88, 100 - stride), (112, 100 + stride)):
+        pygame.draw.line(canvas, trousers, (hip, 130), (foot, 182), 18)
+    
+    pygame.draw.rect(canvas, suit, (72, 84, 56, 62), border_radius=12)
+    # The arms reach forward, and swing while eating
+    pygame.draw.rect(canvas, skin, (34, 103 - round(7 * swing) if eating else 96, 62, 13), border_radius=6)
+    pygame.draw.circle(canvas, skin, (98, 56), 33)
+    
+    if hat == "conehead":
+        pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
+    elif hat == "buckethead":
+        pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
+
+PLANT_MODELS = {
+    "peashooter": draw_peashooter,
+    "sunflower": draw_sunflower,
+    "wallnut": draw_wallnut
+}
+
+# Puts a black copy of the shape behind it, shifted in every direction
+def add_outline(canvas):
+    shape = pygame.mask.from_surface(canvas).to_surface(setcolor=BLACK, unsetcolor=(0, 0, 0, 0))
+    outlined = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+    for angle in range(0, 360, 15):
+        outlined.blit(shape, pygame.Vector2(MODEL_OUTLINE, 0).rotate(angle))
+    outlined.blit(canvas, (0, 0))
+    return outlined
+
+# Each model is only drawn once per size, then reused
+@lru_cache(maxsize=None)
+def make_model(draw, size, *details):
+    canvas = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+    draw(canvas, *details)
+    return pygame.transform.smoothscale(add_outline(canvas), (size, size))
+
+def plant_model(name, size):
+    return make_model(PLANT_MODELS.get(name, draw_unknown_plant), size)
+
+@lru_cache(maxsize=None)
+def get_font(size):
+    return pygame.font.Font(None, size)
+
+def draw_text(screen, text, size, colour, **position):
+    label = get_font(size).render(text, True, colour)
+    screen.blit(label, label.get_rect(**position))
+
+def draw_box(screen, colour, box):
+    pygame.draw.rect(screen, colour, box)
+    pygame.draw.rect(screen, BLACK, box, BOX_OUTLINE)
+
+def draw_health_bar(screen, centre_x, y, width, fraction):
+    bar = pygame.Rect(0, 0, width, 7)
+    bar.midtop = (centre_x, y)
+    pygame.draw.rect(screen, BLACK, bar, border_radius=3)
+    bar.width = max(round(width * fraction), 4)
+    colour = "#5BD75B" if fraction > 0.5 else "#F2B134" if fraction > 0.25 else "#E5483B"
+    pygame.draw.rect(screen, colour, bar.inflate(-2, -2), border_radius=3)
+
+def draw_lawn(screen, rows, cols, size):
     for r in range(rows):
         for c in range(cols):
-            cell = pygame.Rect(c * size, r * size, size, size)
+            cell = pygame.Rect(SIDEBAR_WIDTH + c * size, r * size, size, size)
             
             # To select the colour
             if (r + c) % 2 == 0:
                 pygame.draw.rect(screen, LAWN_ONE, cell)
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
-                
+
+def speed_buttons(screen):
+    width = (SIDEBAR_WIDTH - 16) // SPEEDS_PER_ROW
+    buttons = {}
+    for i, speed in enumerate(SPEEDS):
+        row, col = divmod(i, SPEEDS_PER_ROW)
+        buttons[speed] = pygame.Rect(8 + col * width, screen.get_height() - 64 + row * 30, width - 4, 26)
+    return buttons
+
+# Returns the speed whose button is at this position, or None
+def speed_at(screen, position):
+    for speed, button in speed_buttons(screen).items():
+        if button.collidepoint(position):
+            return speed
+    return None
+
+def shovel_button(screen):
+    return pygame.Rect(8, screen.get_height() - 186, SIDEBAR_WIDTH - 16, 28)
+
+# Switches between watching the AI and playing yourself
+def player_button(screen):
+    return pygame.Rect(8, screen.get_height() - 154, SIDEBAR_WIDTH - 16, 28)
+
+def seed_packet(slot):
+    return pygame.Rect(8, CARD_TOP + slot * (CARD_HEIGHT + CARD_GAP), SIDEBAR_WIDTH - 16, CARD_HEIGHT)
+
+# Returns the number of the plant whose seed packet is at this position, or None
+def seed_packet_at(game, position):
+    for slot in range(min(SEED_SLOTS, len(game.plant_types))):
+        if seed_packet(slot).collidepoint(position):
+            return slot
+    return None
+
+# Returns the (row, column) of the lawn at this position, or None
+def cell_at(game, size, position):
+    row, col = position[1] // size, (position[0] - SIDEBAR_WIDTH) // size
+    if 0 <= row < game.rows and 0 <= col < game.cols:
+        return row, col
+    return None
+
+def draw_seed_packets(screen, game, selected):
+    for i in range(SEED_SLOTS):
+        card = seed_packet(i)
+        if i >= len(game.plant_types):
+            draw_box(screen, SLOT_COLOUR, card)
+            continue
+
+        name, stats = game.plant_names[i], game.plant_types[i]
+        draw_box(screen, CARD_COLOUR, card)
+        screen.blit(plant_model(name, CARD_HEIGHT - 4), (card.x + 10, card.y + 2))
+        draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.right - 34, card.centery))
+        
+        # The shade shrinks as the seed recharges. Seeds that cost too much are lightly shaded.
+        shade = pygame.Surface(card.size, pygame.SRCALPHA)
+        if game.sun < stats["sun_cost"]:
+            shade.fill((0, 0, 0, 90))
+        left = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
+        shade.fill((0, 0, 0, 160), (0, 0, card.width, round(card.height * left)))
+        screen.blit(shade, card)
+        if selected == i:
+            pygame.draw.rect(screen, SUN_COLOUR, card, 4)
+
+def format_time(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes}:{seconds:02}"
+
+def draw_sidebar(screen, game, controls, real_seconds):
+    height = screen.get_height()
+    pygame.draw.rect(screen, SIDEBAR_COLOUR, (0, 0, SIDEBAR_WIDTH, height))
+    pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH - BOX_OUTLINE, 0, BOX_OUTLINE, height))
+    draw_sun_at(screen, SUN_COUNTER, 52)
+    draw_text(screen, str(game.sun), 38, TEXT_LIGHT, midleft=(70, SUN_COUNTER[1]))
+    draw_seed_packets(screen, game, controls.selected)
+
+    if controls.playing:
+        button = shovel_button(screen)
+        draw_box(screen, CARD_COLOUR, button)
+        shovel = make_model(draw_shovel, button.height)
+        screen.blit(shovel, shovel.get_rect(center=button.center))
+        if controls.selected == SHOVEL:
+            pygame.draw.rect(screen, SUN_COLOUR, button, 4)
+
+    button = player_button(screen)
+    draw_box(screen, CARD_COLOUR, button)
+    draw_text(screen, "Watch the AI" if controls.playing else "Play yourself", 26, TEXT_DARK, center=button.center)
+
+    remaining = len(game.spawns) - game.next_spawn + len(game.zombies)
+    lines = (("Game time", format_time(game.seconds)), ("Real time", format_time(real_seconds)), ("Zombies left", str(remaining)))
+    for i, (label, value) in enumerate(lines):
+        y = height - 113 + i * 18
+        draw_text(screen, label, 22, TEXT_LIGHT, midleft=(10, y))
+        draw_text(screen, value, 22, TEXT_LIGHT, midright=(SIDEBAR_WIDTH - 10, y))
+    
+    for choice, button in speed_buttons(screen).items():
+        chosen = choice == controls.speed
+        draw_box(screen, SUN_COLOUR if chosen else CARD_COLOUR, button)
+        draw_text(screen, f"{choice}x", 18, TEXT_DARK, center=button.center)
+        if not chosen:
+            shade = pygame.Surface(button.size, pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 90))
+            screen.blit(shade, button)
+
+def draw_plants(screen, game, size):
+    for plant in game.plants:
+        x, y = SIDEBAR_WIDTH + plant.col * size, plant.row * size
+        screen.blit(plant_model(game.plant_names[plant.type], size), (x, y))
+        
+        fraction = plant.health / game.plant_types[plant.type]["max_health"]
+        if fraction < 1:
+            draw_health_bar(screen, x + size // 2, y + size - 10, size // 2, fraction)
+
+# "progress" goes from 0 to 1 between the previous tick and the latest one. These two work out
+# where something was at that moment, which gives the in-between frames.
+def projectile_x(projectile, progress):
+    return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
+
+def zombie_x(game, zombie, progress):
+    if zombie.eating:
+        return zombie.x
+    return zombie.x + game.zombie_types[zombie.name]["speed"] * TICK_SECONDS * (1 - progress)
+
+def draw_projectiles(screen, game, size, progress):
+    for projectile in game.projectiles:
+        # Level with the peashooter's snout
+        centre = (SIDEBAR_WIDTH + round(projectile_x(projectile, progress) * size), round((projectile.row + 0.39) * size))
+        pygame.draw.circle(screen, BLACK, centre, size // 11)
+        pygame.draw.circle(screen, PEA_GREEN, centre, size // 14)
+
+def draw_zombies(screen, game, size, progress):
+    seconds = game.seconds - (1 - progress) * TICK_SECONDS
+    pose = int(seconds / CYCLE_SECONDS * POSES) % POSES
+    for zombie in sorted(game.zombies, key=lambda z: z.row):
+        # Line the middle of the model up with the middle of the zombie's body
+        centre_x = SIDEBAR_WIDTH + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
+        y = zombie.row * size
+        screen.blit(make_model(draw_zombie, size, zombie.name, pose, zombie.eating), (centre_x - size // 2, y))
+        
+        fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
+        if fraction < 1:
+            draw_health_bar(screen, centre_x, y + size - 8, size // 2, fraction)
+
+def draw_sun_at(screen, centre, size):
+    model = make_model(draw_sun, size)
+    screen.blit(model, model.get_rect(center=(round(centre[0]), round(centre[1]))))
+
+# Moves a sun from where it appears, to where it lands, then to the counter.
+# "left" is the seconds until the game adds this sun, and "hop" is how high it jumps on the way.
+def draw_moving_sun(screen, start, landing, left, travel_time, hop, size):
+    start, landing = pygame.Vector2(start), pygame.Vector2(landing)
+    if left < SUN_FLY:
+        position = landing.lerp(SUN_COUNTER, 1 - left / SUN_FLY)
+    else:
+        progress = min(1 - (left - SUN_FLY - SUN_REST) / travel_time, 1)
+        if progress < 0:
+            return
+        position = start.lerp(landing, progress)
+        position.y -= hop * 4 * progress * (1 - progress)
+    draw_sun_at(screen, position, size // 2)
+
+# The timers in the game already say when the next suns are due, so the animations are worked
+# out from them. The game itself does not need to know about flying suns.
+def draw_suns(screen, game, size, progress):
+    # Time left in the current tick
+    extra = (1 - progress) * TICK_SECONDS
+    
+    interval = to_ticks(game.level["sky_sun_interval"])
+    # Subtracting 1 keeps the sun visible until the end of the tick that adds it
+    drop, passed = divmod(max(game.ticks - 1, 0), interval)
+    # The drop number picks the cell, so the sun keeps the same target while it falls
+    cell = random.Random(drop)
+    x = SIDEBAR_WIDTH + (cell.randrange(game.cols) + 0.5) * size
+    y = (cell.randrange(game.rows) + 0.5) * size
+    draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size)
+    
+    for plant in game.plants:
+        stats = game.plant_types[plant.type]
+        if stats["sun_amount"]:
+            # The timer has already restarted if the sun was added in this tick
+            left = 0 if plant.made_sun else plant.timer
+            x, y = SIDEBAR_WIDTH + plant.col * size, plant.row * size
+            start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
+            draw_moving_sun(screen, start, landing, left * TICK_SECONDS + extra, SUN_POP, size * 0.4, size)
+
+def draw_result(screen, game):
+    shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 140))
+    screen.blit(shade, (0, 0))
+    text = "LEVEL COMPLETE!" if game.status == WON else "THE ZOMBIES GOT IN!"
+    centre = pygame.Vector2(screen.get_rect().center)
+    draw_text(screen, text, 100, TEXT_LIGHT, center=centre)
+    draw_text(screen, "Click the lawn or press R to start again", 40, TEXT_LIGHT, center=centre + (0, 70))
+
+# Outlines the cell under the mouse, with a faint preview of the plant if it can go there
+def draw_selected(screen, game, size, selected):
+    cell = cell_at(game, size, pygame.mouse.get_pos())
+    if selected is None or cell is None:
+        return
+
+    row, col = cell
+    corner = (SIDEBAR_WIDTH + col * size, row * size)
+    if selected != SHOVEL and game.can_place(row, col, selected):
+        preview = plant_model(game.plant_names[selected], size).copy()
+        preview.set_alpha(130)
+        screen.blit(preview, corner)
+    pygame.draw.rect(screen, TEXT_LIGHT, (*corner, size, size), 3)
+
+# "removed" maps each (row, column) to when the AI removed its plant. This uses real time instead
+# of game time, so the border stays visible for just as long at higher speeds.
+def draw_removed(screen, size, removed):
+    now = pygame.time.get_ticks()
+    for (row, col), time in removed.items():
+        if now - time < REMOVED_MILLISECONDS:
+            pygame.draw.rect(screen, REMOVED_COLOUR, (SIDEBAR_WIDTH + col * size, row * size, size, size), 5)
+
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0):
+    # The game stops moving once it is over
+    if game.status != PLAYING:
+        progress = 1.0
+    
+    draw_lawn(screen, game.rows, game.cols, size)
+    # Peas go behind the plants, so they appear to come out of the snout
+    draw_projectiles(screen, game, size, progress)
+    draw_plants(screen, game, size)
+    draw_zombies(screen, game, size, progress)
+    draw_removed(screen, size, removed)
+    draw_sidebar(screen, game, controls, real_seconds)
+    if game.status == PLAYING:
+        draw_selected(screen, game, size, controls.selected)
+        draw_suns(screen, game, size, progress)
+    else:
+        draw_result(screen, game)
+    
     pygame.display.flip()
-    pygame.event.pump()

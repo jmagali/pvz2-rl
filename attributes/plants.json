@@ -12,7 +12,7 @@
     "target": "first_zombie_in_lane",
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": false
+    "blocks_zombies": true
   },
   "sunflower": {
     "display_name": "Sunflower",
@@ -27,7 +27,7 @@
     "target": null,
     "sun_amount": 50,
     "sun_interval": 24,
-    "blocks_zombies": false
+    "blocks_zombies": true
   },
   "wallnut": {
     "display_name": "Wall-nut",

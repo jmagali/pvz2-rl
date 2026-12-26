@@ -1,0 +1,20 @@
+{
+  "basic": {
+    "display_name": "Basic Zombie",
+    "max_health": 190,
+    "speed": 0.185,
+    "damage_per_second": 100
+  },
+  "conehead": {
+    "display_name": "Conehead Zombie",
+    "max_health": 560,
+    "speed": 0.185,
+    "damage_per_second": 100
+  },
+  "buckethead": {
+    "display_name": "Buckethead Zombie",
+    "max_health": 1290,
+    "speed": 0.185,
+    "damage_per_second": 100
+  }
+}
