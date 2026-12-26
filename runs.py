@@ -1,4 +1,5 @@
 """Saves training runs in the models folder, one file per run, and ranks them in models/leaderboard.txt."""
+import csv
 import os
 import time
 from pathlib import Path
@@ -8,33 +9,61 @@ from model import PlantModel
 
 MODELS = Path(__file__).parent / "models"
 LEADERBOARD = "leaderboard.txt"
+# Columns of the .csv file next to each run, with one line per round
+HISTORY = ("steps", "wins", "reward", "entropy", "kl", "test_wins", "test_reward")
 
 # A run is a dictionary with:
 #   settings   shape of the network
 #   weights    the best model so far, which is the one that plays
-#   scores     how that model did on the test levels: {level: (share won, average reward)}
+#   picked     how that model did on the levels used to pick it: (share won, average reward), or None
+#   scores     how it did on the test levels: {level: (share won, average reward)}. Empty until it is tested.
 #   latest     the weights where training stopped, which is where it continues from
 #   optimizer  what the optimizer remembers, or None
 #   level      the level it trains on
 #   steps      steps trained in total
 #   schedule   (first step, last step) of the current stretch of training
+#   seed       decides the starting weights, the training levels and the random moves
+#   history    one row per round, with the columns in HISTORY
 #   saved      when it was last trained, in seconds since 1970
 def read_run(path):
     run = torch.load(path, weights_only=True)
     # Models saved before runs existed only have settings and weights
     older = {
         "scores": {}, "latest": run["weights"], "optimizer": None, "level": RANDOM_LEVEL,
-        "steps": 0, "schedule": (0, 0), "saved": path.stat().st_mtime
+        "steps": 0, "schedule": (0, 0), "picked": None, "seed": 0, "history": [], "saved": path.stat().st_mtime
     }
     return older | run
+
+# Windows refuses to replace a file while another program reads it, such as a second training run.
+# That only takes a moment, so try again for up to 10 seconds.
+def replace_file(temporary, path):
+    for _ in range(100):
+        try:
+            return os.replace(temporary, path)
+        except PermissionError:
+            time.sleep(0.1)
+    os.replace(temporary, path)
 
 # Writes to a temporary file first, so stopping halfway cannot damage a saved run
 def save_run(path, run):
     path.parent.mkdir(exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     torch.save(run, temporary)
-    os.replace(temporary, path)
+    replace_file(temporary, path)
+    write_history(path, run)
     write_leaderboard(path.parent)
+
+def write_history(path, run):
+    if not run["history"]:
+        return
+    try:
+        with open(path.with_suffix(".csv"), "w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(HISTORY)
+            writer.writerows(run["history"])
+    except PermissionError:
+        # Excel locks files it has open. The run keeps the history too, so the next save writes all of it.
+        print(f"Can't write {path.stem}.csv while another program has it open")
 
 # Every saved run as (path, run), best first. Runs that have not been tested come last.
 def ranked_runs(folder=MODELS):
@@ -62,9 +91,10 @@ def write_leaderboard(folder=MODELS):
             f"{'-' if level_1 is None else f'{level_1:.0%}':>9}{run['steps'] or '?':>12}  {run['level']:<12}"
             f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(run['saved']))}"
         )
-    temporary = folder / (LEADERBOARD + ".tmp")
+    # Named after this process, because runs that train side by side all write the leaderboard
+    temporary = folder / f"{LEADERBOARD}.{os.getpid()}.tmp"
     temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    os.replace(temporary, folder / LEADERBOARD)
+    replace_file(temporary, folder / LEADERBOARD)
 
 # run_001, run_002 and so on
 def new_run_path(folder=MODELS):
