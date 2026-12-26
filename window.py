@@ -1,0 +1,75 @@
+"""The window that shows a game. It draws, reacts to clicks and keys, and decides how fast game time passes."""
+import pygame
+import renderer
+from controls import Controls
+from game import PLAYING, TICKS_PER_SECOND
+from train import TICKS_PER_STEP
+
+# Most frames the window draws per second of real time
+WINDOW_FPS = 60
+
+class Window:
+    def __init__(self, env, size=128):
+        self.env = env
+        # Pixels per cell
+        self.size = size
+        
+        pygame.init()
+        self.screen = pygame.display.set_mode((renderer.SIDEBAR_WIDTH + env.cols * size, env.rows * size))
+        # Only slows the window down for watching. Game time is counted by the game itself.
+        self.clock = pygame.time.Clock()
+        self.controls = Controls()
+        # How far the window has moved from the previous tick (0) to the latest one (1)
+        self.tick_progress = 0.0
+        self.new_game()
+    
+    def new_game(self):
+        self.env.reset()
+        # When the AI last removed a plant from each cell, so the window can point it out
+        self.removed = {}
+        # Real time spent watching this level, to compare with the game time. Stops when the level is over.
+        self.real_seconds = 0.0
+        self.clock.tick()
+    
+    # Plays one step of the environment, and draws the game after every tick instead of only at the end
+    def play_step(self, action):
+        plants_before = [list(row) for row in self.env.game.grid]
+        self.env.start_step(action)
+        for row, plants in enumerate(plants_before):
+            for col, plant in enumerate(plants):
+                if plant is not None and self.env.game.grid[row][col] is None:
+                    self.removed[row, col] = pygame.time.get_ticks()
+        
+        for _ in range(TICKS_PER_STEP):
+            self.env.game.tick()
+            if self.animate_tick():
+                # The rest of this step belonged to the previous game
+                self.new_game()
+                return
+        self.env.finish_step()
+    
+    # Draws the in-between frames that lead up to the latest tick. Returns True when a new game should start.
+    def animate_tick(self):
+        while self.tick_progress < 1:
+            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress)
+            milliseconds = self.clock.tick(WINDOW_FPS)
+            if self.env.game.status == PLAYING:
+                self.real_seconds += milliseconds / 1000
+            # Limited to 100 ms, so the game doesn't jump ahead after a pause
+            self.tick_progress += min(milliseconds, 100) / 1000 * TICKS_PER_SECOND * self.controls.speed
+            if self.handle_events():
+                self.tick_progress = 0.0
+                return True
+        # Time left over counts towards the next tick, which keeps the speed accurate
+        self.tick_progress -= 1
+        return False
+    
+    # Returns True when a new game should start
+    def handle_events(self):
+        restart = False
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                raise SystemExit
+            restart = self.controls.handle(event, self.screen, self.env.game, self.size) or restart
+        return restart

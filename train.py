@@ -2,16 +2,10 @@ import argparse
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-import pygame
-import renderer
-from controls import Controls
 from game import Game, PLAYING, RANDOM_LEVEL, TICKS_PER_SECOND, WON, load_attributes, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
-
-# Most frames the window draws per second of real time
-WINDOW_FPS = 60
 
 # Observations are divided by these, so that they end up between 0 and 1
 MAX_SUN = 1000
@@ -31,34 +25,18 @@ THREAT_WEIGHT = 1.0
 WAIT = 0
 
 class training_environemnt(gym.Env):
-    # 2 steps per second of 0.5 game seconds each, so the window plays at normal speed when speed is 1
-    metadata = {'render_modes': ['human', 'rgb_array'], 'render_fps': 2 }
-    
-    def __init__(self, rows: int = 5, cols: int = 9, size: int = 128, render_mode: str = None, level: str = "level_1"):
+    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
         super().__init__()
-        self.render_mode = render_mode
         # A name from levels.json, or RANDOM_LEVEL for a different level every game
         self.level = level
         
         # Constants
         self.rows = rows
         self.cols = cols
-        self.size = size
-        self.window_size = (renderer.SIDEBAR_WIDTH + self.cols * self.size, self.rows * self.size)
         
         # TODO: Up to 7 when more plants are added
         self.seed_slots = 3 
         self.number_of_plants = len(load_attributes("plants"))
-        
-        # Training has no window, so it can run many games at full speed
-        if self.render_mode == "human":
-            pygame.init()
-            self.screen = pygame.display.set_mode(self.window_size)
-            # Only slows the window down for watching. Game time is counted by the game itself.
-            self.window_clock = pygame.time.Clock()
-            self.controls = Controls()
-            # How far the window has moved from the previous tick (0) to the latest one (1)
-            self.tick_progress = 0.0
         
         # TODO: Later, add plant food (max 10?) and remaining lawn mowers (max 5) to the observations
         # TODO: Later, add placing plant food and releasing lawn mowers to the actions
@@ -123,19 +101,6 @@ class training_environemnt(gym.Env):
         
         return {name: np.clip(values, 0, 1) for name, values in obs.items()}
     
-    def new_game(self):
-        self.game = Game(self.rows, self.cols, self.np_random, self.level)
-        self.steps = 0
-        self.level_health = self.game.zombie_health_left
-        
-        if self.render_mode != "human":
-            return
-        # When the AI last removed a plant from each cell, so the window can point it out
-        self.removed = {}
-        # Real time spent watching this level, to compare with the game time. Stops when the level is over.
-        self.real_seconds = 0.0
-        self.window_clock.tick()
-    
     # How much danger the zombies on the lawn are: their share of the level's health, counted more the closer they are.
     # Nothing is left to fear once the level is over.
     def threat(self):
@@ -146,69 +111,39 @@ class training_environemnt(gym.Env):
     # Sets up a fresh environment
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.new_game()
-        
-        # TODO: Rendering will be called in main
-        if self.render_mode == "human":
-            self.render()
-                    
+        self.game = Game(self.rows, self.cols, self.np_random, self.level)
+        self.steps = 0
+        self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}
     
-    def render(self):
-        match self.render_mode:
-            case "human":
-                renderer.human_renderer(self.screen, self.game, self.size, self.controls, self.removed, self.real_seconds)
-            case "rgb_array":
-                pass
-    
-    # Draws the in-between frames that lead up to the latest tick
-    def animate_tick(self):
-        while self.tick_progress < 1:
-            renderer.human_renderer(self.screen, self.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress)
-            milliseconds = self.window_clock.tick(WINDOW_FPS)
-            if self.game.status == PLAYING:
-                self.real_seconds += milliseconds / 1000
-            self.handle_events()
-            # Limited to 100 ms, so the game doesn't jump ahead after a pause
-            milliseconds = min(milliseconds, 100)
-            self.tick_progress += milliseconds / 1000 * TICKS_PER_SECOND * self.controls.speed
-        # Time left over counts towards the next tick, which keeps the speed accurate
-        self.tick_progress -= 1
-    
-    def handle_events(self):
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                raise SystemExit
-            elif self.controls.handle(event, self.screen, self.game, self.size):
-                self.new_game()
-    
+    # A step has three parts, so that the window can draw the game between ticks: start_step, the ticks, finish_step
     def step(self, action):
-        # TODO: Remove event handline out of step
-        if self.render_mode == "human":
-            self.handle_events()
-        
-        # A move that isn't allowed does nothing, but game time still passes
+        self.start_step(action)
+        for _ in range(TICKS_PER_STEP):
+            self.game.tick()
+        return self.finish_step()
+    
+    # Makes the move. One that isn't allowed does nothing, but game time still passes.
+    def start_step(self, action):
         if action != WAIT:
             row, col, choice = self.decode_action(action)
             if choice > 0:
                 self.game.place(row, col, choice - 1)
-            elif self.game.remove(row, col) and self.render_mode == "human":
-                self.removed[row, col] = pygame.time.get_ticks()
+            else:
+                self.game.remove(row, col)
         
-        health_before = self.game.zombie_health_left
-        threat_before = self.threat()
-        for _ in range(TICKS_PER_STEP):
-            self.game.tick()
-            if self.render_mode == "human":
-                self.animate_tick()
+        self.health_before = self.game.zombie_health_left
+        self.threat_before = self.threat()
+    
+    # Works out the reward and what the AI sees next
+    def finish_step(self):
         self.steps += 1
         
         # Damaging every zombie in the level adds up to 1, and winning or losing adds or takes away 1
-        reward = (health_before - self.game.zombie_health_left) / self.level_health
+        reward = (self.health_before - self.game.zombie_health_left) / self.level_health
         # Zombies walking closer costs reward, and killing them gives it back. Holding them in place costs nothing.
         # What is taken away and given back cancels out over a level, so this only gives earlier feedback.
-        reward += THREAT_WEIGHT * (threat_before - DISCOUNT * self.threat())
+        reward += THREAT_WEIGHT * (self.threat_before - DISCOUNT * self.threat())
         terminated = self.game.status != PLAYING
         if terminated:
             reward += 1 if self.game.status == WON else -1
@@ -253,12 +188,14 @@ if __name__ == "__main__":
     parser.add_argument("--level", choices=[*load_attributes("levels"), RANDOM_LEVEL], default=RANDOM_LEVEL, help="level to play (default: a new random level every game)")
     args = parser.parse_args()
     
-    env = training_environemnt(render_mode="human", level=args.level)
+    # Imported here because training doesn't need a window
+    from window import Window
+    env = training_environemnt(level=args.level)
     player = load_player(env, args.random, args.model)
-    obs, info = env.reset()
+    window = Window(env)
     
     # Runs until the window is closed. The result stays on screen until someone starts a new level.
     while True:
         # A person's moves happen as soon as they click, so the step itself does nothing
-        action = WAIT if env.controls.playing else player(obs)
-        obs, reward, terminated, truncated, info = env.step(action)
+        action = WAIT if window.controls.playing else player(env.get_observations())
+        window.play_step(action)
