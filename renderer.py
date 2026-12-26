@@ -14,6 +14,7 @@ SUN_COLOUR = pygame.Color("#FFD42A")
 LEAF = pygame.Color("#2F6B22")
 PEA_GREEN = pygame.Color("#A4E34F")
 BLACK = pygame.Color("#1B1B1B")
+WHITE = pygame.Color("#FFFFFF")
 
 # The bar to the left of the lawn, from top to bottom:
 # sun, seed packets, shovel, who is playing, time, speed buttons
@@ -55,6 +56,18 @@ CANVAS = 200
 MODEL_OUTLINE = 6
 BOX_OUTLINE = 2
 
+# Cute eyes: mostly pupil, with a big and a small glint. Each eye is (x, y, radius).
+# "look" moves the pupils, for example to the left with (-1, 0).
+def draw_eyes(canvas, *eyes, look=(0, 0)):
+    for x, y, radius in eyes:
+        centre = pygame.Vector2(x, y)
+        pygame.draw.circle(canvas, BLACK, centre, radius + 3)
+        pygame.draw.circle(canvas, WHITE, centre, radius)
+        pupil = centre + pygame.Vector2(look) * radius * 0.18
+        pygame.draw.circle(canvas, BLACK, pupil, radius * 0.8)
+        pygame.draw.circle(canvas, WHITE, pupil + pygame.Vector2(-0.28, -0.32) * radius, radius * 0.3)
+        pygame.draw.circle(canvas, WHITE, pupil + pygame.Vector2(0.3, 0.32) * radius, radius * 0.14)
+
 def draw_sun(canvas):
     centre = pygame.Vector2(100, 100)
     for i in range(8):
@@ -72,6 +85,7 @@ def draw_peashooter(canvas):
     pygame.draw.rect(canvas, PEA_GREEN, (100, 58, 74, 40))
     pygame.draw.rect(canvas, LEAF, (164, 52, 14, 52), border_radius=5)
     pygame.draw.circle(canvas, PEA_GREEN, (94, 78), 46)
+    draw_eyes(canvas, (82, 66, 15), (116, 66, 15), look=(1, 0))
 
 def draw_sunflower(canvas):
     draw_stem(canvas)
@@ -79,10 +93,12 @@ def draw_sunflower(canvas):
     for i in range(8):
         pygame.draw.circle(canvas, SUN_COLOUR, centre + pygame.Vector2(42, 0).rotate(i * 45), 20)
     pygame.draw.circle(canvas, "#7A4A1C", centre, 34)
+    draw_eyes(canvas, (85, 75, 13), (115, 75, 13))
 
 def draw_wallnut(canvas):
     pygame.draw.ellipse(canvas, "#A5652A", (44, 28, 112, 152))
     pygame.draw.ellipse(canvas, "#C08345", (60, 44, 44, 92))
+    draw_eyes(canvas, (80, 88, 17), (120, 88, 17))
 
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
@@ -93,6 +109,7 @@ def draw_shovel(canvas):
 def draw_unknown_plant(canvas):
     draw_stem(canvas)
     pygame.draw.circle(canvas, "#B05CC8", (100, 78), 46)
+    draw_eyes(canvas, (84, 74, 15), (116, 74, 15))
 
 # Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
 def draw_zombie(canvas, hat, pose, eating):
@@ -108,6 +125,7 @@ def draw_zombie(canvas, hat, pose, eating):
     # The arms reach forward, and swing while eating
     pygame.draw.rect(canvas, skin, (34, 103 - round(7 * swing) if eating else 96, 62, 13), border_radius=6)
     pygame.draw.circle(canvas, skin, (98, 56), 33)
+    draw_eyes(canvas, (80, 58, 13), (108, 58, 13), look=(-1, 0))
     
     if hat == "conehead":
         pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
