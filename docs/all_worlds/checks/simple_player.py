@@ -1,0 +1,43 @@
+import sys; sys.path.insert(0,'.')
+import numpy as np,torch; from train import *; from model import *
+torch.set_num_threads(1); torch.manual_seed(0); W=[];waits=[]
+e=training_environemnt(level='random'); m=PlantModel(len(to_layers(e.reset()[0])),e.choices)
+def rule(e,plants,mow,seed):
+    e.reset(seed=seed); g=e.game; [g.choose(i) for i in plants]; g.start()
+    if not mow: g.mowers=[None]*5
+    pea=[p for p in (4,3,0) if p in plants]
+    while g.status==PLAYING and g.ticks<12000:
+        if g.ticks%5==0:
+            near=[min([z.x for z in g.zombies if z.row==r],default=99) for r in range(5)]; hp=[sum(z.health for z in g.zombies if z.row==r) for r in range(5)]
+            dmg=lambda r:sum({0:1,3:2,4:1.5}.get(p.type,0) for p in g.grid[r] if p)
+            need=sorted((r for r in range(5) if hp[r] and dmg(r)*180<hp[r]),key=lambda r:(dmg(r)>0,near[r]))
+            suns=sum(p.type==1 for p in g.plants); done=False
+            for r in need[:1]:
+                for c in range(1,6):
+                    if g.grid[r][c] is None and c+1<near[r] and any(g.place(r,c,p) for p in pea): done=True;break
+                done=done or dmg(r)==0
+            if not done and suns<8:
+                for c in (0,1):
+                    for r in (2,1,3,0,4):
+                        if not done and g.grid[r][c] is None: done=g.place(r,c,1) or done
+            if not done and g.sun>=250:
+                r=min(range(5),key=dmg)
+                for c in range(2,6):
+                    if g.grid[r][c] is None and any(g.place(r,c,p) for p in pea): break
+        g.tick()
+    return g.status==WON,sum(x is None for x in g.mowers)
+
+import levels
+levels.EASIEST,levels.HARDEST=map(int,sys.argv[1:3])
+R=range(2_000_000,2_000_060)
+def used(g): return sum(x is None or x.moving for x in g.mowers)
+x=[]
+for s in R: x.append((rule(e,(4,3,0,1,2,5,6),True,s)[0],used(e.game),len(e.game.spawns)))
+x=np.array(x)
+w=0
+for s in R:
+    o,_=e.reset(seed=s)
+    while True:
+        o,_,t,u,_=e.step(m.pick_action(o,e.action_masks()))
+        if t or u: w+=e.game.status==WON; break
+print(f'{sys.argv[1]:>3} to {sys.argv[2]:>3} health/s: simple player {x[:,0].mean():.0%} (mowers used {x[:,1].mean():.1f}), untrained model {w/len(R):.0%}, zombies up to {x[:,2].max()}',flush=True)
