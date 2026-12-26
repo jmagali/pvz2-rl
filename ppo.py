@@ -19,6 +19,8 @@ from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 DEFAULT_STEPS = 1_000_000
 # Steps played in each game before every update
 ROUND_STEPS = 256
+# Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
+GAMES = 48
 # Between 0 and 1. Lower trusts the model's own guesses more, higher trusts what really happened more.
 GAE_LAMBDA = 0.95
 EPOCHS = 4              # Times each round's steps are reused
@@ -36,7 +38,7 @@ MAX_GRADIENT = 0.5
 # The leaderboard uses the second, because the picked model may just have been lucky on the first.
 PICK_SEEDS = range(1_000_000, 1_000_200)
 TEST_SEEDS = range(2_000_000, 2_000_300)
-PICK_EVERY = 20         # Rounds
+PICK_EVERY = 7          # Rounds
 
 # How much better each move went than expected, with shape (steps, games).
 # "values" is what the model expected at each step, plus one extra row for the step after the last.
@@ -175,7 +177,7 @@ def copy_weights(model):
     return {name: weights.clone() for name, weights in model.state_dict().items()}
 
 # Starts a new run, or continues the one at resume_path. Without steps, a run that was stopped early finishes its plan.
-def train(steps=None, seed=None, number_of_games=16, level=None, resume_path=None, folder=MODELS):
+def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS):
     run = read_run(resume_path) if resume_path else None
     path = resume_path or new_run_path(folder)
     level = level or (run["level"] if run else RANDOM_LEVEL)
@@ -295,8 +297,8 @@ if __name__ == "__main__":
     parser.add_argument("--rank", action="store_true", help="test all saved models again and update the leaderboard, without training")
     parser.add_argument("--steps", type=int,
                         help=f"steps to play, over all games (default: {DEFAULT_STEPS:,}, or what is left when resuming a run that was stopped)")
-    parser.add_argument("--seed", type=int, help="the same number repeats the same training run (default: the number of the run)")
-    parser.add_argument("--envs", type=int, default=16, help="games played side by side")
+    parser.add_argument("--seed", type=int, help="the same number repeats the same training run, if --threads and --envs are the same too (default: the number of the run)")
+    parser.add_argument("--envs", type=int, default=GAMES, help="games played side by side")
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use")
     parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
                         help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")

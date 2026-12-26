@@ -21,6 +21,10 @@ DISCOUNT = 0.995
 # How strongly the reward reacts to zombies getting closer to the house
 THREAT_WEIGHT = 1.0
 
+# Whether the AI may dig up plants. With only 3 plants it never needs to, and some runs learned to dig up everything.
+# The moves still exist, so that saved models keep working. People can always use the shovel in the window.
+AI_CAN_DIG = False
+
 # The action that does nothing
 WAIT = 0
 
@@ -74,7 +78,7 @@ class training_environemnt(gym.Env):
         if self.game.status == PLAYING:
             occupied = np.array([[plant is not None for plant in row] for row in self.game.grid])
             ready = np.array([self.game.is_ready(plant) for plant in range(self.number_of_plants)])
-            allowed[:, :, 0] = occupied
+            allowed[:, :, 0] = occupied & AI_CAN_DIG
             allowed[:, :, 1:] = ~occupied[:, :, None] & ready
         return np.concatenate(([True], allowed.ravel()))
     
