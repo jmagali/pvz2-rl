@@ -23,7 +23,7 @@ DISCOUNT = 0.995
 # How strongly the reward reacts to zombies getting closer to the house
 THREAT_WEIGHT = 1.0
 
-# Whether the AI may dig up plants. With only 3 plants it never needs to, and some runs learned to dig up everything.
+# Whether the AI may dig up plants. It rarely needs to, and some runs learned to dig up everything.
 # The moves still exist, so that saved models keep working. People can always use the shovel in the window.
 AI_CAN_DIG = False
 
@@ -59,6 +59,7 @@ class training_environemnt(gym.Env):
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
+            "zombie_frozen_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
             # 1 for each row that still has its lawn mower waiting
@@ -125,6 +126,8 @@ class training_environemnt(gym.Env):
             obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
             if zombie.eating:
                 obs["zombie_eating_grid"][zombie.row, col] = 1
+            if zombie.frozen:
+                obs["zombie_frozen_grid"][zombie.row, col] = 1
             obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
         
         return {name: np.clip(values, 0, 1) for name, values in obs.items()}

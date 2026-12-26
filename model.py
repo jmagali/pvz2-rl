@@ -4,15 +4,15 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-# An untrained network picks between up to 180 moves and only one "wait". Starting the score of "wait"
+# An untrained network picks between up to 315 moves and only one "wait". Starting the score of "wait"
 # this much higher makes it wait about 90% of the time or more, so it can save up for expensive plants.
-WAIT_HEAD_START = 7.0
+WAIT_HEAD_START = 8.0
 
 # Turns the observations into layers that each cover the whole lawn, with shape (layers, rows, columns)
 def to_layers(obs):
     plants = obs["plant_position_grid"]
     rows, cols, kinds = plants.shape
-    grids = [obs[name] for name in ("plant_health_grid", "zombie_health_grid", "zombie_eating_grid")]
+    grids = [obs[name] for name in ("plant_health_grid", "zombie_health_grid", "zombie_eating_grid", "zombie_frozen_grid")]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers")]
     grids += [number for name in ("sun", "sky_sun", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time") for number in obs[name]]
