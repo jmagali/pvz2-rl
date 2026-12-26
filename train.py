@@ -2,7 +2,7 @@ import argparse
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-from game import Game, PLAYING, RANDOM_LEVEL, TICKS_PER_SECOND, WON, load_attributes, to_ticks
+from game import CHOOSING, Game, LOST, PLAYING, RANDOM_LEVEL, TICKS_PER_SECOND, WON, load_attributes, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -10,6 +10,8 @@ TICKS_PER_STEP = TICKS_PER_SECOND // 2
 # Observations are divided by these, so that they end up between 0 and 1
 MAX_SUN = 1000
 MAX_ZOMBIE_HEALTH = 2500
+MAX_WAITING = 80            # Zombies of one type that still have to spawn
+MAX_SKY_SUN = 10            # Sun that falls from the sky per second
 
 # A level is cut off after this many steps (10 minutes of game time)
 MAX_STEPS = 1200
@@ -21,7 +23,7 @@ DISCOUNT = 0.995
 # How strongly the reward reacts to zombies getting closer to the house
 THREAT_WEIGHT = 1.0
 
-# Whether the AI may dig up plants. With only 3 plants it never needs to, and some runs learned to dig up everything.
+# Whether the AI may dig up plants. It rarely needs to, and some runs learned to dig up everything.
 # The moves still exist, so that saved models keep working. People can always use the shovel in the window.
 AI_CAN_DIG = False
 
@@ -38,11 +40,10 @@ class training_environemnt(gym.Env):
         self.rows = rows
         self.cols = cols
         
-        # TODO: Up to 7 when more plants are added
-        self.seed_slots = 3 
         self.number_of_plants = len(load_attributes("plants"))
+        self.zombie_numbers = {name: i for i, name in enumerate(load_attributes("zombies"))}
         
-        # TODO: Later, add plant food (max 10?) and remaining lawn mowers (max 5) to the observations
+        # TODO: Later, add plant food (max 10?) to the observations
         # TODO: Later, add placing plant food and releasing lawn mowers to the actions
         
         def box(*shape):
@@ -50,21 +51,32 @@ class training_environemnt(gym.Env):
         
         self.observation_space = spaces.Dict({
             "sun": box(1),
-            "seed_recharge": box(self.seed_slots),
+            # Both have one number for each plant that exists, whether it was brought along or not
+            "chosen": box(self.number_of_plants),
+            "seed_recharge": box(self.number_of_plants),
             "plant_position_grid": box(self.rows, self.cols, self.number_of_plants),
             "plant_health_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
+            "zombie_frozen_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
+            # 1 for each row that still has its lawn mower waiting
+            "mowers": box(self.rows),
+            # How many zombies of each type still have to spawn, which also helps to choose plants
+            "zombies_waiting": box(len(load_attributes("zombies"))),
+            "sky_sun": box(1),
+            "choosing": box(1),
             "game_time": box(1)
         })
         
         # 0 waits. After that, each cell has one action to remove its plant, then one for each plant to place.
+        # The last ones each choose a plant to bring, and only work before the level starts.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
         self.choices = self.number_of_plants + 1
-        self.action_space = spaces.Discrete(1 + self.rows * self.cols * self.choices)
+        self.first_choose_action = 1 + self.rows * self.cols * self.choices
+        self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants)
     
     # Turns an action into (row, column, choice). Choice 0 removes, and 1 or more places plant number choice - 1.
     def decode_action(self, action):
@@ -80,7 +92,14 @@ class training_environemnt(gym.Env):
             ready = np.array([self.game.is_ready(plant) for plant in range(self.number_of_plants)])
             allowed[:, :, 0] = occupied & AI_CAN_DIG
             allowed[:, :, 1:] = ~occupied[:, :, None] & ready
-        return np.concatenate(([True], allowed.ravel()))
+        
+        choose = np.zeros(self.number_of_plants, dtype=bool)
+        if self.game.status == CHOOSING:
+            # The AI always fills every slot, so it never has to put a plant back
+            choose[:] = True
+            choose[self.game.chosen] = False
+        # Waiting gets the AI nowhere while it still has to choose
+        return np.concatenate(([self.game.status != CHOOSING], allowed.ravel(), choose))
     
     def get_observations(self):
         game = self.game
@@ -88,6 +107,12 @@ class training_environemnt(gym.Env):
         
         obs["sun"][0] = game.sun / MAX_SUN
         obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
+        obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
+        obs["choosing"][0] = game.status == CHOOSING
+        obs["chosen"][game.chosen] = 1
+        obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
+        for spawn in game.spawns[game.next_spawn:]:
+            obs["zombies_waiting"][self.zombie_numbers[spawn["zombie"]]] += 1 / MAX_WAITING
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         
@@ -101,6 +126,8 @@ class training_environemnt(gym.Env):
             obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
             if zombie.eating:
                 obs["zombie_eating_grid"][zombie.row, col] = 1
+            if zombie.frozen:
+                obs["zombie_frozen_grid"][zombie.row, col] = 1
             obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
         
         return {name: np.clip(values, 0, 1) for name, values in obs.items()}
@@ -129,7 +156,14 @@ class training_environemnt(gym.Env):
     
     # Makes the move. One that isn't allowed does nothing, but game time still passes.
     def start_step(self, action):
-        if action != WAIT:
+        if action >= self.first_choose_action:
+            plant_type = int(action) - self.first_choose_action
+            if self.game.status == CHOOSING and plant_type not in self.game.chosen:
+                self.game.choose(plant_type)
+                # No game time passes until every slot is filled
+                if len(self.game.chosen) == self.game.slots:
+                    self.game.start()
+        elif action != WAIT:
             row, col, choice = self.decode_action(action)
             if choice > 0:
                 self.game.place(row, col, choice - 1)
@@ -141,14 +175,15 @@ class training_environemnt(gym.Env):
     
     # Works out the reward and what the AI sees next
     def finish_step(self):
-        self.steps += 1
+        if self.game.status != CHOOSING:
+            self.steps += 1
         
         # Damaging every zombie in the level adds up to 1, and winning or losing adds or takes away 1
         reward = (self.health_before - self.game.zombie_health_left) / self.level_health
         # Zombies walking closer costs reward, and killing them gives it back. Holding them in place costs nothing.
         # What is taken away and given back cancels out over a level, so this only gives earlier feedback.
         reward += THREAT_WEIGHT * (self.threat_before - DISCOUNT * self.threat())
-        terminated = self.game.status != PLAYING
+        terminated = self.game.status in (WON, LOST)
         if terminated:
             reward += 1 if self.game.status == WON else -1
         truncated = not terminated and self.steps >= MAX_STEPS
@@ -168,14 +203,16 @@ def load_player(env, use_random, name=None):
     
     # Imported here because it is slow, and only needed for a trained model
     import torch
-    from runs import find_run, load_model, ranked_runs, read_run
+    from runs import find_run, fits_game, load_model, ranked_runs, read_run
     if name:
         path = find_run(name)
         run = read_run(path)
+        if not fits_game(run):
+            raise SystemExit(f"{path.stem} was made for a different version of the game, so it can't play this one.")
     else:
-        runs = ranked_runs()
+        runs = [(path, run) for path, run in ranked_runs() if fits_game(run)]
         if not runs:
-            print("No trained model yet, so playing random moves. Train one with: python ppo.py")
+            print("No trained model for this version of the game yet, so playing random moves. Train one with: python ppo.py")
             return random_move
         path, run = runs[0]
     

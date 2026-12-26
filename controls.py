@@ -1,6 +1,6 @@
 import pygame
 import renderer
-from game import PLAYING
+from game import CHOOSING, LOST, WON
 
 # What the person at the window has chosen. None of this is seen by the AI.
 class Controls:
@@ -45,13 +45,19 @@ class Controls:
             return self.switch_player()
 
         cell = renderer.cell_at(game, size, position)
-        if game.status != PLAYING:
+        if game.status in (WON, LOST):
             self.selected = None
             return cell is not None
         if not self.playing:
             return False
+        if game.status == CHOOSING:
+            self.choose(position, screen, game)
+            return False
 
-        if cell is not None:
+        row = renderer.mower_at(game, size, position)
+        if row is not None:
+            game.release_mower(row)
+        elif cell is not None:
             self.use_selected(game, *cell)
         elif renderer.shovel_button(screen).collidepoint(position):
             self.select(renderer.SHOVEL)
@@ -60,6 +66,17 @@ class Controls:
             if plant_type is not None and game.is_ready(plant_type):
                 self.select(plant_type)
         return False
+
+    # Clicking a chosen plant again puts it back
+    def choose(self, position, screen, game):
+        if renderer.start_button(screen).collidepoint(position):
+            game.start()
+            return
+        plant_type = renderer.choice_at(screen, game, position)
+        if plant_type is None:
+            plant_type = renderer.seed_packet_at(game, position)
+        if plant_type is not None:
+            game.choose(plant_type)
 
     # Clicking the same thing again puts it back
     def select(self, choice):

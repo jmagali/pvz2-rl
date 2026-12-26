@@ -1,6 +1,6 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from levels import random_level
 
@@ -14,6 +14,18 @@ TICK_SECONDS = 1 / TICKS_PER_SECOND
 # How far a zombie's body extends behind its front edge, in cells
 ZOMBIE_WIDTH = 0.6
 
+# Most plants that can be brought into a level
+SEED_SLOTS = 7
+
+# Lawn mowers wait just left of the lawn. Speed is in cells per second.
+MOWER_WIDTH = 0.5
+MOWER_SPEED = 5
+
+# How far apart the peas of one shot fly, in cells
+SHOT_GAP = 0.3
+
+# The plants are chosen before the level starts, and no game time passes until then
+CHOOSING = "choosing"
 PLAYING = "playing"
 WON = "won"
 LOST = "lost"
@@ -37,21 +49,35 @@ class Plant:
     health: float
     timer: int      # Ticks until it can shoot or make sun again
     made_sun: bool = False  # Whether it made sun in the latest tick
+    side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
 
-@dataclass
+# eq=False compares zombies by identity, because two different ones can have the same numbers
+@dataclass(eq=False)
 class Zombie:
     name: str
     row: int
     x: float        # Front edge, the side that faces the house
     health: float
     eating: bool = False
+    frozen: int = 0 # Ticks until it can move again
 
 @dataclass
 class Projectile:
+    type: int       # The plant that shot it
     row: int
     x: float
-    speed: float    # Cells per second
+    speed: float    # Cells per second, negative when flying back to the left
     damage: float
+    targets: int    # How many more zombies it can hit
+    home: float     # Where it was shot from
+    returns: bool = False   # Whether it still has to turn around, like a boomerang
+    hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+
+@dataclass
+class Mower:
+    row: int
+    x: float = -MOWER_WIDTH # Left edge
+    moving: bool = False
 
 class Game:
     def __init__(self, rows, cols, rng, level="level_1"):
@@ -73,13 +99,18 @@ class Game:
         self.next_spawn = 0
         
         self.ticks = 0
-        self.status = PLAYING
+        self.status = CHOOSING
+        # Plant numbers, in the order of the seed slots
+        self.chosen = []
+        self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
         self.grid = [[None] * cols for _ in range(rows)]
         self.zombies = []
         self.projectiles = []
+        # One for each row. A used mower is None.
+        self.mowers = [Mower(row) for row in range(rows)]
     
     @property
     def seconds(self):
@@ -95,9 +126,28 @@ class Game:
         waiting = sum(self.zombie_types[spawn["zombie"]]["max_health"] for spawn in self.spawns[self.next_spawn:])
         return waiting + sum(zombie.health for zombie in self.zombies)
     
-    # Whether the seed has recharged and there is enough sun for it
+    # Takes a plant along, or puts it back. Returns whether that was allowed.
+    def choose(self, plant_type):
+        if self.status != CHOOSING:
+            return False
+        if plant_type in self.chosen:
+            self.chosen.remove(plant_type)
+        elif len(self.chosen) < self.slots:
+            self.chosen.append(plant_type)
+        else:
+            return False
+        return True
+    
+    # Starts the level with the chosen plants
+    def start(self):
+        if self.status != CHOOSING or not self.chosen:
+            return False
+        self.status = PLAYING
+        return True
+    
+    # Whether the plant was brought along, its seed has recharged and there is enough sun for it
     def is_ready(self, plant_type):
-        return self.recharge[plant_type] == 0 and self.sun >= self.plant_types[plant_type]["sun_cost"]
+        return plant_type in self.chosen and self.recharge[plant_type] == 0 and self.sun >= self.plant_types[plant_type]["sun_cost"]
 
     def can_place(self, row, col, plant_type):
         return self.status == PLAYING and self.grid[row][col] is None and self.is_ready(plant_type)
@@ -123,6 +173,14 @@ class Game:
         self.grid[row][col] = None
         return True
     
+    # Sends off the mower in this row. Returns whether there was one waiting.
+    def release_mower(self, row):
+        mower = self.mowers[row]
+        if self.status != PLAYING or mower is None or mower.moving:
+            return False
+        mower.moving = True
+        return True
+    
     # Moves the game forward by one tick
     def tick(self):
         if self.status != PLAYING:
@@ -138,8 +196,10 @@ class Game:
         self._update_plants()
         self._update_projectiles()
         self._update_zombies()
+        self._update_mowers()
         
-        if any(zombie.x < 0 for zombie in self.zombies):
+        # A mower clears its row once. After that, nothing stops the zombies there.
+        if any(zombie.x < 0 and self.mowers[zombie.row] is None for zombie in self.zombies):
             self.status = LOST
         elif self.next_spawn == len(self.spawns) and not self.zombies:
             self.status = WON
@@ -156,6 +216,11 @@ class Game:
             self.next_spawn += 1
     
     def _update_plants(self):
+        # Where the back of the last zombie in each row is, which decides whether plants shoot
+        reach = [-1.0] * self.rows
+        for zombie in self.zombies:
+            reach[zombie.row] = max(reach[zombie.row], zombie.x + ZOMBIE_WIDTH)
+        
         for plant in self.plants:
             stats = self.plant_types[plant.type]
             plant.timer = max(plant.timer - 1, 0)
@@ -169,12 +234,35 @@ class Game:
                 plant.made_sun = True
                 plant.timer = to_ticks(stats["sun_interval"])
             
-            if stats["damage"]:
+            if stats["range"] == "lane":
                 x = plant.col + 0.5
                 # Only shoot when a zombie in this row is in front of the plant
-                if any(z.row == plant.row and z.x + ZOMBIE_WIDTH >= x for z in self.zombies):
-                    self.projectiles.append(Projectile(plant.row, x, stats["projectile_speed"], stats["damage"]))
+                if reach[plant.row] >= x:
+                    for i in range(stats["projectiles"]):
+                        self.projectiles.append(Projectile(
+                            plant.type, plant.row, x - i * SHOT_GAP, stats["projectile_speed"], stats["damage"],
+                            stats["max_targets"], x, stats["returns"]
+                        ))
                     plant.timer = to_ticks(stats["attack_interval"])
+            
+            elif stats["range"] == "close":
+                self._punch(plant, stats)
+        
+        self.zombies = [z for z in self.zombies if z.health > 0]
+    
+    # Hits the closest zombie that is in the plant's own cell or the ones right in front of and behind it
+    def _punch(self, plant, stats):
+        middle = plant.col + 0.5
+        near = [
+            z for z in self.zombies
+            if z.row == plant.row and z.health > 0
+            and z.x <= plant.col + 2 and z.x + ZOMBIE_WIDTH >= plant.col - 1
+        ]
+        if near:
+            target = min(near, key=lambda z: abs(z.x + ZOMBIE_WIDTH / 2 - middle))
+            target.health -= stats["damage"]
+            plant.side = 1 if target.x + ZOMBIE_WIDTH / 2 >= middle else -1
+            plant.timer = to_ticks(stats["attack_interval"])
     
     def _update_projectiles(self):
         flying = []
@@ -183,14 +271,28 @@ class Game:
             projectile.x += projectile.speed * TICK_SECONDS
             
             # Check the whole distance covered this tick, so a fast projectile cannot jump over a zombie
-            hit = [
+            left, right = min(start, projectile.x), max(start, projectile.x)
+            touched = [
                 z for z in self.zombies
-                if z.row == projectile.row and z.health > 0
-                and z.x <= projectile.x and z.x + ZOMBIE_WIDTH >= start
+                if z.row == projectile.row and z.health > 0 and z not in projectile.hit
+                and z.x <= right and z.x + ZOMBIE_WIDTH >= left
             ]
-            if hit:
-                min(hit, key=lambda z: z.x).health -= projectile.damage
-            elif projectile.x <= self.cols:
+            # In the order it meets them
+            touched.sort(key=lambda z: z.x, reverse=projectile.speed < 0)
+            for zombie in touched[:projectile.targets]:
+                zombie.health -= projectile.damage
+                projectile.hit.add(zombie)
+                projectile.targets -= 1
+            
+            # A boomerang turns around at the edge of the lawn or once it can't hit more, and hits again on the way back
+            if projectile.returns and (projectile.targets == 0 or projectile.x > self.cols):
+                projectile.returns = False
+                projectile.speed = -projectile.speed
+                projectile.targets = self.plant_types[projectile.type]["max_targets"]
+                projectile.hit = set()
+            
+            on_its_way = projectile.x <= self.cols if projectile.speed > 0 else projectile.x > projectile.home
+            if on_its_way and projectile.targets > 0:
                 flying.append(projectile)
         
         self.projectiles = flying
@@ -198,9 +300,20 @@ class Game:
     
     def _update_zombies(self):
         for zombie in self.zombies:
+            if zombie.frozen:
+                zombie.frozen -= 1
+                continue
+            
             stats = self.zombie_types[zombie.name]
             col = int(zombie.x)
-            plant = self.grid[zombie.row][col] if col < self.cols else None
+            plant = self.grid[zombie.row][col] if 0 <= zombie.x < self.cols else None
+            
+            # Iceberg Lettuce is used up by the first zombie that steps on it
+            if plant is not None and self.plant_types[plant.type]["freeze_time"]:
+                zombie.frozen = to_ticks(self.plant_types[plant.type]["freeze_time"])
+                zombie.eating = False
+                self.grid[plant.row][plant.col] = None
+                continue
             
             zombie.eating = plant is not None and self.plant_types[plant.type]["blocks_zombies"]
             if zombie.eating:
@@ -209,3 +322,15 @@ class Game:
                     self.grid[plant.row][plant.col] = None
             else:
                 zombie.x -= stats["speed"] * TICK_SECONDS
+    
+    def _update_mowers(self):
+        for row, mower in enumerate(self.mowers):
+            if mower is None:
+                continue
+            if any(zombie.row == row and zombie.x < 0 for zombie in self.zombies):
+                mower.moving = True
+            if mower.moving:
+                mower.x += MOWER_SPEED * TICK_SECONDS
+                self.zombies = [z for z in self.zombies if z.row != row or z.x > mower.x + MOWER_WIDTH]
+                if mower.x > self.cols:
+                    self.mowers[row] = None

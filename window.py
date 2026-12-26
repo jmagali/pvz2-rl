@@ -15,7 +15,7 @@ class Window:
         self.size = size
         
         pygame.init()
-        self.screen = pygame.display.set_mode((renderer.SIDEBAR_WIDTH + env.cols * size, env.rows * size))
+        self.screen = pygame.display.set_mode((renderer.LAWN_LEFT + env.cols * size, env.rows * size))
         # Only slows the window down for watching. Game time is counted by the game itself.
         self.clock = pygame.time.Clock()
         self.controls = Controls()
