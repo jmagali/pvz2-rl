@@ -25,7 +25,7 @@ python train.py
 
 `ppo.py` trains the model without a window, as fast as the processor allows. Each new run gets its own file in `models/`, such as `run_001.pt`, and a `run_001.csv` with the results of every round, to see whether it got better or worse. That folder is not committed. See `python ppo.py --help` for its options.
 
-By default every training game is a new random level. `python ppo.py --level level_1` repeats one level instead. Each run uses its own number as its seed, so new runs differ from each other. `--seed 1` repeats the training of run 1, but only with the same `--threads` and `--envs`. Results differ a lot from run to run, so judge a change by the average and the worst of at least 3 runs, never by the best one.
+A new run is 3 million steps, or as many as you give with `--steps`. By default every training game is a new random level. `python ppo.py --level level_1` repeats one level instead. Each run uses its own number as its seed, so new runs differ from each other. `--seed 1` repeats the training of run 1, but only with the same `--threads` and `--envs`. Results differ a lot from run to run, so judge a change by the average and the worst of at least 3 runs, never by the best one.
 
 - **Stop:** press Ctrl+C once. It finishes the round, tests the model, saves and exits. Pressing it twice quits without saving.
 - **Resume:** `python ppo.py --resume` continues the run that was trained last, and `--resume run_001` a specific one. It keeps using the same file. Without `--steps`, a run that was stopped finishes its planned steps.

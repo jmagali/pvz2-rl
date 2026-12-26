@@ -18,7 +18,7 @@ from runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_mode
 from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
 # Steps in a new run, over all games
-DEFAULT_STEPS = 1_000_000
+DEFAULT_STEPS = 3_000_000
 # Steps played in each game before every update
 ROUND_STEPS = 256
 # Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
