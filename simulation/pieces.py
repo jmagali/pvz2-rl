@@ -44,7 +44,7 @@ DINOSAURS = "raptor", "stegosaurus", "pterodactyl", "t_rex", "ankylosaurus"
 #   portal                          In Modern Day: where a portal is open
 TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal"
 # Nothing can be planted on these
-CLOSED_TILES = "sea", "rail", "up", "down"
+CLOSED_TILES = "sea", "rail", "up", "down", "portal"
 
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5

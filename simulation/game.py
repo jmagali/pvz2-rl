@@ -207,6 +207,10 @@ class Game:
     def jam(self):
         return next((jam["jam"] for jam in reversed(self.level.get("jams", ())) if self.seconds >= jam["time"]), None)
     
+    # Whether zombies that need this music can use their talent. Outside Neon Mixtape Tour they don't need any.
+    def plays(self, jam):
+        return self.jam == jam or "jams" not in self.level
+    
     # The ambush that is being announced, or None
     @property
     def ambush(self):

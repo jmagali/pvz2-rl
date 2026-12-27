@@ -13,6 +13,7 @@ def make(rng, level, rows, cols, zombie_types):
     for col in sorted(int(col) for col in rng.choice(cols, min(pick(rng, CARTS), cols), replace=False)):
         length = min(pick(rng, LENGTHS), rows)
         first = int(rng.integers(rows - length + 1))
+        level.setdefault("taken", []).extend([row, col] for row in range(rows))
         level["minecarts"].append({"col": col, "rows": [first, first + length - 1], "cart": first + int(rng.integers(length))})
 
 def start(game):

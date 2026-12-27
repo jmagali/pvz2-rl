@@ -6,7 +6,7 @@ HIT = 2001
 SWING_TIME = 2
 
 def act(game, zombie, time):
-    if not is_due(zombie) or game.jam != "rap" or not 0 <= zombie.x < game.cols:
+    if not is_due(zombie) or not game.plays("rap") or not 0 <= zombie.x < game.cols:
         return False
     col = int(zombie.x)
     plants = [

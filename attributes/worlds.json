@@ -93,6 +93,7 @@
   "modern_day": {
     "display_name": "Modern Day",
     "mix": { "basic": 11, "conehead": 13, "buckethead": 5 },
-    "food": 0.23
+    "food": 0.23,
+    "elements": { "minecarts": 0.05, "portals": 0.33, "power_tiles": 0.08, "gold_tiles": 0.08, "sliders": 0.05, "dinosaurs": 0.1 }
   }
 }

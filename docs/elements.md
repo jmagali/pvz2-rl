@@ -66,3 +66,11 @@ In almost every level, about 4 to 13 of 1 to 5 kinds. In all levels together: 15
 | Ankylosaurus | knocks a zombie into the first plant and pushes the plants back a tile, or knocks it to the second column if there are none. Also pushes plants near itself. | tosses zombies off the lawn |
 
 (G): where exactly they stand, how fast they are and how long they rest in between, that running zombies are twice as fast, that an Ankylosaurus leaves after 5 times, that dinosaurs come with random waves and more often late in the level, and that they don't touch flying zombies. That Nightcap, Cactus and Guacodile stop an Ankylosaurus is left out.
+
+## Portals (Modern Day)
+- In 12 of its 36 normal levels, 1 to 6 of them and mostly 1 to 4, in columns 4 to 9 and in the second half of the level. "There is never any indication on whether they are going to appear on a level, nor the zombies they will spawn", so neither the AI nor the window tells.
+- A plant in the way "will be bounced to a free tile on the lawn". Graves keep a portal from opening.
+- What comes out, in a random order: Pharaoh, 2 Tomb Raisers and Ra, or 3 Explorers; 2 Seagulls, Pirate Captain and Barrel Roller; Poncho, Pianist and Prospector; Shield, Robo-Cone and Mecha-Football, or Jetpack, Conehead and Robo-Cone; 3 Jesters; 2 Surfers and Octo; Weasel Hoarder and Hunter; 2 Excavators and Parasol; 2 MC Zom-Bs and Breakdancer; 2 Jurassic Imps and Bully.
+- Zombies from Neon Mixtape Tour use their talents without music in other worlds, apart from the arcade machines.
+- Some levels of Modern Day also have power tiles, gold tiles, dinosaurs, slider tiles or minecarts, each in 2 to 5 of them. One has planks, which ours don't.
+- (G): how long it takes between the zombies and until a portal closes, that nothing can be planted on an open one, and which worlds the portals of a level lead to.
