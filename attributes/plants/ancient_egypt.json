@@ -69,7 +69,8 @@
     "freeze_time": 10,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": false
+    "blocks_zombies": false,
+    "single_use": true
   },
   "twinsunflower": {
     "display_name": "Twin Sunflower",

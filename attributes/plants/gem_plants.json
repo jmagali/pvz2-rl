@@ -6,7 +6,8 @@
     "max_health": 300,
     "damage": 1800,
     "range": "close",
-    "target": "all_zombies_in_cell"
+    "target": "all_zombies_in_cell",
+    "single_use": true
   },
   "jalapeno": {
     "display_name": "Jalapeno",
@@ -29,7 +30,8 @@
     "max_health": 300,
     "range": "contact",
     "target": "zombie_that_eats_it",
-    "night": true
+    "night": true,
+    "single_use": true
   },
   "peanut": {
     "display_name": "Pea-nut",
@@ -126,7 +128,8 @@
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
     "lava_damage": 20,
-    "lava_time": 12
+    "lava_time": 12,
+    "single_use": true
   },
   "shrinkingviolet": {
     "display_name": "Shrinking Violet",
@@ -138,7 +141,8 @@
     "area": [1, 1, 1],
     "shrink_time": 2,
     "shrunk_weakness": 2,
-    "shrunk_bite": 0.5
+    "shrunk_bite": 0.5,
+    "single_use": true
   },
   "electriccurrant": {
     "display_name": "Electric Currant",

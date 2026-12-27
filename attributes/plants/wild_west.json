@@ -20,7 +20,8 @@
     "range": "contact",
     "target": "zombie_that_bites_it",
     "area": [1, 1, 1],
-    "stun_time": 7.5
+    "stun_time": 7.5,
+    "single_use": true
   },
   "peapod": {
     "display_name": "Pea Pod",

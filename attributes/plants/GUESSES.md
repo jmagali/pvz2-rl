@@ -15,3 +15,29 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Winter Melon: throws every 2.9 s.
 - Citron: has to load for 9.5 s after planting.
 - Infi-nut: back to full health at once after 15 s without damage.
+
+## Neon Mixtape Tour, Jurassic Marsh and Modern Day
+- Phat Beet: every 5th beat is the strong one. The count waits while no zombie is near.
+- Celery Stalker: hits every 0.5 s, all zombies that have passed it and are at most one tile further. Zombies can't eat it while it hides.
+- Thyme Warp: heals 190 health at most, because armour doesn't come back. Ice and poison stay.
+- Garlic: the zombie goes to a random neighbouring row and is stunned there for 1 second.
+- Spore-shroom: throws every 2.9 s. A new one can shoot right away.
+- Intensive Carrot: only brings back plants that zombies ate, not ones that were dug up.
+- Perfume-shroom: its Raptor kicks 1 to 5 zombies off the lawn, chosen at random.
+- Moonflower: all 8 tiles around it count as next to it.
+- Nightshade: reaches one tile ahead and prefers slapping to throwing. Its leaves are gone after three attacks without power.
+- Shadow-shroom: poisons the zombie that takes the last bite. Spread poison can spread again.
+- Dusk Lobber: with power, only throws into rows that have a zombie ahead.
+- Grimrose: waits while its row is empty, and takes 2 s between zombies.
+
+## Gem plants
+- Squash: jumps at once.
+- Jalapeno: explodes 1 second after planting.
+- Hypno-shroom: the zombie keeps the armour it still has.
+- Ghost Pepper: reaches one tile behind and two ahead. Once started it counts down, also without zombies.
+- Sweet Potato: never pulls a zombie away from another Sweet Potato in the same column.
+- Hurrikale: also moves frozen and stunned zombies.
+- Lava Guava: the lava does 20 damage a second, and doesn't melt ice.
+- Shrinking Violet: standing still for 2 s works like a stun.
+- Electric Currant: every burst pushes zombies back half a tile. The fence only reaches the tiles in between, at any distance.
+- Kiwibeast: at each growth, only zombies that eat it at that moment are pushed back.

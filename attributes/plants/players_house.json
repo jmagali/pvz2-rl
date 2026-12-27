@@ -62,7 +62,8 @@
     "range": "contact",
     "target": "all_zombies_in_cell",
     "area": [0, 0, 0],
-    "arm_time": 14
+    "arm_time": 14,
+    "single_use": true
   },
   "cabbagepult": {
     "display_name": "Cabbage-pult",
