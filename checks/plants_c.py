@@ -55,3 +55,5 @@ for s in range(100):
     pushed+=z.x>x+.9 and not z.stunned; stunned+=abs(z.x-x)<.03 and z.stunned==4; assert z.health==1240
 ok(f'primal peashooter: 50 damage, {stunned} stunned for 0.5 s and {pushed} pushed back 1 tile',stunned+pushed==100 and 35<pushed<65)
 z=B(0,3.5); g=new(z); put(g,0,2,'primalpeashooter'); g.tick(); run(g,2.8); a=len(g.projectiles); run(g,.1); ok('shoots every 2.9 s',a==0 and len(g.projectiles)==1)
+
+z=B(0,4.9); g=new(z); p=put(g,0,4,'primalwallnut'); run(g,30); a=p.health; run(g,10.2); ok('primal wall-nut holds one zombie for 40 s',abs(a-1000)<1e-3 and g.grid[0][4] is None and g.recharge[p.type]==0); g=new(); g.sun=75; ok('and costs 75',g.place(0,0,number(g,'primalwallnut')) and g.sun==0 and g.recharge[number(g,'primalwallnut')]==50)

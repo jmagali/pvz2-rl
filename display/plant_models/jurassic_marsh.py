@@ -15,8 +15,18 @@ def draw_primal_peashooter(canvas):
         pygame.draw.polygon(canvas, "#6B4A2B", [(x - 14, y + 16), (x + 14, y + 10), (x - 8, y - 12)])
     draw_eyes(canvas, (82, 72, 15), (116, 72, 15), look=(1, 0))
 
+# A nut like a boulder, with a shell from long ago in it
+def draw_primal_wallnut(canvas):
+    pygame.draw.polygon(canvas, "#8A6F57", [(46, 44), (100, 20), (156, 46), (178, 112), (156, 180), (44, 180), (22, 112)])
+    pygame.draw.polygon(canvas, "#A88B6F", [(56, 52), (100, 32), (122, 42), (84, 78), (40, 106)])
+    pygame.draw.circle(canvas, "#E3D2AE", (104, 148), 24)
+    for radius, start in ((18, 0), (12, 2), (6, 4)):
+        pygame.draw.arc(canvas, "#8A6F57", (104 - radius, 148 - radius, 2 * radius, 2 * radius), start, start + 4.6, 4)
+    draw_eyes(canvas, (78, 96, 18), (122, 96, 18))
+
 MODELS = {
-    "primalpeashooter": draw_primal_peashooter
+    "primalpeashooter": draw_primal_peashooter,
+    "primalwallnut": draw_primal_wallnut
 }
 
 def draw_stone_pea(canvas):
