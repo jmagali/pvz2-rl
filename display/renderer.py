@@ -3,6 +3,7 @@ import random
 from collections import Counter
 from functools import lru_cache
 import pygame
+from simulation.attributes import load_attributes
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
@@ -356,6 +357,10 @@ def progress_bar(game, size):
     bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
     return bar
 
+# The names of the worlds, and of the music in Neon Mixtape Tour
+WORLD_NAMES = {name: stats["display_name"] for name, stats in load_attributes("worlds").items()}
+MUSIC_NAMES = {"punk": "Punk", "pop": "Pop", "rap": "Rap", "eight_bit": "8-bit", "metal": "Metal"}
+
 # Fills from right to left, the way the zombies walk. The notches are waves, and the flags are the waves that have one.
 def draw_progress(screen, game, size):
     top = game.rows * size
@@ -366,6 +371,9 @@ def draw_progress(screen, game, size):
         return
     
     bar = progress_bar(game, size)
+    draw_text(screen, WORLD_NAMES.get(game.world, ""), 26, TEXT_LIGHT, midleft=(LAWN_LEFT + 10, bar.centery))
+    if game.jam:
+        draw_text(screen, f"Music: {MUSIC_NAMES[game.jam]}", 26, TEXT_LIGHT, midright=(screen.get_width() - 16, bar.centery))
     draw_box(screen, SLOT_COLOUR, bar.inflate(2 * BOX_OUTLINE, 2 * BOX_OUTLINE))
     front = bar.right - round(bar.width * game.progress)
     pygame.draw.rect(screen, PROGRESS_COLOUR, (front, bar.top, bar.right - front, bar.height))
@@ -529,7 +537,7 @@ def draw_sidebar(screen, game, controls, real_seconds, player_name):
     draw_box(screen, CARD_COLOUR, button)
     draw_text(screen, "Watch the AI" if controls.playing else "Play yourself", 26, TEXT_DARK, center=button.center)
 
-    remaining = len(game.spawns) - game.next_spawn + len(game.zombies)
+    remaining = len(game.spawns) - game.next_spawn + sum(not game.zombie_types[zombie.name]["thing"] for zombie in game.zombies)
     lines = (("Game time", format_time(game.seconds)), ("Real time", format_time(real_seconds)), ("Zombies left", str(remaining)))
     for i, (label, value) in enumerate(lines):
         y = height - 113 + i * 18
@@ -999,24 +1007,27 @@ def draw_hovered_choice(screen, name, card):
 def draw_upcoming_zombies(screen, game, space):
     counts = Counter(spawn["zombie"] for spawn in game.spawns)
     names = [name for name in game.zombie_types if counts[name]]
-    # Smaller and closer together if there are many types
-    step = min(160, (space.width - 220) // len(names))
-    size = min(100, step - 60)
-    x = space.centerx - (210 + step * len(names)) // 2
-    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(x, space.centery))
-    x += 210
-    for name in names:
+    # In two rows if there are many types
+    lines = 1 if len(names) <= 5 else 2
+    columns = -(-len(names) // lines)
+    step = min(160, (space.width - 220) // columns)
+    size = min((space.height - 8) // lines, step - 52)
+    left = space.centerx - (210 + step * columns) // 2
+    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(left, space.centery))
+    for i, name in enumerate(names):
+        line, column = divmod(i, columns)
+        x, y = left + 210 + step * column, space.top + (2 * line + 1) * space.height // (2 * lines)
         model = make_model(draw_zombie, size, name, Look(world=game.world))
-        screen.blit(model, model.get_rect(midleft=(x, space.centery)))
-        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + size - 4, space.centery))
-        x += step
+        screen.blit(model, model.get_rect(midleft=(x, y)))
+        draw_text(screen, f"x {counts[name]}", 34 if lines == 1 else 26, TEXT_LIGHT, midleft=(x + size, y))
 
 # What makes a level special, as {name in the level: text for the plant chooser}
 SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
     "graves": "Graves stop straight shots. Grave Buster removes them.",
     "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
-    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others, and Hot Potato melts the ice."
+    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others, and Hot Potato melts the ice.",
+    "jams": "The music makes zombies faster or slower, and some of them only use their talent during their own music."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
@@ -1026,6 +1037,8 @@ def draw_chooser(screen, game, playing):
     screen.blit(shade, (LAWN_LEFT, 0))
     middle = (LAWN_LEFT + screen.get_width()) // 2
     title = "Choose your plants" if playing else "The AI is choosing its plants"
+    if game.world in WORLD_NAMES:
+        title = f"{WORLD_NAMES[game.world]}: {title[0].lower() if playing else title[0]}{title[1:]}"
     special = [text for name, text in SPECIAL_LEVELS.items() if name in game.level]
     draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
     draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
