@@ -3,6 +3,8 @@ from simulation.elements.shared import free_tiles, pick
 from simulation.pieces import Tile
 
 SYMBOLS = "cross", "triangle", "square", "plus"
+# The one that Tile Turnip makes
+TURNIP = "circle"
 # How many different symbols a level has and how many tiles each symbol has, and in how many real levels
 KINDS = {1: 6, 2: 9, 3: 10, 4: 7}
 TILES_EACH = {2: 53, 3: 24, 4: 5}
@@ -20,10 +22,11 @@ def start(game):
 
 def fed(game, plant):
     symbol = game.tile_kind(plant.row, plant.col)
-    if symbol not in SYMBOLS:
+    # The water covers them
+    if symbol not in (*SYMBOLS, TURNIP) or game.is_wet(plant.col):
         return
     for (row, col), tile in list(game.tiles.items()):
-        if tile.kind == symbol and (row, col) != (plant.row, plant.col):
+        if tile.kind == symbol and (row, col) != (plant.row, plant.col) and not game.is_wet(col):
             for other in game.hungry(row, col):
                 game.give_food(other)
 

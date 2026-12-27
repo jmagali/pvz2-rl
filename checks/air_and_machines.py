@@ -19,3 +19,13 @@ cold.chilled=999; held.stunned=30; x=near.x; g.place(2,4,n('empeach')); l.run(.1
 ok('E.M.Peach switches off machines in 5 x 5 tiles without the corners',near.stunned>=99 and not far.stunned and not corner.stunned and not plain.stunned)
 ok('twice as long for slow ones, and no longer for ones that already stand still',cold.stunned>=199 and held.stunned<=30); l.run(5); ok('they stand still',near.x==x and not g.plants)
 l,g,n=lawn(); z=l.add('shield_zombie',2,6); l.run(4); a=z.gear; g.place(2,4,n('empeach')); l.run(.2); ok('it also switches off the force field',a>0 and z.gear==0)
+
+l,g,n=lawn('dark_ages'); t=n('tileturnip'); costs=[]; g.sun=99999; p=l.put(0,0,'peashooter')
+for c in range(8):
+    costs.append(g.cost(t)); g.recharge[t]=0
+    if not g.place(0,c,t): break
+ok(f'Tile Turnip costs more every time, and only 7 are possible {costs}',costs==[0,250,500,1000,2000,4000,8000,16000] and g.sun==99999-15750 and sum(k.kind=='circle' for k in g.tiles.values())==7)
+ok('it goes under a plant, which stays',g.grid[0][0] is p and g.plants==[p])
+g.planted={}; g.recharge[t]=0; g.graves[4,8]=Grave(4,8); g.cover('gold',4,1,n('goldleaf')); g.endangered=[l.put(4,2,'wallnut')]; ok('not on special tiles, graves and endangered plants',not any(g.can_place(r,c,t) for r,c in ((0,0),(4,8),(4,1),(4,2))) and g.can_place(3,3,t))
+a,b,c=l.put(0,3,'wallnut'),l.put(0,4,'wallnut'),l.put(1,4,'wallnut'); g.plant_food=1; g.feed(0,3); l.run(3); ok('plant food goes to all plants on its tiles, in any world',a.armor>0 and b.armor>0 and not c.armor)
+l,g,n=lawn('big_wave_beach',tide=2); g.tiles={(r,c):Tile('circle',r,c) for r,c in ((0,1),(1,8))}; from simulation.elements import ELEMENTS; g.elements=[ELEMENTS['power_tiles']]; l.put(1,8,'lilypad'); a,b=l.put(0,1,'wallnut'),l.put(1,8,'wallnut'); g.plant_food=1; g.feed(0,1); l.run(3); ok('but not under water',a.armor>0 and not b.armor)

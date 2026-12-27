@@ -5,7 +5,7 @@ from simulation.challenges import CHALLENGES
 from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, FrozenZombie, GRAVE_SUN, Grave, HURRY, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, FrozenZombie, GRAVE_SUN, Grave, HURRY, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOST_SUN, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, STORM_SPEED, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
@@ -47,6 +47,7 @@ PLANT_DEFAULTS = {
     # Everything else
     "sun_amount": None, "sun_interval": None,
     "revives": False,       # Whether it brings back eaten plants. The game only remembers those when it was brought along.
+    "next_cost": None,      # What the second one costs. After that, each one costs twice as much as the one before.
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
     # "graves", "water", "wind" or "dinosaurs" for plants that can only be brought to levels with those
@@ -295,6 +296,11 @@ class Game:
         self.status = PLAYING
         return True
     
+    # How much sun the next one of this plant costs
+    def cost(self, plant_type):
+        stats, before = self.plant_types[plant_type], self.planted.get(plant_type, 0)
+        return stats["next_cost"] * 2 ** (before - 1) if stats["next_cost"] and before else stats["sun_cost"]
+    
     # Whether the plant was brought along, its seed has recharged and there is enough sun for it. From a conveyor belt, it only
     # has to be there.
     def is_ready(self, plant_type):
@@ -302,7 +308,7 @@ class Game:
         if self.belt is not None:
             ready = plant_type in self.belt
         else:
-            ready = plant_type in self.chosen and self.recharge[plant_type] == 0 and self.sun >= stats["sun_cost"]
+            ready = plant_type in self.chosen and self.recharge[plant_type] == 0 and self.cost(plant_type) <= min(self.sun, MOST_SUN)
         # What is used up at once would be wasted before the zombies come
         if self.status == PLANNING and (stats["fuse_time"] or (stats["placed"] and stats["single_use"])):
             return False
@@ -363,8 +369,9 @@ class Game:
         if self.belt is not None:
             self.belt.remove(plant_type)
         else:
-            self.sun -= stats["sun_cost"]
-            self.sun_spent += stats["sun_cost"]
+            cost = self.cost(plant_type)
+            self.sun -= cost
+            self.sun_spent += cost
             if self.status != PLANNING:
                 self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
         self.planted[plant_type] = self.planted.get(plant_type, 0) + 1

@@ -555,11 +555,11 @@ def draw_seed_packets(screen, game, selected):
             if selected == plant_type and seeds.index(plant_type) == i:
                 pygame.draw.rect(screen, SUN_COLOUR, card, 4)
             continue
-        draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.right - 34, card.centery))
+        draw_text(screen, str(game.cost(plant_type)), 30, TEXT_DARK, center=(card.right - 34, card.centery))
         
         # The shade shrinks as the seed recharges. Seeds that cost too much are lightly shaded.
         shade = pygame.Surface(card.size, pygame.SRCALPHA)
-        if game.sun < stats["sun_cost"]:
+        if game.sun < game.cost(plant_type):
             shade.fill((0, 0, 0, 90))
         left = game.recharge[plant_type] / max(to_ticks(stats["seed_recharge_time"]), 1)
         shade.fill((0, 0, 0, 160), (0, 0, card.width, round(card.height * left)))

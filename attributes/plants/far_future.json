@@ -65,5 +65,15 @@
     "target": "all_machines_in_area",
     "off_time": 10,
     "single_use": true
+  },
+  "tileturnip": {
+    "display_name": "Tile Turnip",
+    "sun_cost": 0,
+    "next_cost": 250,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "range": null,
+    "target": null,
+    "single_use": true
   }
 }

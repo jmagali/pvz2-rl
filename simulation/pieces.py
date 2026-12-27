@@ -39,11 +39,12 @@ DINOSAURS = "raptor", "stegosaurus", "pterodactyl", "t_rex", "ankylosaurus"
 #   plank, sea                      In Pirate Seas: a plank over the water, and the water without one
 #   rail, cart                      In Wild West: the track of a minecart, and the tile where the cart is now
 #   cross, triangle, square, plus   In Far Future: power tiles with these symbols
+#   circle                          The power tiles that Tile Turnip makes in any world
 #   up, down                        In Frostbite Caves: slider tiles, which send zombies to the row above or below
 #   flame, boulder                  In Lost City: traps. Gold tiles are a Patch, because Gold Leaf makes them too.
 #   portal                          In Modern Day: where a portal is open
 #   mold                            In special levels of any world, see simulation/challenges
-TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal", "mold"
+TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "circle", "up", "down", "flame", "boulder", "portal", "mold"
 # Nothing can be planted on these
 CLOSED_TILES = "sea", "rail", "up", "down", "portal", "mold"
 
@@ -62,6 +63,9 @@ NORMAL_SUN = 50
 
 # Hurt zombies that drop sun do so in steps of this much
 SMALLEST_SUN = 5
+
+# The most that a plant can cost. Only Tile Turnip gets there.
+MOST_SUN = 9900
 
 # How many plants a conveyor belt can hold. It takes the place of the seed packets.
 BELT_SIZE = 7

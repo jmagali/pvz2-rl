@@ -70,12 +70,21 @@ def draw_em_peach(canvas):
     pygame.draw.arc(canvas, "#A9ECFF", (32, 114, 136, 40), 3.2, 6.2, 5)
     draw_eyes(canvas, (80, 104, 16), (120, 104, 16))
 
+def draw_tile_turnip(canvas):
+    for x, top in ((62, 34), (100, 14), (138, 34)):
+        pygame.draw.polygon(canvas, "#4FA83A", [(x - 15, top + 24), (x, top), (x + 15, top + 24), (104, 80), (96, 80)])
+    pygame.draw.polygon(canvas, "#F3E3F7", [(40, 120), (160, 120), (104, 188), (96, 188)])
+    pygame.draw.ellipse(canvas, "#B565E8", (34, 66, 132, 84))
+    pygame.draw.ellipse(canvas, "#D49CF5", (50, 76, 40, 24))
+    draw_eyes(canvas, (80, 112, 16), (120, 112, 16))
+
 MODELS = {
     "laserbean": draw_laser_bean,
     "citron": draw_citron,
     "infinut": draw_infi_nut,
     "blover": draw_blover,
     "empeach": draw_em_peach,
+    "tileturnip": draw_tile_turnip,
     "magnifyinggrass": draw_magnifying_grass
 }
 

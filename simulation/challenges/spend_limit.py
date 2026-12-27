@@ -11,6 +11,6 @@ def left(game):
 
 RULES = {
     "title": "Spend little sun", "share": 9, "excludes": ("conveyor", "last_stand", "produce_sun"), "make": make,
-    "ready": lambda game, plant_type: game.plant_types[plant_type]["sun_cost"] <= left(game),
+    "ready": lambda game, plant_type: game.cost(plant_type) <= left(game),
     "numbers": lambda game: (left(game) / max(LIMITS),)
 }

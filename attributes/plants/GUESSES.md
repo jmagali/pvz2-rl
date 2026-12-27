@@ -38,6 +38,7 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Hot Potato: melts the ice evenly over its 2.5 s, also when the ice was damaged already. It is used up as well when something else breaks the ice first. Zombies bite it before the ice, so several of them can stop it.
 - Banana Launcher: the banana is in the air for 1 s, and its 3 tiles lie in one row.
 - Blover: Bug Zombies take their passenger along. Zombies that only slide over the ground when they are moved, such as those of a Bot Swarm, are not in the air.
+- Tile Turnip: it also can't go on planks, carts, graves and tiles with ice. The wiki only names power tiles, gold tiles, mold and endangered plants.
 - Magnifying Grass: half a second between two shots, and how fast they fly. Its shots count for the limit of levels where only so much sun can be spent.
 
 ## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City

@@ -1,5 +1,6 @@
 """Special rules of the plants from Far Future. See plant_rules/__init__.py."""
-from simulation.pieces import to_ticks
+from simulation.elements import ELEMENTS, power_tiles
+from simulation.pieces import Tile, to_ticks
 
 # Its timer only runs out when no zombie has bitten it for a while. Then it is whole again.
 def infi_nut_act(game, plant):
@@ -41,7 +42,24 @@ def em_peach_placed(game, plant, before):
         game.show_area("pulse", plant.row, plant.col, *area)
     game.lose(plant)
 
+# Also goes under a plant that stands there, but not on a tile that is special already
+def tile_turnip_fits(game, row, col):
+    return (
+        (row, col) not in game.tiles and (row, col) not in game.graves and (row, col) not in game.ice
+        and not any((patch.row, patch.col) == (row, col) and (patch.blocks or patch.kind == "gold") for patch in game.ground.values())
+        and game.grid[row][col] not in game.endangered
+    )
+
+# Used up at once. The tile that it leaves shares plant food with the others, in any world.
+def tile_turnip_placed(game, plant, before):
+    game.lose(plant)
+    game.grid[plant.row][plant.col] = before
+    game.tiles[plant.row, plant.col] = Tile(power_tiles.TURNIP, plant.row, plant.col)
+    if ELEMENTS["power_tiles"] not in game.elements:
+        game.elements.append(ELEMENTS["power_tiles"])
+
 RULES = {
+    "tileturnip": {"fits": tile_turnip_fits, "placed": tile_turnip_placed},
     "empeach": {"placed": em_peach_placed},
     "blover": {"placed": blover_placed},
     "infinut": {"act": infi_nut_act, "bitten": infi_nut_bitten, "look": infi_nut_look}
