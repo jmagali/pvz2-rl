@@ -2,34 +2,41 @@
   "ancient_egypt": {
     "display_name": "Ancient Egypt",
     "mix": { "basic": 35, "conehead": 15, "buckethead": 6 },
+    "food": 0.30,
     "graves": 1.0
   },
   "pirate_seas": {
     "display_name": "Pirate Seas",
-    "mix": { "basic": 19, "conehead": 12, "buckethead": 4 }
+    "mix": { "basic": 19, "conehead": 12, "buckethead": 4 },
+    "food": 0.28
   },
   "wild_west": {
     "display_name": "Wild West",
-    "mix": { "basic": 38, "conehead": 17, "buckethead": 5 }
+    "mix": { "basic": 38, "conehead": 17, "buckethead": 5 },
+    "food": 0.26
   },
   "far_future": {
     "display_name": "Far Future",
-    "mix": { "basic": 20, "conehead": 20, "buckethead": 9 }
+    "mix": { "basic": 20, "conehead": 20, "buckethead": 9 },
+    "food": 0.37
   },
   "dark_ages": {
     "display_name": "Dark Ages",
     "mix": { "basic": 24, "conehead": 33, "buckethead": 14 },
+    "food": 0.29,
     "night": true,
     "graves": 0.6
   },
   "big_wave_beach": {
     "display_name": "Big Wave Beach",
     "mix": { "basic": 25, "conehead": 22, "buckethead": 17 },
+    "food": 0.27,
     "water": true
   },
   "frostbite_caves": {
     "display_name": "Frostbite Caves",
     "mix": { "basic": 36, "conehead": 21, "buckethead": 10 },
+    "food": 0.30,
     "wind": true,
     "zombies": {
       "basic": {
@@ -48,11 +55,13 @@
   },
   "lost_city": {
     "display_name": "Lost City",
-    "mix": { "basic": 33, "conehead": 14, "buckethead": 7 }
+    "mix": { "basic": 33, "conehead": 14, "buckethead": 7 },
+    "food": 0.30
   },
   "neon_mixtape_tour": {
     "display_name": "Neon Mixtape Tour",
     "mix": { "basic": 15, "conehead": 16, "buckethead": 16 },
+    "food": 0.25,
     "jams": true,
     "zombies": {
       "basic": { "deaf": true }
@@ -61,6 +70,7 @@
   "jurassic_marsh": {
     "display_name": "Jurassic Marsh",
     "mix": { "basic": 21, "conehead": 18, "buckethead": 10 },
+    "food": 0.20,
     "zombies": {
       "basic": {
         "speed": "hungry",
@@ -73,6 +83,7 @@
   },
   "modern_day": {
     "display_name": "Modern Day",
-    "mix": { "basic": 11, "conehead": 13, "buckethead": 5 }
+    "mix": { "basic": 11, "conehead": 13, "buckethead": 5 },
+    "food": 0.23
   }
 }

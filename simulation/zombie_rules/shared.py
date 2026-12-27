@@ -67,6 +67,10 @@ def push(game, zombie, time, damage):
         return False
     zombie.eating = False
     front = zombie.load[0]
+    field = game.field_at(front.x)
+    if field is not None:
+        game.hurt_field(field, damage * time)
+        return True
     plant = game.plant_at(zombie.row, front.x)
     if plant is None or roll_over(game, front, plant, damage * time):
         zombie.x -= game.speed_of(zombie) * time

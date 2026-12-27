@@ -254,4 +254,9 @@ def random_level(rng, zombie_types, rows=5, world=None):
         level["wind"] = random_winds(rng, waves, rows)
     if "jams" in features:
         level["jams"] = random_jams(rng, waves)
+    # "food" is how often a wave has a glowing zombie, which leaves plant food. It is the average of all real levels of a world.
+    for wave in waves:
+        if rng.random() < features["food"]:
+            its_zombies = [spawn for spawn in spawns if wave["time"] <= spawn["time"] <= wave["time"] + WAVE_LENGTH]
+            its_zombies[rng.integers(len(its_zombies))]["food"] = True
     return level

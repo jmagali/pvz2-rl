@@ -3,10 +3,11 @@ import math
 from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, FROST_STAGES, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    BLAST_SECONDS, Effect, FROST_STAGES, Field, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
+from simulation.plant_food import FOOD_RULES
 from simulation.plant_rules import MOMENTS, RULES
 from simulation.zombie_rules import ZOMBIE_MOMENTS, ZOMBIE_RULES
 
@@ -56,6 +57,7 @@ PLANT_DEFAULTS = {
     "blocks_zombies": True,
     "tall": False,          # Whether zombies can't fly, jump or swing over it
     "sturdy": False,        # Whether it survives a blow of a Gargantuar, as long as it has more health than that takes
+    "plant_food": None,     # The numbers for what plant food does to it, which is in simulation/plant_food. None is nothing.
     "spiky": 0              # How many barrels or other things that roll over it break before it breaks itself
 }
 
@@ -85,7 +87,7 @@ class Game:
         plants = load_attributes("plants")
         self.plant_names = list(plants)
         self.plant_types = [
-            PLANT_DEFAULTS | dict.fromkeys(MOMENTS) | stats | RULES.get(name, {}) for name, stats in plants.items()
+            PLANT_DEFAULTS | dict.fromkeys(MOMENTS) | stats | RULES.get(name, {}) | {"feed": FOOD_RULES.get(name)} for name, stats in plants.items()
         ]
         self.zombie_types = {
             name: dict.fromkeys(ZOMBIE_MOMENTS) | stats | ZOMBIE_RULES.get(name, {}) for name, stats in load_attributes("zombies").items()
@@ -111,6 +113,9 @@ class Game:
         self.chosen = []
         # How many times each plant was planted, by plant number
         self.planted = {}
+        self.plant_food = 0
+        # What plant food is doing now, as [plant, what still has to happen]. Without a plant, it goes on by itself.
+        self.meals = []
         self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
         # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
@@ -146,6 +151,8 @@ class Game:
             self.add_graves(self.level["graves"]["start"])
             self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
         # The blocks around frozen plants, as {(row, column): Ice}, and the cold winds that have yet to come
+        # As {column: Field}
+        self.fields = {}
         self.ice = {}   # Also other things that hold a plant, see Ice in pieces.py
         self.winds = sorted(self.level.get("wind", []), key=lambda wind: wind["time"])
         # One for each row. A used mower is None.
@@ -329,6 +336,25 @@ class Game:
         plant.timer = to_ticks(stats["attack_interval"])
         return True
     
+    # The plants on this tile that plant food would do something to. On a Lily Pad, that can be two.
+    def hungry(self, row, col):
+        return [
+            plant for plant in (self.grid[row][col], self.pads[row][col])
+            if plant is not None and self.plant_types[plant.type]["feed"] and not plant.fed and not self.is_frozen(plant)
+        ]
+    
+    def can_feed(self, row, col):
+        return self.status == PLAYING and self.plant_food > 0 and bool(self.hungry(row, col))
+    
+    # Gives plant food to what stands there. Returns whether that was possible.
+    def feed(self, row, col):
+        if not self.can_feed(row, col):
+            return False
+        self.plant_food -= 1
+        for plant in self.hungry(row, col):
+            self.give_food(plant)
+        return True
+    
     # Sends off the mower in this row. Returns whether there was one waiting.
     def release_mower(self, row):
         mower = self.mowers[row]
@@ -356,6 +382,39 @@ class Game:
         if self.ground and not stats["revives"]:
             self.ground.pop(("fallen", row, col), None)
         return plant
+    
+    # Starts what plant food does to a plant, and heals it
+    def give_food(self, plant):
+        stats = self.plant_types[plant.type]
+        plant.health = plant.max_health
+        self.show("fed", plant.col, plant.row, 1, 1, 1)
+        meal = stats["feed"](self, plant, stats["plant_food"])
+        # Some effects are over at once
+        if meal is not None:
+            plant.fed = True
+            self.meals.append([plant, meal])
+    
+    # Lets something go on by itself, also when the plant it came from is gone. It is a generator, which runs until its next
+    # "yield" in every tick.
+    def let_run(self, meal):
+        self.meals.append([None, meal])
+    
+    def _update_meals(self):
+        going = []
+        # What starts during this comes after it in the list, and also begins in this tick
+        for plant, meal in self.meals:
+            gone = plant is not None and not any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads))
+            if not gone and next(meal, "over") != "over":
+                going.append([plant, meal])
+            elif plant is not None:
+                plant.fed, plant.health = False, plant.max_health
+        self.meals = going
+    
+    # Puts copies of a plant on random free tiles, at most this many
+    def add_copies(self, plant, number):
+        free = [(row, col) for row, line in enumerate(self.tiles_for(plant.type)) for col, fits in enumerate(line) if fits]
+        chosen = self.rng.choice(len(free), min(number, len(free)), replace=False) if free else []
+        return [self.put(*free[i], plant.type) for i in chosen]
     
     # Takes away a plant that was eaten or used up
     def lose(self, plant):
@@ -394,12 +453,16 @@ class Game:
     
     # Turns a plant into a sheep until this zombie is gone
     def enchant(self, plant, zombie):
+        if plant.fed:
+            return
         plant.enchanted = zombie
         if plant not in self.stuck:
             self.stuck.append(plant)
     
     # Lets a plant do nothing for a while. A second time only makes it last as long as the longer one.
     def lull(self, plant, seconds):
+        if plant.fed:
+            return
         plant.lulled = max(plant.lulled, to_ticks(seconds))
         if plant not in self.stuck:
             self.stuck.append(plant)
@@ -425,7 +488,7 @@ class Game:
     
     # A zombie destroys a plant without eating it. The one in water without anything on it can be a Lily Pad.
     def crush(self, plant):
-        if not any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads, self.tops)):
+        if plant.fed or not any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads, self.tops)):
             return
         self.lose(plant)
         if not self.plant_types[plant.type]["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
@@ -437,11 +500,18 @@ class Game:
         if block is not None and self.tops[plant.row][plant.col] is not plant:
             self.damage_obstacle(block, amount)
             return False
-        plant.health -= amount
+        self._wear(plant, amount)
         if plant.health > 0:
             return False
         self.crush(plant)
         return True
+    
+    # Armor from plant food takes the damage first
+    def _wear(self, plant, amount):
+        if not plant.fed:
+            stopped = min(plant.armor, amount)
+            plant.armor -= stopped
+            plant.health -= amount - stopped
     
     # The closest plant that is so tall that zombies can't get over it, on the way from x to the left as far as "end"
     def tall_plant(self, row, x, end):
@@ -471,6 +541,21 @@ class Game:
             return
         for i, piece in enumerate(sun_pieces(amount)):
             self.suns.append(Sun(piece, (x, y), (x + 0.25 - i * 0.5, y + 0.35), to_ticks(SUN_POP), SUN_HOP))
+    
+    # ---- Force fields ----
+    
+    # Puts one up on the right edge of this column, in all rows. A new one takes the place of an old one.
+    def add_field(self, col, health, blows):
+        self.fields[col] = Field(health, health, health / blows)
+    
+    # The column of the force field that something at x runs into, or None
+    def field_at(self, x):
+        return next((col for col in self.fields if col + 0.75 <= x <= col + 1), None)
+    
+    def hurt_field(self, col, damage):
+        self.fields[col].health -= damage
+        if self.fields[col].health < 1:
+            del self.fields[col]
     
     # ---- Finding zombies ----
     
@@ -554,7 +639,7 @@ class Game:
     
     # Fire plants don't mind, and what is stuck already can't get colder
     def add_frost(self, plant):
-        if self.is_frozen(plant) or self.plant_types[plant.type]["fire"]:
+        if plant.fed or self.is_frozen(plant) or self.plant_types[plant.type]["fire"]:
             return
         plant.frost += 1
         if plant.frost == FROST_STAGES:
@@ -617,6 +702,13 @@ class Game:
             zombie.sun_owed -= amount
             zombie.sun_left -= amount
             self.make_sun(amount, zombie.x + ZOMBIE_WIDTH / 2, zombie.row + 0.4)
+    
+    # A glowing zombie leaves its plant food, which is picked up by itself. More than the most is lost.
+    def _drop_food(self, zombie):
+        if zombie.food:
+            zombie.food = False
+            self.plant_food = min(self.plant_food + 1, MAX_PLANT_FOOD)
+            self.show("dropped_food", zombie.x, zombie.row, 1, 1, 1.5)
     
     # Ice, which fire can melt
     def freeze(self, zombie, seconds):
@@ -693,6 +785,7 @@ class Game:
     def charm(self, zombie):
         if self.resists(zombie, "charm"):
             return
+        self._drop_food(zombie)
         zombie.charmed = True
         zombie.eating = False
         zombie.rising = 0
@@ -752,11 +845,21 @@ class Game:
     # What an ordinary zombie does: it eats the plant in front of it, or walks on
     def advance(self, zombie, time):
         stats = self.zombie_types[zombie.name]
+        field = self.field_at(zombie.x) if self.fields else None
+        if field is not None:
+            zombie.eating = True
+            zombie.swing += time
+            if not stats["smash"]:
+                self.hurt_field(field, stats["damage_per_second"] * zombie.bite * time)
+            elif zombie.swing >= stats["smash_time"] - TICK_SECONDS / 2:
+                zombie.swing = 0
+                self.hurt_field(field, self.fields[field].blow)
+            return
         plant = self.plant_at(zombie.row, zombie.x)
         if plant is not None and not self.flies_over(zombie, plant):
             block = self.ice.get((plant.row, plant.col)) if self.ice else None
             rules = self.plant_types[plant.type]
-            if block is None and not zombie.flying and rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
+            if block is None and not plant.fed and not zombie.flying and rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
                 zombie.eating = False
                 return
             if stats["meets"] and stats["meets"](self, zombie, plant, time):
@@ -807,6 +910,10 @@ class Game:
         if rules["spiky"]:
             damage = plant.max_health / rules["spiky"]
         elif not rules["sturdy"]:
+            # Armor holds off one blow
+            if plant.armor:
+                plant.armor = 0
+                return False
             damage = max(damage, plant.health)
         return self.hurt_plant(plant, damage)
     
@@ -857,6 +964,7 @@ class Game:
     # Shows something for a moment. x and y are the left and top edge.
     def show(self, kind, x, y, width, height, seconds=BLAST_SECONDS):
         self.effects.append(Effect(kind, x, y, width, height, to_ticks(seconds), to_ticks(seconds)))
+        return self.effects[-1]
     
     # Shows something over the area of an attack. If that is all in front of the plant, it leaves out the plant's own tile.
     def show_area(self, kind, row, col, rows_each_side, behind, ahead, seconds=BLAST_SECONDS):
@@ -917,6 +1025,8 @@ class Game:
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
+        if self.meals:
+            self._update_meals()
         self._update_plants()
         self._update_projectiles()
         self._update_zombies()
@@ -956,6 +1066,7 @@ class Game:
             # Zombies in a group share the row that the first of them got
             row = spawn["row"] if "row" in spawn else int(self.rng.integers(self.rows))
             zombie = self.add_zombie(spawn["zombie"], row, summoned=False)
+            zombie.food = spawn.get("food", False)
             # Without a grave left, it comes from the right like the others
             if spawn.get("grave") and self.graves:
                 grave = list(self.graves.values())[self.rng.integers(len(self.graves))]
@@ -980,6 +1091,7 @@ class Game:
             if zombie.contagious and zombie.poisoned and zombie.health <= 0:
                 self._spread_poison(zombie)
         for zombie in [zombie for zombie in self.zombies if zombie.health <= 0]:
+            self._drop_food(zombie)
             rule = self.zombie_types[zombie.name]["died"]
             if rule:
                 rule(self, zombie)
@@ -1020,7 +1132,7 @@ class Game:
         
         cold = "wind" in self.level
         for plant in self.plants:
-            if (self.ice or self.stuck) and self.is_frozen(plant):
+            if plant.fed or (self.ice or self.stuck) and self.is_frozen(plant):
                 continue
             stats = self.plant_types[plant.type]
             if stats["life_time"] and self.age(plant) >= stats["life_time"]:
@@ -1226,8 +1338,8 @@ class Game:
     
     def _bite(self, zombie, plant, damage):
         rules = self.plant_types[plant.type]
-        plant.health -= damage
-        if rules["bitten"]:
+        self._wear(plant, damage)
+        if rules["bitten"] and not plant.fed:
             rules["bitten"](self, plant, zombie)
         # Being bitten may have used it up already
         if plant.health <= 0 and plant in (layer[plant.row][plant.col] for layer in (self.grid, self.pads, self.tops)):
@@ -1269,6 +1381,7 @@ class Game:
                     if zombie.row == row and zombie.x <= mower.x + MOWER_WIDTH and zombie.flight is None:
                         # Also for zombies that belong to this one
                         zombie.health = 0
+                        self._drop_food(zombie)
                 self.zombies = [zombie for zombie in self.zombies if zombie.health > 0]
                 if mower.x > self.cols:
                     self.mowers[row] = None

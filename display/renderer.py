@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame
 from simulation.attributes import load_attributes
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MAX_PLANT_FOOD, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.world_themes import theme_of
 from display.zombie_models import BLOCK_MODELS, SPELL_MODELS, ZOMBIE_EFFECTS, ZOMBIE_MODELS
@@ -69,6 +69,11 @@ MESSAGE_SPEED_LIMIT = 25
 
 # Stands for the shovel when a person picks it up instead of a plant
 SHOVEL = "shovel"
+# The same for plant food
+FOOD = "food"
+FOOD_COLOUR = pygame.Color("#5BD93A")
+# How big one piece of it is in the counter, in pixels
+FOOD_SIZE = 30
 
 # Border around a cell where the AI just removed a plant
 REMOVED_COLOUR = pygame.Color("#E5281E")
@@ -173,6 +178,13 @@ def draw_ice(canvas, cracks):
         pygame.draw.lines(canvas, "#2F6A98", False, points, 9)
         pygame.draw.lines(canvas, "#F4FBFF", False, points, 4)
 
+# A leaf in a bright green drop
+def draw_food(canvas):
+    pygame.draw.circle(canvas, FOOD_COLOUR, (100, 112), 74)
+    pygame.draw.polygon(canvas, FOOD_COLOUR, [(44, 66), (100, 6), (156, 66)])
+    pygame.draw.polygon(canvas, "#1E7A24", [(58, 138), (74, 78), (142, 62), (132, 128), (90, 152)])
+    pygame.draw.line(canvas, "#B8F58A", (52, 158), (122, 86), 9)
+
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
     pygame.draw.line(canvas, "#8A5624", (130, 30), (170, 70), 16)
@@ -244,6 +256,19 @@ def frosty_plant_model(name, size, stage, *details):
         snow.erase(shape, (0, edge + round(size * 0.05 * stage)))
         model.blit(snow.overlap_mask(shape, (0, 0)).to_surface(setcolor=SNOW_HEAP, unsetcolor=(0, 0, 0, 0)), (0, 0))
         model.blit(make_model(draw_snowy_feet, size, stage), (0, 0))
+    return model
+
+# The same with a metal shell over it, which plant food gives to some plants
+@lru_cache(maxsize=None)
+def armored_plant_model(name, size, *details):
+    model = plant_model(name, size, *details).copy()
+    shape, edge = pygame.mask.from_surface(model), round(size * MODEL_OUTLINE / CANVAS)
+    model.blit(shape.to_surface(setcolor=(150, 162, 178, 120), unsetcolor=(0, 0, 0, 0)), (0, 0))
+    # A light on the left edge, and bolts
+    light = pygame.mask.Mask((size, size))
+    light.draw(shape, (edge, edge))
+    light.erase(shape, (edge + size // 25, edge + size // 25))
+    model.blit(light.overlap_mask(shape, (0, 0)).to_surface(setcolor="#F2F6FA", unsetcolor=(0, 0, 0, 0)), (0, 0))
     return model
 
 # Drawn without the black outline of other models, which would cover what is inside
@@ -357,6 +382,8 @@ def progress_bar(game, size):
     bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
     return bar
 
+# The names of the plants, by number
+PLANT_NAMES = list(load_attributes("plants"))
 # The names of the worlds, and of the music in Neon Mixtape Tour
 WORLD_NAMES = {name: stats["display_name"] for name, stats in load_attributes("worlds").items()}
 MUSIC_NAMES = {"punk": "Punk", "pop": "Pop", "rap": "Rap", "eight_bit": "8-bit", "metal": "Metal"}
@@ -389,6 +416,11 @@ def draw_progress(screen, game, size):
             cloth = [(x + 1, y), (x + 23, y + 7), (x + 1, y + 14)]
             pygame.draw.polygon(screen, FLAG_COLOUR, cloth)
             pygame.draw.polygon(screen, BLACK, cloth, 2)
+    box = food_box(game, size)
+    for i in range(MAX_PLANT_FOOD):
+        piece = make_model(draw_food, FOOD_SIZE - 4).copy()
+        piece.set_alpha(255 if i < game.plant_food else 55)
+        screen.blit(piece, (box.left + i * FOOD_SIZE + 2, box.top + 2))
     head = make_model(draw_zombie_head, 34)
     screen.blit(head, head.get_rect(center=(front, bar.centery)))
 
@@ -423,6 +455,11 @@ def seed_packet_at(game, position):
         if seed_packet(slot).collidepoint(position):
             return plant_type
     return None
+
+# Where the plant food is counted, on the right of the progress bar
+def food_box(game, size):
+    bar = progress_bar(game, size)
+    return pygame.Rect(bar.right + 14, bar.centery - FOOD_SIZE // 2, FOOD_SIZE * MAX_PLANT_FOOD, FOOD_SIZE)
 
 # Returns the row whose lawn mower is at this position, or None
 def mower_at(game, size, position):
@@ -602,6 +639,14 @@ def draw_on_ice(screen, game, size, row, col):
         if potato.health < potato.max_health:
             draw_health_bar(screen, x + size // 2, y + width, width, potato.health / potato.max_health)
 
+# A green light behind plants with plant food and zombies that carry it
+@lru_cache(maxsize=None)
+def food_glow(size):
+    glow = pygame.Surface((size, size), pygame.SRCALPHA)
+    for i in range(14):
+        pygame.draw.circle(glow, (90, 240, 60, 14 + i * 9), (size // 2, size // 2), round(size / 2 * (1 - i / 18)))
+    return glow
+
 def draw_plants(screen, game, size):
     # Lily Pads lie below the plants that stand on them
     for plant in game.lily_pads + game.plants:
@@ -610,6 +655,8 @@ def draw_plants(screen, game, size):
         details = (look,) if look else ()
         name = game.plant_names[plant.type]
         ice = game.ice.get((plant.row, plant.col))
+        if plant.fed or plant.boosted:
+            screen.blit(food_glow(size), (x, y))
         if ice is not None:
             if ice.kind == "ice":
                 screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
@@ -622,6 +669,8 @@ def draw_plants(screen, game, size):
                     screen.blit(make_model(BLOCK_MODELS[ice.kind], size, min(int((1 - ice.health / type(ice).health) * 6), 5)), (x, y))
         elif plant.enchanted and "enchanted" in SPELL_MODELS:
             screen.blit(make_model(SPELL_MODELS["enchanted"], size), (x, y))
+        elif plant.armor:
+            screen.blit(armored_plant_model(name, size, *details), (x, y))
         elif plant.frost:
             screen.blit(frosty_plant_model(name, size, plant.frost, *details), (x, y))
         else:
@@ -634,6 +683,8 @@ def draw_plants(screen, game, size):
         fraction = plant.health / plant.max_health
         if fraction < 1:
             draw_health_bar(screen, x + size // 2, y + size - 10, size // 2, fraction)
+        if plant.armor:
+            draw_health_bar(screen, x + size // 2, y + size - 20, size // 2, plant.armor / game.plant_types[plant.type]["plant_food"]["armor"])
 
 # One big drawing that fades out
 def show_blast(screen, box, size, strength):
@@ -753,6 +804,74 @@ def show_splash(screen, box, size, strength):
         pygame.draw.circle(screen, WAVE_COLOUR, drop, size * 0.06)
         pygame.draw.circle(screen, WATER_COLOURS[0], drop, size * 0.035)
 
+# Shines up when a plant gets plant food
+def show_fed(screen, box, size, strength):
+    glow = food_glow(round(size * 1.5)).copy()
+    glow.set_alpha(round(255 * math.sin(math.pi * strength)))
+    screen.blit(glow, glow.get_rect(center=box.center))
+
+# Plant food that a zombie left, which floats up
+def show_dropped_food(screen, box, size, strength):
+    model = make_model(draw_food, size // 2).copy()
+    model.set_alpha(round(255 * min(strength * 2, 1)))
+    screen.blit(model, model.get_rect(center=(box.centerx - size // 5, box.centery - size * 0.5 * (1 - strength))))
+
+# A big shot that falls from the sky
+def show_falling_shot(screen, box, size, strength, plant_type):
+    draw, width, _ = SHOT_MODELS.get(PLANT_NAMES[plant_type], PEA)
+    model = make_model(draw, round(size * max(width * 1.8, 0.5)))
+    screen.blit(model, model.get_rect(center=(box.centerx, box.centery - round(strength * 4 * size))))
+
+# The shots of a plant that fly along the whole box and back, on its longer side
+def show_flying_shots(screen, box, size, strength, plant_type):
+    draw, width, _ = SHOT_MODELS.get(PLANT_NAMES[plant_type], PEA)
+    model = make_model(draw, round(size * width * 1.3))
+    for i in range(6):
+        done = abs(((1 - strength) * 3 + i / 6) % 1 * 2 - 1)
+        place = (box.left + done * box.width, box.centery) if box.width > box.height else (box.centerx, box.top + done * box.height)
+        turned = pygame.transform.rotate(model, done * 900)
+        screen.blit(turned, turned.get_rect(center=place))
+
+# Spikes that stick out of the ground
+def show_spikes(screen, box, size, strength):
+    for i in range(box.width * 4 // size):
+        x, height = box.left + (i + 0.5) * size / 4, size * (0.22 + 0.08 * math.sin(strength * 60 + i * 2))
+        spike = [(x - size * 0.07, box.bottom - size * 0.1), (x, box.bottom - size * 0.1 - height), (x + size * 0.07, box.bottom - size * 0.1)]
+        pygame.draw.polygon(screen, "#C9B27A", spike)
+        pygame.draw.polygon(screen, BLACK, spike, 2)
+
+# Something that rolls over the lawn. It is shown again in every tick.
+def show_rolling_shot(screen, box, size, strength, plant_type):
+    draw, _, _ = SHOT_MODELS.get(PLANT_NAMES[plant_type], PEA)
+    model = pygame.transform.rotate(make_model(draw, size), -box.left * 2)
+    screen.blit(model, model.get_rect(center=box.center))
+
+# A light blue flash over the whole lawn
+def show_frost_flash(screen, box, size, strength):
+    shade = pygame.Surface(box.size, pygame.SRCALPHA)
+    shade.fill((190, 232, 255, round(150 * strength)))
+    screen.blit(shade, box)
+
+# A dark cloud with lightning below it
+def show_storm_cloud(screen, box, size, strength):
+    for x, y, radius in ((0.28, 0.24, 0.16), (0.5, 0.18, 0.2), (0.72, 0.24, 0.16)):
+        pygame.draw.circle(screen, BLACK, (box.left + x * size, box.top + y * size), radius * size + 3)
+    for x, y, radius in ((0.28, 0.24, 0.16), (0.72, 0.24, 0.16), (0.5, 0.18, 0.2)):
+        pygame.draw.circle(screen, "#56607E", (box.left + x * size, box.top + y * size), radius * size)
+    show_lightning(screen, pygame.Rect(box.centerx, box.top + size * 0.36, 0, round(size * 0.4)), size, strength)
+
+# A see-through wall of light over all rows
+def draw_fields(screen, game, size):
+    for col, field in game.fields.items():
+        wall = pygame.Surface((size // 5, game.rows * size), pygame.SRCALPHA)
+        wall.fill((90, 220, 255, 50 + round(110 * field.health / field.most)))
+        x = LAWN_LEFT + (col + 1) * size - size // 5
+        screen.blit(wall, (x, 0))
+        pygame.draw.rect(screen, "#D8F8FF", (x, 0, size // 5, game.rows * size), 3)
+
+# These also need to know which plant they come from
+SHOT_EFFECTS = {"falling_shot": show_falling_shot, "flying_shots": show_flying_shots, "rolling_shot": show_rolling_shot}
+
 # What Game.show can show. "strength" goes from 1 to 0 while it fades.
 EFFECTS = {
     "blast": show_blast,
@@ -766,7 +885,12 @@ EFFECTS = {
     "wind": show_wind,
     "cold_wind": show_cold_wind,
     "warmth": show_warmth,
-    "splash": show_splash
+    "splash": show_splash,
+    "fed": show_fed,
+    "dropped_food": show_dropped_food,
+    "spikes": show_spikes,
+    "frost_flash": show_frost_flash,
+    "storm_cloud": show_storm_cloud
 } | ZOMBIE_EFFECTS
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
@@ -776,7 +900,9 @@ def draw_effects(screen, game, size):
     for effect in game.effects:
         box = pygame.Rect(LAWN_LEFT + round(effect.x * size), round(effect.y * size), round(effect.width * size), round(effect.height * size))
         # What a zombie shows is in the file of that zombie, which may have been taken away
-        if effect.kind in EFFECTS:
+        if effect.kind in SHOT_EFFECTS:
+            SHOT_EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total, effect.type)
+        elif effect.kind in EFFECTS:
             EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total)
     screen.set_clip(None)
 
@@ -822,7 +948,7 @@ def draw_projectiles(screen, game, size, progress, leaving):
             y -= LOB_HEIGHT * math.sin(math.pi * flown)
         
         draw, width, spins = SHOT_MODELS.get(game.plant_names[projectile.type], PEA)
-        model = make_model(draw, round(width * size), *((projectile.look,) if projectile.look else ()))
+        model = make_model(draw, round(width * size * projectile.size), *((projectile.look,) if projectile.look else ()))
         if spins:
             model = pygame.transform.rotate(model, -projectile.x * 240)
         elif projectile.speed < 0:
@@ -844,6 +970,9 @@ def draw_zombies(screen, game, size, progress):
             pygame.draw.ellipse(shadow, (0, 0, 0, 70), (size * 0.22, size * 0.86, size * 0.56, size * 0.1))
             screen.blit(shadow, (centre_x - size // 2, zombie.row * size))
             y -= round(size * getattr(ZOMBIE_MODELS.get(zombie.name), "HOVER", 0.3))
+        if zombie.food:
+            glow = food_glow(round(height * 1.15))
+            screen.blit(glow, glow.get_rect(center=(centre_x, y + height // 2)))
         still = zombie.frozen or zombie.stunned or zombie.blown or zombie.rising
         rule = game.zombie_types[zombie.name]["look"]
         # Zombies that come in two versions take turns by where they were made in the computer, which is as good as random
@@ -1087,7 +1216,11 @@ def draw_selected(screen, game, size, selected):
 
     row, col = cell
     corner = (LAWN_LEFT + col * size, row * size)
-    if selected != SHOVEL and game.can_place(row, col, selected):
+    if selected == FOOD:
+        # Green where it can be used
+        if game.can_feed(row, col):
+            screen.blit(food_glow(size), corner)
+    elif selected != SHOVEL and game.can_place(row, col, selected):
         preview = plant_model(game.plant_names[selected], size).copy()
         preview.set_alpha(130)
         screen.blit(preview, corner)
@@ -1132,6 +1265,7 @@ def draw_pieces(screen, game, size, progress):
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
     draw_plants(screen, game, size)
+    draw_fields(screen, game, size)
     draw_projectiles(screen, game, size, progress, leaving=False)
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
@@ -1150,6 +1284,8 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_sidebar(screen, game, controls, real_seconds, player_name)
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
+        if controls.selected == FOOD:
+            pygame.draw.rect(screen, SUN_COLOUR, food_box(game, size).inflate(6, 6), 4)
         draw_suns(screen, game, size, progress)
         draw_popped_suns(screen, size, popped)
         if message and controls.speed < MESSAGE_SPEED_LIMIT:
