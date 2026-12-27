@@ -3,6 +3,9 @@ import sys; sys.path.insert(0,'.')
 import numpy as np
 from simulation.game import *
 from simulation.pieces import Zombie
+from simulation.environment import training_environemnt
+from display import renderer
+from display.window import Window
 
 def ok(name, good):
     print("ok  " if good else "FAIL", name)
@@ -122,3 +125,55 @@ run(g, 7.4)
 held = around.x == x
 run(g, 0.2)
 ok("Chili Bean: for 7.5 s", held and around.x < x)
+
+# ---- Pea Pod ----
+z = still(0, 6)
+g = new(z)
+for heads in range(1, 6):
+    sun_before = 9999 - 125
+    p = put(g, 0, 2, "peapod")
+    ok(f"Pea Pod: {heads} heads for 125 sun more", p.count == heads and g.look(p) == heads - 1 and g.sun == sun_before and g.recharge[p.type] == 50)
+    p.timer = 0
+    p.health = 10
+    g.projectiles = []
+    g.tick()
+    ok(f"Pea Pod: {heads} peas at once", len(g.projectiles) == heads and all(pea.row == 0 and 0 < pea.y < 1 for pea in g.projectiles))
+g.recharge = [0] * len(g.plant_names)
+ok("Pea Pod: not more than 5 heads", not g.can_place(0, 2, p.type))
+hits = hit_times(g, z, 10)
+ok(f"Pea Pod: 100 every 1.4 s {hits[:3]}", {hit for _, hit in hits} == {100} and set(gaps(hits)) == {1.4})
+g = new()
+p = put(g, 0, 2, "peapod")
+p.health = 10
+p.timer = 7
+q = put(g, 0, 2, "peapod")
+ok("Pea Pod: another head fills its health, but does not make it shoot sooner", q.health == 300 and q.timer == 7 and g.grid[0][2] is q)
+put(g, 0, 3, "wallnut")
+g.recharge = [0] * len(g.plant_names)
+ok("Pea Pod: not on other plants, and others not on it", not g.can_place(0, 3, q.type) and not g.can_place(0, 2, g.plant_names.index("wallnut")))
+
+env = training_environemnt(level="level_1")
+env.reset(seed=1)
+g = env.game
+pea_pod = g.plant_names.index("peapod")
+g.choose(pea_pod)
+g.start()
+allowed, counts = [], []
+for _ in range(6):
+    g.sun, g.recharge[pea_pod] = 999, 0
+    action = 1 + (2 * g.cols + 3) * env.choices + pea_pod + 1
+    allowed.append(bool(env.action_masks()[action]))
+    observation = env.step(action)[0]
+    counts.append(round(float(observation["plant_count_grid"][2, 3]), 1))
+ok(f"Pea Pod: the AI can add heads, and sees them {counts}", allowed == [True] * 5 + [False] and counts == [0.2, 0.4, 0.6, 0.8, 1, 1])
+
+window = Window(training_environemnt(level="level_1"))
+window.controls.playing = True
+g = window.env.game
+g.choose(pea_pod)
+g.start()
+for _ in range(2):
+    g.sun, g.recharge[pea_pod] = 999, 0
+    for position in (renderer.seed_packet(0).center, (renderer.LAWN_LEFT + 3 * window.size + 60, 60)):
+        window.controls.click(position, window.screen, g, window.size)
+ok("Pea Pod: a person can add heads by clicking", g.grid[0][3].count == 2 and window.controls.selected is None)

@@ -19,7 +19,17 @@ def draw_chili_bean(canvas):
     pygame.draw.polygon(canvas, "#4E9A35", [(46, 62), (62, 38), (92, 30), (120, 44), (128, 66), (106, 56), (88, 70), (70, 54)])
     draw_eyes(canvas, (84, 96, 16), (120, 96, 16))
 
+# "more" is how many heads it has next to the first one. HEAD_GAP in plant_rules belongs to the 30 here.
+def draw_pea_pod(canvas, more=0):
+    height = 80 + 23 * more
+    pygame.draw.rect(canvas, LEAF, (80, 130, 12, 50))
+    pygame.draw.ellipse(canvas, LEAF, (42, 162, 92, 22))
+    pygame.draw.ellipse(canvas, "#4F9A3A", (34, 97 - height // 2, 72, height))
+    for i in range(more + 1):
+        draw_pea_head(canvas, (92, round(97 + (i - more / 2) * 30)), (0.8, 0.6, 0.52, 0.48, 0.45)[more])
+
 MODELS = {
     "splitpea": draw_split_pea,
-    "chilibean": draw_chili_bean
+    "chilibean": draw_chili_bean,
+    "peapod": draw_pea_pod
 }
