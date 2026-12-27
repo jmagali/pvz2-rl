@@ -3,9 +3,9 @@ import json
 import math
 from functools import lru_cache
 from pathlib import Path
-from simulation.levels import random_level
+from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SMALLEST_SUN, SUN_FALL, SUN_FLY, SUN_HOP,
+    BLAST_SECONDS, Effect, Grave, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN, SUN_FALL, SUN_FLY, SUN_HOP,
     SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
@@ -142,6 +142,13 @@ class Game:
         self.effects = []
         # What lies on the tiles, as {(kind, row, column): Patch}
         self.ground = {}
+        # As {(row, column): Grave}
+        self.graves = {}
+        # When more of them will rise
+        self.rising_graves = []
+        if "graves" in self.level:
+            self.add_graves(self.level["graves"]["start"])
+            self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
     
@@ -210,7 +217,7 @@ class Game:
     
     # Whether an ordinary plant can stand on this tile
     def is_free(self, row, col):
-        if self.grid[row][col] is not None:
+        if self.grid[row][col] is not None or (row, col) in self.graves:
             return False
         return not self.ground or not any(patch.blocks and (patch.row, patch.col) == (row, col) for patch in self.ground.values())
     
@@ -336,7 +343,7 @@ class Game:
         for i, piece in enumerate(sun_pieces(amount)):
             self.suns.append(Sun(piece, (x, y), (x + 0.25 - i * 0.5, y + 0.35), to_ticks(SUN_POP), SUN_HOP))
     
-    # ---- Finding and hurting zombies ----
+    # ---- Finding zombies ----
     
     # The row itself and the ones around it, without those outside the lawn
     def rows_near(self, row, each_side):
@@ -355,6 +362,46 @@ class Game:
             zombie for near in self.rows_near(row, rows_each_side)
             for zombie in self.zombies_between(near, col - behind, col + 1 + ahead)
         ]
+    
+    # ---- Graves ----
+    
+    # Puts up new graves on random free tiles
+    def add_graves(self, number):
+        free = [
+            (row, col) for row in range(self.rows) for col in range(max(self.cols - GRAVE_COLUMNS, 0), self.cols) if self.is_free(row, col)
+        ]
+        for i in self.rng.choice(len(free), min(number, len(free)), replace=False):
+            self.graves[free[i]] = Grave(*free[i], born=self.ticks if self.status == PLAYING else None)
+    
+    def graves_between(self, row, left, right):
+        return [
+            grave for grave in self.graves.values()
+            if grave.row == row and grave.x <= right and grave.x + ZOMBIE_WIDTH >= left
+        ]
+    
+    # Whether there is a zombie or a grave to shoot at in a row, between these two positions
+    def has_target(self, row, left, right):
+        return bool(self.zombies_between(row, left, right) or self.graves_between(row, left, right))
+    
+    def damage_grave(self, grave, amount):
+        grave.health -= amount
+        if grave.health <= 0:
+            self.graves.pop((grave.row, grave.col), None)
+    
+    # Hurts the graves around a tile, except the one that was hit already. Returns whether there were any.
+    def damage_graves(self, row, col, rows_each_side, behind, ahead, amount, already_hit=None):
+        # Checked first, because most levels have no graves
+        if not self.graves or not amount:
+            return False
+        graves = [
+            grave for grave in self.graves.values()
+            if abs(grave.row - row) <= rows_each_side and col - behind <= grave.col <= col + ahead and grave is not already_hit
+        ]
+        for grave in graves:
+            self.damage_grave(grave, amount)
+        return bool(graves)
+    
+    # ---- Hurting zombies ----
     
     # "thaws" is for fire
     def damage(self, zombie, amount, thaws=False):
@@ -426,13 +473,19 @@ class Game:
     def charm(self, zombie):
         zombie.charmed = True
         zombie.eating = False
+        zombie.rising = 0
     
     # Shoots along a row from x, to the right or with direction -1 to the left. Returns the projectiles, so that rules can
     # still change them.
     def shoot(self, plant, row, x, direction=1, projectiles=None):
         stats = self.plant_types[plant.type]
+        over_graves = stats["lobbed"]
         if direction > 0:
-            aim = min((z.x for z in self.in_row[row] if z.x + ZOMBIE_WIDTH >= x), default=self.cols)
+            aim = min((z.x for z in self.in_row[row] if z.x + ZOMBIE_WIDTH >= x), default=None)
+            if aim is None:
+                # Without a zombie to throw at, lobbed shots go for the closest grave
+                over_graves = False
+                aim = min((grave.x for grave in self.graves_between(row, x, self.cols)), default=self.cols)
             # Half a cell more, because it is shot from the middle of the plant's own tile
             end = self.cols if stats["reach"] is None else min(x + 0.5 + stats["reach"], self.cols)
         else:
@@ -443,7 +496,7 @@ class Game:
         for i in range(projectiles or stats["projectiles"]):
             projectile = Projectile(
                 plant.type, row, x - direction * i * SHOT_GAP, direction * stats["projectile_speed"], stats["damage"],
-                stats["max_targets"], x, aim, end, row + 0.5, returns=stats["returns"]
+                stats["max_targets"], x, aim, end, row + 0.5, returns=stats["returns"], over_graves=over_graves
             )
             if stats["shot"]:
                 stats["shot"](self, plant, projectile)
@@ -456,6 +509,7 @@ class Game:
         stats = self.plant_types[plant.type]
         for zombie in self.zombies_in_area(plant.row, plant.col, *stats["area"]):
             self.damage(zombie, stats["damage"], stats["thaws"])
+        self.damage_graves(plant.row, plant.col, *stats["area"], stats["damage"])
         self.show_area(stats["effect"] or "blast", plant.row, plant.col, *stats["area"])
         self.lose(plant)
     
@@ -497,6 +551,8 @@ class Game:
             effect.ticks -= 1
         self.effects = [effect for effect in self.effects if effect.ticks > 0]
         
+        while self.rising_graves and self.ticks >= to_ticks(self.rising_graves[0]["time"]):
+            self.add_graves(self.rising_graves.pop(0)["graves"])
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
@@ -520,7 +576,12 @@ class Game:
             
             row = int(self.rng.integers(self.rows))
             health = self.zombie_types[spawn["zombie"]]["max_health"]
-            self.zombies.append(Zombie(spawn["zombie"], row, float(self.cols), health))
+            zombie = Zombie(spawn["zombie"], row, float(self.cols), health)
+            # Without a grave left, it comes from the right like the others
+            if spawn.get("grave") and self.graves:
+                grave = list(self.graves.values())[self.rng.integers(len(self.graves))]
+                zombie.row, zombie.x, zombie.rising = grave.row, grave.x, to_ticks(RISE_SECONDS)
+            self.zombies.append(zombie)
             self.next_spawn += 1
     
     def _sort_zombies(self):
@@ -560,6 +621,12 @@ class Game:
     def _update_plants(self):
         # Where the back of the last zombie in each row is, which decides whether plants shoot
         last = [max((zombie.x for zombie in zombies), default=-2) + ZOMBIE_WIDTH for zombies in self.in_row]
+        # Plants that do damage shoot at graves too
+        last_target = last
+        if self.graves:
+            last_target = list(last)
+            for grave in self.graves.values():
+                last_target[grave.row] = max(last_target[grave.row], grave.x + ZOMBIE_WIDTH)
         
         for plant in self.plants:
             stats = self.plant_types[plant.type]
@@ -581,9 +648,10 @@ class Game:
             elif stats["range"] == "lane" and not stats["manual"]:
                 x = plant.col + 0.5
                 rows = self.rows_near(plant.row, stats["rows_each_side"])
-                # Only shoot when a zombie in one of its rows is in front of the plant
-                if any(last[row] >= x for row in rows) and (
-                    stats["reach"] is None or any(self.zombies_between(row, x, x + 0.5 + stats["reach"]) for row in rows)
+                # Only shoot when a zombie or grave in one of its rows is in front of the plant
+                furthest = last_target if stats["damage"] else last
+                if any(furthest[row] >= x for row in rows) and (
+                    stats["reach"] is None or any(self.has_target(row, x, x + 0.5 + stats["reach"]) for row in rows)
                 ):
                     for row in rows:
                         self.shoot(plant, row, x)
@@ -596,7 +664,8 @@ class Game:
                 targets = self.zombies_in_area(plant.row, plant.col, *stats["area"])
                 for zombie in targets:
                     self.damage(zombie, stats["damage"], stats["thaws"])
-                if targets:
+                hit_grave = self.damage_graves(plant.row, plant.col, *stats["area"], stats["damage"])
+                if targets or hit_grave:
                     plant.timer = to_ticks(stats["attack_interval"])
                     if stats["effect"]:
                         self.show_area(stats["effect"], plant.row, plant.col, *stats["area"], seconds=0.4)
@@ -622,13 +691,16 @@ class Game:
             
             # Check the whole distance covered this tick, so a fast projectile cannot jump over a zombie
             touched = self.zombies_between(projectile.row, min(start, projectile.x), max(start, projectile.x))
+            # Something that does no damage has no use for graves
+            if self.graves and projectile.damage and not projectile.over_graves:
+                touched += self.graves_between(projectile.row, min(start, projectile.x), max(start, projectile.x))
             if projectile.hit:
-                touched = [zombie for zombie in touched if zombie not in projectile.hit]
+                touched = [target for target in touched if target not in projectile.hit]
             # In the order it meets them
-            touched.sort(key=lambda zombie: zombie.x, reverse=projectile.speed < 0)
-            for zombie in touched[:projectile.targets]:
+            touched.sort(key=lambda target: target.x, reverse=projectile.speed < 0)
+            for target in touched[:projectile.targets]:
                 projectile.targets -= 1
-                self.strike(projectile, zombie)
+                self.strike(projectile, target)
             
             # A boomerang turns around at the edge of the lawn or once it can't hit more, and hits again on the way back
             if projectile.returns and (projectile.targets == 0 or projectile.x > projectile.end):
@@ -645,22 +717,26 @@ class Game:
         self.projectiles = flying
         self._remove_zombies()
     
-    # A projectile hits a zombie, and hurts the ones around it if it splashes
-    def strike(self, projectile, zombie):
+    # A projectile hits a zombie or a grave, and hurts everything around it if it splashes
+    def strike(self, projectile, target):
         stats = self.plant_types[projectile.type]
-        projectile.hit.add(zombie)
-        self.damage(zombie, projectile.damage, stats["thaws"])
-        if stats["hit"]:
-            stats["hit"](self, projectile, zombie)
+        projectile.hit.add(target)
+        if isinstance(target, Grave):
+            self.damage_grave(target, projectile.damage)
+        else:
+            self.damage(target, projectile.damage, stats["thaws"])
+            if stats["hit"]:
+                stats["hit"](self, projectile, target)
         
         if stats["splash_damage"]:
-            col = min(max(int(zombie.x + ZOMBIE_WIDTH / 2), 0), self.cols - 1)
-            for other in self.zombies_in_area(zombie.row, col, 1, 1, 1):
-                if other is not zombie:
+            col = min(max(int(target.x + ZOMBIE_WIDTH / 2), 0), self.cols - 1)
+            for other in self.zombies_in_area(target.row, col, 1, 1, 1):
+                if other is not target:
                     self.damage(other, stats["splash_damage"], stats["thaws"])
                     if stats["hit"]:
                         stats["hit"](self, projectile, other)
-            self.show_area(stats["effect"] or "blast", zombie.row, col, 1, 1, 1)
+            self.damage_graves(target.row, col, 1, 1, 1, stats["splash_damage"], already_hit=target)
+            self.show_area(stats["effect"] or "blast", target.row, col, 1, 1, 1)
     
     def _update_zombies(self):
         for zombie in self.zombies:
@@ -683,7 +759,8 @@ class Game:
                 time /= 2
                 zombie.chilled = max(zombie.chilled - 1, 0)
                 zombie.slowed = max(zombie.slowed - 1, 0)
-            if zombie.frozen or zombie.stunned:
+            if zombie.frozen or zombie.stunned or zombie.rising:
+                zombie.rising = max(zombie.rising - 1, 0)
                 zombie.frozen = max(zombie.frozen - 1, 0)
                 zombie.stunned = max(zombie.stunned - 1, 0)
                 continue

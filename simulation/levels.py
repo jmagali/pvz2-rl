@@ -41,6 +41,21 @@ FLAG_ZOMBIE = "flag"
 # The share of levels that are at night. No sun falls from the sky then, and daytime plants that make sun stay at home.
 NIGHT_SHARE = 0.25
 
+# Share of the levels with graves, how many those have at the start, and how many columns can have them, counted from the
+# right. The wiki doesn't say which columns, so that is a guess.
+GRAVE_LEVELS = 0.25
+GRAVES = 3, 10
+GRAVE_COLUMNS = 6
+# In some of those levels more graves rise when certain waves come. The waves are a share of all waves, because in
+# Dark Ages 18 it happens at waves 6 and 13 of 16.
+RISING_LEVELS = 0.5
+RISING_WAVES = 6 / 16, 13 / 16
+RISING_GRAVES = 3, 6
+# In some levels with graves, the wave after each of those (7 and 14 of 16) is a "Necromancy!" ambush: this many of its
+# zombies come out of graves instead of from the right
+AMBUSH_LEVELS = 0.5
+AMBUSH_ZOMBIES = 4, 5
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
 
@@ -61,12 +76,29 @@ def random_waves(rng, zombies):
     sizes[-1] = max(sizes[-1], max(sizes[:-1]) + 1)
     return sizes, flag_waves
 
+# How many graves there are at the start, and when others rise. It also marks the zombies that come out of them.
+def random_graves(rng, waves, spawns):
+    graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
+    if rng.random() < RISING_LEVELS:
+        for share in RISING_WAVES:
+            wave = waves[round(share * len(waves)) - 1]
+            graves["rising"].append({"time": wave["time"], "graves": int(rng.integers(RISING_GRAVES[0], RISING_GRAVES[1] + 1))})
+    if rng.random() < AMBUSH_LEVELS:
+        for share in RISING_WAVES:
+            start = waves[round(share * len(waves))]["time"]
+            wave = [spawn for spawn in spawns if start <= spawn["time"] < start + WAVE_GAP[0]]
+            # The last ones in the list, so that whoever leads a wave still walks in from the right
+            for spawn in wave[-int(rng.integers(AMBUSH_ZOMBIES[0], AMBUSH_ZOMBIES[1] + 1)):]:
+                spawn["grave"] = True
+    return graves
+
 # The share of a zombie type this far into the level, where 0 is the first wave and 1 the last
 def share_at(progress, hardness, easy, hard):
     easy, hard = (np.interp(progress, (0, 0.5, 1), shares) for shares in (easy, hard))
     return easy + (hard - easy) * hardness
 
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
+# Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
 def random_level(rng, zombie_types):
     # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
     hardness = rng.random() ** 0.5
@@ -109,4 +141,6 @@ def random_level(rng, zombie_types):
     if rng.random() < NIGHT_SHARE:
         level["night"] = True
         level["sky_sun_amount"] = 0
+    if rng.random() < GRAVE_LEVELS:
+        level["graves"] = random_graves(rng, waves, spawns)
     return level

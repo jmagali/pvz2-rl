@@ -85,7 +85,7 @@ Run from the main folder of the repo with the Python in `venv/`. Set `SDL_VIDEOD
 | `clicks.py`, `click3.py <folder>`, `hover.py` | Clicks, keys, the cannon and picking up sun. "started" in `clicks.py` is False now and then because of timing. |
 | `each.py "<label>"` | `check_env`, random games, the window and a tiny training run. Writes `models/` in the current folder, so run it from a copy of the code. |
 | `same_env.py <code folder> <output file>` | A fingerprint of 30 random games. Run it for two versions and compare, to prove that nothing changed. |
-| `simple_player.py <fewest> <most>` | How often a simple scripted player and an untrained model win on levels with this many zombies, such as `30 95`. Sets `ZOMBIES` in `levels.py`. 30 or more. |
+| `simple_player.py <fewest> <most> <graves>` | How often a simple scripted player and an untrained model win on levels with this many zombies, such as `30 95`. Sets `ZOMBIES` in `levels.py`. 30 or more. The last number is optional: the share of levels with graves, from 0 to 1. |
 | `speed.py <threads>` | Training steps per second. |
 
 `run_all.py` runs all of them that need nothing special.

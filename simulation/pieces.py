@@ -9,6 +9,11 @@ TICK_SECONDS = 1 / TICKS_PER_SECOND
 # How far a zombie's body extends behind its front edge, in cells
 ZOMBIE_WIDTH = 0.6
 
+# How much damage a grave can take
+GRAVE_HEALTH = 700
+# How long something takes to come out of the ground, in seconds
+RISE_SECONDS = 1
+
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
 MOWER_SPEED = 5
@@ -61,9 +66,10 @@ class Zombie:
     x: float        # Front edge, the side that faces the house
     health: float
     eating: bool = False
-    # It can't move while one of these two is above 0. Fire only melts the ice.
+    # It can't move while one of these three is above 0. Fire only melts the ice.
     frozen: int = 0     # Ticks until the ice is gone
     stunned: int = 0    # Ticks until it recovers from butter, gas or a blow
+    rising: int = 0     # Ticks until it is out of the ground, for zombies from graves. It can be hurt already.
     buttered: bool = False  # Whether butter stunned it, which only changes how it looks
     # It walks and eats at half speed while one of these two is above 0. Fire only ends the chill.
     chilled: int = 0
@@ -100,6 +106,20 @@ class Projectile:
     # For projectiles that follow a zombie
     target: Zombie | None = None
     expires: int | None = None  # The tick it disappears in if it hasn't hit anything
+    over_graves: bool = False   # Whether it flies over graves, like lobbed shots that are aimed at a zombie
+
+# A tombstone. It takes up its tile and stops straight shots, but zombies walk past it. It is as wide as a zombie and also
+# has an x, so that a shot can meet either of them.
+@dataclass(eq=False)
+class Grave:
+    row: int
+    col: int
+    health: float = GRAVE_HEALTH
+    born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
+    
+    @property
+    def x(self):
+        return self.col + (1 - ZOMBIE_WIDTH) / 2
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)

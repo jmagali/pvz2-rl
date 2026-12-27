@@ -89,5 +89,13 @@
     "sun_amount": 100,
     "sun_interval": 34,
     "blocks_zombies": true
+  },
+  "gravebuster": {
+    "display_name": "Grave Buster",
+    "sun_cost": 0,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "fuse_time": 4,
+    "needs": "graves"
   }
 }

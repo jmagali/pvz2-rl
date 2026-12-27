@@ -45,12 +45,27 @@ def draw_twin_sunflower(canvas):
     draw_flower_head(canvas, (56, 66), 0.75)
     draw_flower_head(canvas, (144, 92), 0.75)
 
+# A bush with vines that hangs over a grave, and sinks to the ground while it eats. "eaten" is in quarters of the grave.
+def draw_grave_buster(canvas, eaten=0):
+    y = 70 + 23 * eaten
+    for x, lean in ((36, -8), (68, 5), (132, -5), (164, 8)):
+        end = min(y + 68, 172)
+        pygame.draw.line(canvas, "#3F7F2C", (x, y), (x + lean, end), 15)
+        pygame.draw.circle(canvas, "#8CCB4B", (x + lean, end), 13)
+    for x, top in ((60, 48), (100, 56), (140, 48)):
+        pygame.draw.polygon(canvas, "#3F7F2C", [(x - 17, y - 14), (x + 17, y - 14), (x + (x - 100) // 4, y - top)])
+    for x, dy, radius in ((44, 4, 29), (156, 4, 29), (74, -12, 32), (126, -12, 32), (76, 16, 30), (124, 16, 30)):
+        pygame.draw.circle(canvas, "#5FA63A", (x, y + dy), radius)
+    pygame.draw.ellipse(canvas, "#8CCB4B", (56, y - 26, 88, 56))
+    draw_eyes(canvas, (82, y, 16), (118, y, 16), look=(0, 1))
+
 MODELS = {
     "repeater": draw_repeater,
     "bloomerang": draw_bloomerang,
     "bonkchoy": draw_bonk_choy,
     "iceberglettuce": draw_iceberg_lettuce,
-    "twinsunflower": draw_twin_sunflower
+    "twinsunflower": draw_twin_sunflower,
+    "gravebuster": draw_grave_buster
 }
 
 # What Bloomerang throws, in the colour of its petals

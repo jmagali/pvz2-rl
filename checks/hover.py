@@ -5,7 +5,7 @@ from simulation.game import Sun
 def ok(n,c): print('ok  ' if c else 'FAIL',n)
 e=training_environemnt(level='level_1'); w=Window(e); w.controls.playing=True; w.new_game(); g=e.game; w.controls.speed=4
 for i in (0,1,7): g.choose(i)
-g.start(); g.spawns=g.spawns[:1]; g.spawns[0]['time']=9999
+g.start(); g.graves.clear(); g.rising_graves.clear(); g.spawns=g.spawns[:1]; g.spawns[0]['time']=9999
 where=[(5,5),False]
 pygame.mouse.get_pos=lambda: where[0]
 pygame.mouse.get_focused=lambda: where[1]

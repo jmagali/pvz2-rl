@@ -6,6 +6,8 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Repeater, Threepeater, Spikerock: how often they attack.
 - Cherry Bomb: explodes 1 second after planting.
 - Coconut Cannon: loaded when planted.
+- Grave Buster: when something else destroys the grave first, it stays until its 4 seconds are over. Digging it up saves the grave.
+- Lightning Reed, Split Pea and Pea Pod: only the first one is stated to attack graves. The other two do the same as other plants that shoot (see graves in `CLAUDE.md`).
 
 ## Player's House, Wild West and Far Future
 - Split Pea: shoots every 1.4 s, and each side only when a zombie is on that side.
