@@ -47,3 +47,9 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - 3 to 13 of them, mostly 5 to 8. A plant on one gives 50 sun at once and 50 more every 20 seconds, until it is gone. A new plant gives the first 50 again.
 - Imp Porters set up their tents there. A plant that zombies have to eat keeps them away.
 - (G): they are in columns 2 to 8.
+
+## Trap tiles (Lost City)
+- Only in days 22, 28 and the boss level, 5 of them: 2 or 3 with a flame and 2 or 3 with a boulder. A zombie that steps on one or a plant that is planted on it sets it off.
+- Flame: green fire that burns all plants and zombies in the row, "similar to Jalapeno". It doesn't reach zombies that fly.
+- Boulder: rolls from top to bottom, and knocks everything in its column and the one in front of it off the screen, also Gargantuars and zombies that fly.
+- (G): the fire does 1800, a trap works again after 15 seconds, and they are in columns 4 to 9.
