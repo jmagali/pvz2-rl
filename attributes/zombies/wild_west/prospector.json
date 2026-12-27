@@ -1,0 +1,7 @@
+{
+  "display_name": "Prospector Zombie",
+  "max_health": 190,
+  "speed": "stiff",
+  "share": 10,
+  "from": 0.15
+}
