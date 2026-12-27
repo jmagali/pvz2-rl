@@ -38,7 +38,7 @@ A new run is 5 million steps, or as many as you give with `--steps`. That number
 
 `train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game, going from world to world, unless you add `--level level_1`, a world such as `--level lost_city` or a kind of special level such as `--level last_stand`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop. The bar on the left and the title of the window say who is playing, such as `run_003 (79% wins)` with the score from the leaderboard.
 
-- **Play yourself:** press P or click "Play yourself". This starts a new level. Choose up to 7 plants and click "Start the level". Then click a seed packet, then a cell. Move the mouse over sun to pick it up. The shovel removes a plant, clicking a lawn mower sends it off, and clicking a Coconut Cannon fires it. Zombies that glow green leave plant food, which is counted next to the progress bar. Click it or press F, and then click a plant. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
+- **Play yourself:** press P or click "Play yourself". This starts a new level. Choose up to 7 plants and click "Start the level". Then click a seed packet, then a cell. Move the mouse over sun to pick it up. The shovel removes a plant, clicking a lawn mower sends it off, and clicking a Coconut Cannon fires it. Magnifying Grass is the same but takes 50 sun for each shot, and for Banana Launcher you click a target after it. Zombies that glow green leave plant food, which is counted next to the progress bar. Click it or press F, and then click a plant. Right-click or Esc puts down what you picked up. Press P again to go back to the AI.
 - **Last Stand:** plant first, while time stands still, and then click "Send for the zombies" below the lawn.
 - **Start again:** press R, or click the lawn when the level is over.
 - **Speed:** press 1 to 8, or click the buttons in the bottom left, for 1x, 2x, 3x, 4x, 10x, 25x, 50x or 100x speed.
@@ -94,8 +94,8 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 
 ## How the environment is set up
 
-- The lawn is 5 rows by 9 columns. There are 78 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
-- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. Perfume-shroom can only be brought to levels with dinosaurs, and only be planted in the row of one. The AI can't bring plants with `manual`, which is only Coconut Cannon: a person fires it by clicking it, and the AI has no action for that.
+- The lawn is 5 rows by 9 columns. There are 83 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
+- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. Perfume-shroom can only be brought to levels with dinosaurs, and only be planted in the row of one. The AI can't bring plants with `manual`, which are Coconut Cannon, Magnifying Grass and Banana Launcher: a person fires them by clicking (`Game.fire`), and the AI has no action for that.
 - Random levels go through the 11 worlds in order (`LEVEL_WORLDS`), so each one comes equally often in training, in the tests and in the window. `reset(seed=5)` starts with world number `5 % 11`. A level has only the zombies and the special features of its world. `world` in a level says which one it is.
 - Adding a zombie means adding its file in `attributes/zombies/<world>/`, and if needed one with the same name in `simulation/zombie_rules/`, `display/zombie_models/` and `checks/zombie_abilities/`. Nothing else has to change. Deleting those files takes it out again, which `git revert` of its commit does. The files of others must keep working then: `add_zombie` returns None for a zombie that doesn't exist.
 - `share` in the stats of a zombie says how common it is in its world, `from` how far a level has to be before it can come, `most` how many one wave can have and `group` how many come together in one row. A zombie with a share of 0 only comes out of something else, such as an imp or a barrel. Each level has 2 to 7 kinds of special zombies. Their total number of zombies is the same as before there were special ones.
@@ -112,7 +112,7 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - Left out on purpose: Zombosses, and levels that are games of their own, such as Sun Bombs, Vasebreaker and Beghouled.
 - All levels in Dark Ages are at night (`"night"` in the level). No sun falls from the sky then, and plants that make sun can only come if they belong to the night (`"night": true` in their stats, such as Sun-shroom). The AI sees whether it is night.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
-- An action is one number from 0 to 3724. 0 waits. 1 to 3645 go through every cell, with 81 choices each: remove the plant, place plant number `choice - 1`, and as the last two, give it plant food or move the minecart of its rail there. The next 78 choose a plant to bring, and only work before the level starts. The last one sends for the zombies in a Last Stand. `decode_action` turns a number into `(row, column, choice)`.
+- An action is one number from 0 to 3954. 0 waits. 1 to 3870 go through every cell, with 86 choices each: remove the plant, place plant number `choice - 1`, and as the last two, give it plant food or move the minecart of its rail there. The next 83 choose a plant to bring, and only work before the level starts. The last one sends for the zombies in a Last Stand. `decode_action` turns a number into `(row, column, choice)`.
 - `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `environment.py`), because some runs learned to dig up everything.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `environment.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
@@ -132,6 +132,7 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - The AI sees the waves too, but only what the bar shows a person (`level_progress`, `next_wave_flag` and `next_flag` in `environment.py`), and nothing while it is still choosing plants.
 - The AI only gets what computer vision can later read from the screen of the real game. So it knows which kinds of zombies come, but not how many (`zombies_coming`). It gets no exact times, and health only in rough steps (`HEALTH_STAGES`). The window still shows everything to the person who watches, and the reward uses the exact health. Keep this in mind when you add something to the observations.
 - The special things of the worlds (`simulation/elements/`): sandstorms in Ancient Egypt, planks and raiding parties in Pirate Seas, minecarts in Wild West, power tiles and bot swarms in Far Future, graves with sun or plant food in Dark Ages, low tides in Big Wave Beach, snowstorms, slider tiles and frozen plants and zombies in Frostbite Caves, gold tiles, traps and the parachute rain in Lost City, dinosaurs in Jurassic Marsh, and portals in Modern Day, which now and then also has tiles of other worlds. A level has them under their name, such as `sliders`. Adding one means adding its files and a line in `worlds.json`, and deleting those takes it out again.
+- Tile Turnip gets more expensive each time, so ask `Game.cost` for the price of a plant and not its `sun_cost`. Its power tiles (`circle`) work in every world. E.M.Peach only affects zombies with `machine` in their stats.
 - Special tiles are in `Game.tiles`, by tile. Nothing can be planted on `CLOSED_TILES`. The AI sees them in `tile_grid`, and the dinosaurs in `dinosaur_grid`.
 - Ambushes, such as a sandstorm, replace some of the zombies of their wave, so that levels don't get larger. The window announces them, and the AI sees the warning too (`ambush`), but not which one it is. It gets no warning of portals, because the real game gives none.
 - The minecart of a rail moves at once, with its plant. A person clicks the cart and then a tile of its rail.
@@ -164,13 +165,13 @@ The details are in the `TODO` comments in `simulation/environment.py`. When one 
 4. **Later**
    - [x] Get actions from a trained model instead of random moves.
    - [x] Random levels, so the model learns the game in general and not one level.
-   - [x] All plants from all worlds and the ones for gems, choosing 7 plants for each level, and lawn mowers. Left out: Magnifying Grass and Banana Launcher (a player has to aim them), and Blover, E.M.Peach and Tile Turnip (they only work on things our game doesn't have). Plants for real money, seed packets and mints are left out too.
+   - [x] All plants from all worlds and the ones for gems, choosing 7 plants for each level, and lawn mowers. Plants for real money, seed packets and mints are left out too.
    - [x] Waves with flags like in hard levels, and levels at night, with graves, with water or with cold winds.
    - [x] All zombies of all worlds, and levels that go from world to world, with their own tiles and clothes.
    - [x] Plant food, for the AI and for a person.
    - [x] The special tiles of each world, ambushes, dinosaurs, and portals in Modern Day.
    - [x] Special levels: conveyor belts, Last Stand, given plants, limits and extra goals.
-   - [ ] Letting the AI send off lawn mowers and fire the Coconut Cannon.
+   - [ ] Letting the AI send off lawn mowers and fire the plants that need a click.
 
 ## Training machine
 
