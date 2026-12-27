@@ -4,7 +4,7 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from simulation.pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import GRAVE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
@@ -86,6 +86,23 @@ def draw_gas(canvas):
 def draw_star(canvas):
     points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
     pygame.draw.polygon(canvas, SUN_COLOUR, points)
+
+# "cracks" goes from 0 for a whole grave to 3 for one that is about to fall apart
+def draw_grave(canvas, cracks=0):
+    stone, light, dark = "#8D959C", "#A9B1B7", "#5C646B"
+    pygame.draw.ellipse(canvas, "#6B4A2B", (22, 152, 156, 36))
+    pygame.draw.rect(canvas, stone, (46, 22, 108, 148), border_top_left_radius=52, border_top_right_radius=52)
+    pygame.draw.rect(canvas, light, (56, 32, 88, 130), 8, border_top_left_radius=44, border_top_right_radius=44)
+    for y, width in ((74, 44), (94, 56), (114, 36)):
+        pygame.draw.line(canvas, dark, (100 - width // 2, y), (100 + width // 2, y), 8)
+    for points in ([(128, 26), (112, 52), (126, 72), (108, 98)], [(50, 124), (76, 114), (92, 136), (116, 128)],
+                   [(152, 92), (130, 108), (142, 132), (122, 166)])[:cracks]:
+        pygame.draw.lines(canvas, BLACK, False, points, 7)
+    # Broken corners
+    if cracks > 1:
+        pygame.draw.polygon(canvas, (0, 0, 0, 0), [(40, 16), (88, 16), (72, 40), (60, 44), (46, 74), (40, 74)])
+    if cracks > 2:
+        pygame.draw.polygon(canvas, (0, 0, 0, 0), [(126, 14), (162, 14), (162, 88), (146, 72), (142, 50)])
 
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
@@ -326,6 +343,11 @@ def draw_ground(screen, game, size):
                 screen.blit(model, corner)
         elif name in GROUND_MODELS:
             screen.blit(make_model(GROUND_MODELS[name], size), corner)
+
+def draw_graves(screen, game, size):
+    for grave in game.graves.values():
+        cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
+        screen.blit(make_model(draw_grave, size, cracks), (LAWN_LEFT + grave.col * size, grave.row * size))
 
 def draw_plants(screen, game, size):
     for plant in game.plants:
@@ -631,6 +653,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     
     draw_lawn(screen, game.rows, game.cols, size)
     draw_ground(screen, game, size)
+    draw_graves(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
     draw_plants(screen, game, size)

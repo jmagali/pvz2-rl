@@ -3,7 +3,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
-from simulation.pieces import GROUND, TICKS_PER_SECOND, to_ticks
+from simulation.pieces import GRAVE_HEALTH, GROUND, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -65,6 +65,7 @@ class training_environemnt(gym.Env):
             "plant_count_grid": box(self.rows, self.cols),
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
+            "grave_health_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
@@ -144,6 +145,8 @@ class training_environemnt(gym.Env):
         
         for kind, row, col in game.ground:
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
+        for (row, col), grave in game.graves.items():
+            obs["grave_health_grid"][row, col] = grave.health / GRAVE_HEALTH
         
         obs["zombie_front"][:] = 1
         for zombie in game.zombies:

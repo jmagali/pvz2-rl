@@ -35,6 +35,12 @@ FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
 WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 
+# Share of the levels with graves, how many those have at the start, and how many columns can have them, counted from the
+# right. The wiki doesn't say which columns, so that is a guess.
+GRAVE_LEVELS = 0.25
+GRAVES = 3, 10
+GRAVE_COLUMNS = 6
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
 
@@ -61,6 +67,7 @@ def share_at(progress, hardness, easy, hard):
     return easy + (hard - easy) * hardness
 
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
+# Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
 def random_level(rng, zombie_types):
     # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
     hardness = rng.random() ** 0.5
@@ -87,10 +94,13 @@ def random_level(rng, zombie_types):
             spawns.append({"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name})
         time += rng.uniform(*WAVE_GAP)
     
-    return {
+    level = {
         "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
         "waves": waves,
         "spawns": spawns
     }
+    if rng.random() < GRAVE_LEVELS:
+        level["graves"] = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1))}
+    return level

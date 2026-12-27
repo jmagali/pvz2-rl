@@ -9,6 +9,9 @@ TICK_SECONDS = 1 / TICKS_PER_SECOND
 # How far a zombie's body extends behind its front edge, in cells
 ZOMBIE_WIDTH = 0.6
 
+# How much damage a grave can take
+GRAVE_HEALTH = 700
+
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
 MOWER_SPEED = 5
@@ -85,7 +88,20 @@ class Projectile:
     rise: float = 0 # Rows per second, for projectiles that cross rows: above 0 is down, below 0 is up
     look: int = 0   # Which version of its drawing it shows, such as butter instead of corn
     returns: bool = False   # Whether it still has to turn around, like a boomerang
-    hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+    hit: set = field(default_factory=set)   # The zombies and graves it already hit in this direction
+    over_graves: bool = False   # Whether it flies over graves, like lobbed shots that are aimed at a zombie
+
+# A tombstone. It takes up its tile and stops straight shots, but zombies walk past it. It is as wide as a zombie and also
+# has an x, so that a shot can meet either of them.
+@dataclass(eq=False)
+class Grave:
+    row: int
+    col: int
+    health: float = GRAVE_HEALTH
+    
+    @property
+    def x(self):
+        return self.col + (1 - ZOMBIE_WIDTH) / 2
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)

@@ -2,15 +2,17 @@
 import math
 from simulation.pieces import ZOMBIE_WIDTH, to_ticks
 
-# Each of its heads only shoots when a zombie is on that side
+# Each of its heads only shoots when a zombie or grave is on that side
 def split_pea_act(game, plant):
     zombies = game.in_row[plant.row]
-    if not zombies:
+    if not zombies and not game.graves:
         return
     stats = game.plant_types[plant.type]
     x = plant.col + 0.5
-    ahead = any(zombie.x + ZOMBIE_WIDTH >= x for zombie in zombies)
-    behind = any(zombie.x <= x for zombie in zombies)
+    ahead = any(zombie.x + ZOMBIE_WIDTH >= x for zombie in zombies) or game.graves_between(plant.row, x, game.cols)
+    behind = any(zombie.x <= x for zombie in zombies) or game.graves_between(plant.row, 0, x)
+    if not ahead and not behind:
+        return
     if ahead:
         game.shoot(plant, plant.row, x)
     if behind:
@@ -46,7 +48,7 @@ def pea_pod_placed(game, plant, before):
 # One pea from every head at the same time
 def pea_pod_act(game, plant):
     x = plant.col + 0.5
-    if any(zombie.x + ZOMBIE_WIDTH >= x for zombie in game.in_row[plant.row]):
+    if any(zombie.x + ZOMBIE_WIDTH >= x for zombie in game.in_row[plant.row]) or game.graves_between(plant.row, x, game.cols):
         for i in range(plant.count):
             pea = game.shoot(plant, plant.row, x)[0]
             pea.y += 0.09 + (i - (plant.count - 1) / 2) * HEAD_GAP
@@ -65,6 +67,11 @@ def lightning_reed_act(game, plant):
     near = [
         zombie for lane in game.rows_near(row, stats["rows_each_side"]) for zombie in game.zombies_between(lane, x, game.cols)
     ]
+    hurt = game.damage
+    if not near:
+        # Without zombies it hits a grave
+        hurt = game.damage_grave
+        near = [grave for lane in game.rows_near(row, stats["rows_each_side"]) for grave in game.graves_between(lane, x, game.cols)]
     if not near:
         return
     plant.timer = to_ticks(stats["attack_interval"])
@@ -76,7 +83,8 @@ def lightning_reed_act(game, plant):
     hit = []
     while near:
         target = min(near, key=distance)
-        game.damage(target, stats["damage"])
+        hurt(target, stats["damage"])
+        hurt = game.damage
         hit.append(target)
         middle = target.x + ZOMBIE_WIDTH / 2
         game.show("lightning", x, height, middle - x, target.row + 0.45 - height, FLASH_SECONDS)

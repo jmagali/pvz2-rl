@@ -1,0 +1,182 @@
+# Graves: where they are, what hurts them, and what the AI and a person can do with them
+import sys; sys.path.insert(0,'.')
+import numpy as np
+import pygame
+from simulation import levels
+from simulation.game import *
+from simulation.pieces import GRAVE_HEALTH, Grave, Zombie
+from simulation.environment import training_environemnt
+from learning.model import to_layers
+from display import renderer
+from display.window import Window
+
+def ok(name, good):
+    print("ok  " if good else "FAIL", name)
+
+ALL = [(row, col) for row in range(5) for col in range(9)]
+
+# An endless level with graves on these tiles, and without zombies of its own
+def new(graves=(), zombies=(), seed=0):
+    game = Game(5, 9, np.random.default_rng(seed))
+    game.choose(0)
+    game.start()
+    game.chosen = list(range(len(game.plant_names)))
+    game.spawns, game.next_spawn = [{"time": 99999, "zombie": "basic"}], 0
+    game.zombies = list(zombies)
+    game.level = {**game.level, "graves": {"start": len(graves)}}
+    game.graves = {tile: Grave(*tile) for tile in graves}
+    return game
+
+def put(game, row, col, name):
+    plant_type = game.plant_names.index(name)
+    game.sun, game.recharge = 9999, [0] * len(game.plant_names)
+    assert game.place(row, col, plant_type), name
+    return game.grid[row][col]
+
+def run(game, seconds):
+    for _ in range(round(seconds * 10)):
+        game.tick()
+
+# Stays where it is
+def still(row, x):
+    return Zombie("buckethead", row, x, 1290, stunned=99999)
+
+# What one attack of a plant costs these graves and zombies. It can only attack once.
+def one_attack(name, graves, zombies=(), row=2, col=1, seconds=8):
+    game = new(graves, zombies)
+    stones = list(game.graves.values())
+    plant = put(game, row, col, name)
+    plant.timer = game.plant_types[plant.type]["fuse_time"] and 10 or 0
+    for _ in range(round(seconds * 10)):
+        game.tick()
+        if plant.timer:
+            plant.timer = 99999 if plant.timer > 10 else plant.timer
+    return [GRAVE_HEALTH - grave.health for grave in stones], [1290 - zombie.health for zombie in zombies]
+
+# ---- Levels ----
+
+zombies = load_attributes("zombies")
+made = [levels.random_level(np.random.default_rng(seed), zombies) for seed in range(2000)]
+with_graves = [level for level in made if "graves" in level]
+share = len(with_graves) / len(made)
+ok(f"{share:.1%} of the levels have graves", abs(share - levels.GRAVE_LEVELS) < 0.03)
+ok("3 to 10 at the start", {level["graves"]["start"] for level in with_graves} == set(range(3, 11)))
+seeds = [seed for seed, level in enumerate(made) if "graves" in level][:60]
+starts = [Game(5, 9, np.random.default_rng(seed), "random") for seed in seeds]
+ok("the lawn has that many, never in the first 3 columns", all(
+    len(game.graves) == game.level["graves"]["start"] and min(col for _, col in game.graves) >= 3 for game in starts
+))
+ok("the same seed gives the same graves", all(
+    list(Game(5, 9, np.random.default_rng(seed), "random").graves) == list(game.graves) for seed, game in zip(seeds, starts)
+))
+
+# ---- Shots ----
+
+ok("a pea is stopped by a grave", one_attack("peashooter", [(2, 4)], [still(2, 6)]) == ([20], [0]))
+ok("a zombie in front of the grave is hit first", one_attack("peashooter", [(2, 6)], [still(2, 4)]) == ([0], [20]))
+ok("lobbed shots fly over graves to a zombie", one_attack("cabbagepult", [(2, 4)], [still(2, 6)]) == ([0], [40]))
+ok("and hit the closest grave without one", one_attack("cabbagepult", [(2, 4), (2, 6)]) == ([40, 0], []))
+ok("a grave in another row is left alone", one_attack("peashooter", [(1, 4)]) == ([0], []) == one_attack("cabbagepult", [(1, 4)]))
+ok("a grave counts as one of a boomerang's 3 targets, there and back",
+   one_attack("bloomerang", [(2, 4)], [still(2, 5), still(2, 6), still(2, 7)]) == ([40], [40, 40, 0]))
+ok("splash on graves, also next to the zombie that was hit", one_attack("melonpult", [(1, 4), (2, 6)], [still(2, 5.1)]) == ([40, 40], [80]))
+ok("and on zombies next to a grave", one_attack("melonpult", [(2, 4)], [still(1, 4.2)]) == ([80], [40]))
+ok("butter and corn", all(one_attack("kernelpult", [(2, 4)])[0][0] in (30, 40) for _ in range(5)))
+
+game = new([(2, 4)])
+put(game, 2, 1, "peashooter")
+run(game, 70)
+ok("a grave falls apart after 700 damage, and then nobody shoots", not game.graves and not game.projectiles)
+put(game, 2, 4, "peashooter")
+ok("and something can be planted there", game.grid[2][4] is not None)
+
+# ---- Other attacks ----
+
+ok("Laser Bean goes through all of them", one_attack("laserbean", [(2, 4), (2, 6), (1, 4)], [still(2, 5)]) == ([40, 40, 0], [40]))
+ok("Snapdragon reaches 3 rows and 2 cells", one_attack("snapdragon", [(1, 3), (2, 3), (3, 3), (2, 4)]) == ([30, 30, 30, 0], []))
+game = new([(1, 4), (3, 6), (2, 7), (4, 5)])
+put(game, 2, 5, "cherrybomb")
+run(game, 1.1)
+ok("Cherry Bomb clears 3 x 3 cells", sorted(game.graves) == [(2, 7), (4, 5)])
+ok("Split Pea shoots at graves on both sides", one_attack("splitpea", [(2, 3), (2, 7)], col=5) == ([40, 20], []))
+ok("only a grave behind it", one_attack("splitpea", [(2, 3)], col=5) == ([40], []))
+ok("Pea Pod", one_attack("peapod", [(2, 4)]) == ([20], []))
+ok("Lightning Reed hits the closest grave", one_attack("lightningreed", [(1, 4), (2, 5)]) == ([10, 0], []))
+ok("but only without zombies in front of it", one_attack("lightningreed", [(2, 3)], [still(2, 6)]) == ([0], [10]))
+game = new([(2, 5)], [still(2, 7.5)])
+cannon = put(game, 2, 1, "coconutcannon")
+game.fire(2, 1)
+run(game, 2)
+ok("a coconut is stopped too, and still splashes", not game.graves and game.zombies[0].health == 1290)
+game = new([(2, 5)], [still(1, 6)])
+put(game, 2, 1, "coconutcannon")
+game.fire(2, 1)
+run(game, 2)
+ok("onto a zombie next to it", game.zombies[0].health == 990)
+
+# ---- Zombies ----
+
+walker = Zombie("basic", 2, 6.0, 190)
+game, open_lawn = new([(2, 4)], [walker]), new([], [Zombie("basic", 2, 6.0, 190)])
+run(game, 15)
+run(open_lawn, 15)
+ok("zombies walk past graves", walker.x == open_lawn.zombies[0].x < 4 and game.graves[2, 4].health == GRAVE_HEALTH)
+game = new([(2, 4)], [Zombie("basic", 2, 3, 190)])
+game.mowers[2].moving = True
+run(game, 3)
+ok("lawn mowers too", not game.zombies and len(game.graves) == 1)
+
+# ---- Planting ----
+
+game = new([(2, 4)])
+refused = [name for name, stats in zip(game.plant_names, game.plant_types) if stats["needs"] != "graves" and not game.fits(2, 4, game.plant_names.index(name))]
+others = [name for name, stats in zip(game.plant_names, game.plant_types) if stats["needs"] != "graves"]
+ok(f"none of the {len(others)} other plants can go on a grave", refused == others)
+
+# ---- The AI ----
+
+levels.GRAVE_LEVELS = 1
+env = training_environemnt(level="random")
+for seed in range(3):
+    obs = env.reset(seed=seed)[0]
+    chance = np.random.default_rng(seed)
+    good = True
+    for _ in range(300):
+        mask = env.action_masks()
+        placing = mask[1:env.first_choose_action].reshape(5, 9, -1)
+        for row, col in env.game.graves:
+            good &= not any(placing[row, col, plant + 1] for plant in env.game.chosen if env.game.plant_types[plant]["needs"] != "graves")
+        good &= all(obs["grave_health_grid"][tile] == (np.float32(env.game.graves[tile].health / GRAVE_HEALTH) if tile in env.game.graves else 0) for tile in ALL)
+        good &= all(values.min() >= 0 and values.max() <= 1 for values in obs.values())
+        good &= any(np.array_equal(layer, obs["grave_health_grid"]) for layer in to_layers(obs))
+        obs, _, over, cut, _ = env.step(chance.choice(np.flatnonzero(mask)))
+        if over or cut:
+            break
+    ok("the AI sees the graves, and can't plant on them", good)
+
+# ---- A person at the window ----
+
+window = Window(env)
+def click(position):
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=position, button=1))
+    window.play_step(0)
+def tile_middle(row, col):
+    return renderer.LAWN_LEFT + col * window.size + window.size // 2, row * window.size + window.size // 2
+
+pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, unicode=""))
+window.play_step(0)
+game = env.game
+peashooter = game.plant_names.index("peashooter")
+game.choose(peashooter)
+game.start()
+game.sun = 1000
+grave = next(iter(game.graves))
+free = next(tile for tile in ALL if game.is_free(*tile))
+click(renderer.seed_packet(0).center)
+click(tile_middle(*grave))
+ok("a click on a grave plants nothing and keeps the plant in hand", game.grid[grave[0]][grave[1]] is None and window.controls.selected == peashooter)
+click(tile_middle(*free))
+ok("a click on a free tile plants it", game.grid[free[0]][free[1]] is not None and window.controls.selected is None)
+click(renderer.shovel_button(window.screen).center)
+click(tile_middle(*grave))
+ok("the shovel can't take a grave away", grave in game.graves)

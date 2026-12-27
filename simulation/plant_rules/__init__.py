@@ -18,6 +18,9 @@ Each world has a module with RULES = {plant name: {moment: function}}. game.py c
 
 The functions use the methods of Game without an underscore, such as game.damage or game.shoot. They must not import
 game.py, because game.py imports them. Units and small classes come from pieces.py.
+
+Graves are not zombies. A rule that decides by itself when to attack can use game.has_target to also go for graves, and
+game.damage_graves to hurt the ones in an area. Projectiles hit them without a rule, and "hit" is only called for zombies.
 """
 from simulation.plant_rules import (
     ancient_egypt, big_wave_beach, dark_ages, far_future, frostbite_caves, gem_plants, jurassic_marsh, lost_city,
