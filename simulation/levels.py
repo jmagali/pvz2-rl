@@ -40,6 +40,11 @@ WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 GRAVE_LEVELS = 0.25
 GRAVES = 3, 10
 GRAVE_COLUMNS = 6
+# In some of those levels more graves rise when certain waves come. The waves are a share of all waves, because in
+# Dark Ages 18 it happens at waves 6 and 13 of 16.
+RISING_LEVELS = 0.5
+RISING_WAVES = 6 / 16, 13 / 16
+RISING_GRAVES = 3, 6
 
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
@@ -60,6 +65,15 @@ def random_waves(rng, zombies):
     sizes = [max(round(size), 1) for size in sizes * zombies / sizes.sum()]
     sizes[-1] = max(sizes[-1], max(sizes[:-1]) + 1)
     return sizes, flag_waves
+
+# How many graves there are at the start, and when others rise
+def random_graves(rng, waves):
+    graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
+    if rng.random() < RISING_LEVELS:
+        for share in RISING_WAVES:
+            wave = waves[round(share * len(waves)) - 1]
+            graves["rising"].append({"time": wave["time"], "graves": int(rng.integers(RISING_GRAVES[0], RISING_GRAVES[1] + 1))})
+    return graves
 
 # The share of a zombie type this far into the level, where 0 is the first wave and 1 the last
 def share_at(progress, hardness, easy, hard):
@@ -102,5 +116,5 @@ def random_level(rng, zombie_types):
         "spawns": spawns
     }
     if rng.random() < GRAVE_LEVELS:
-        level["graves"] = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1))}
+        level["graves"] = random_graves(rng, waves)
     return level

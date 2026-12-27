@@ -70,6 +70,33 @@ ok("the same seed gives the same graves", all(
     list(Game(5, 9, np.random.default_rng(seed), "random").graves) == list(game.graves) for seed, game in zip(seeds, starts)
 ))
 
+# ---- Graves that rise during a level ----
+
+rising = [level for level in with_graves if level["graves"]["rising"]]
+ok(f"{len(rising) / len(with_graves):.0%} of those levels get more later", abs(len(rising) / len(with_graves) - levels.RISING_LEVELS) < 0.06)
+def rising_waves(level):
+    return [[wave["time"] for wave in level["waves"]].index(rise["time"]) + 1 for rise in level["graves"]["rising"]]
+ok("twice, 3 to 6 at a time", all(len(level["graves"]["rising"]) == 2 for level in rising)
+   and {rise["graves"] for level in rising for rise in level["graves"]["rising"]} == {3, 4, 5, 6})
+ok("at waves 6 and 13 of 16, like Dark Ages 18", all(rising_waves(level) == [6, 13] for level in rising if len(level["waves"]) == 16))
+ok("never at the first or last wave", all(1 < wave < len(level["waves"]) for level in rising for wave in rising_waves(level)))
+
+game = new([(2, 4)])
+game.rising_graves = [{"time": 3, "graves": 4}, {"time": 5, "graves": 99}]
+planted = [(row, col) for row, col in ALL if (row, col) != (2, 4) and col > 2 and (row + col) % 2]
+for row, col in planted:
+    put(game, row, col, "wallnut")
+game.cover("lava", 0, 4, 0, blocks=True)
+run(game, 2.9)
+before = len(game.graves)
+run(game, 0.1)
+ok("they rise at their time", before == 1 and len(game.graves) == 5 and sum(grave.born == 30 for grave in game.graves.values()) == 4)
+run(game, 2)
+free = [tile for tile in ALL if tile[1] > 2 and tile not in planted and tile != (0, 4)]
+ok("only on free tiles, and no more than fit", sorted(game.graves) == free and len(game.plants) == len(planted))
+run(game, 5)
+ok("and only once", not game.rising_graves)
+
 # ---- Shots ----
 
 ok("a pea is stopped by a grave", one_attack("peashooter", [(2, 4)], [still(2, 6)]) == ([20], [0]))

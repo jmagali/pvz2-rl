@@ -4,7 +4,7 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from simulation.pieces import GRAVE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import GRAVE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
@@ -344,10 +344,21 @@ def draw_ground(screen, game, size):
         elif name in GROUND_MODELS:
             screen.blit(make_model(GROUND_MODELS[name], size), corner)
 
-def draw_graves(screen, game, size):
+# Draws something that comes out of the ground. "risen" goes from 0 to 1, and the rest of it is still hidden.
+def draw_rising(screen, model, corner, risen):
+    if risen >= 1:
+        screen.blit(model, corner)
+        return
+    # Where the ground is in the drawings of zombies and graves
+    ground = round(model.get_height() * 0.93)
+    hidden = round(ground * (1 - max(risen, 0)))
+    screen.blit(model, (corner[0], corner[1] + hidden), (0, 0, model.get_width(), ground - hidden))
+
+def draw_graves(screen, game, size, progress):
     for grave in game.graves.values():
         cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
-        screen.blit(make_model(draw_grave, size, cracks), (LAWN_LEFT + grave.col * size, grave.row * size))
+        risen = 1 if grave.born is None else (game.ticks - grave.born + progress) * TICK_SECONDS / RISE_SECONDS
+        draw_rising(screen, make_model(draw_grave, size, cracks), (LAWN_LEFT + grave.col * size, grave.row * size), risen)
 
 def draw_plants(screen, game, size):
     for plant in game.plants:
@@ -653,7 +664,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     
     draw_lawn(screen, game.rows, game.cols, size)
     draw_ground(screen, game, size)
-    draw_graves(screen, game, size)
+    draw_graves(screen, game, size, progress)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
     draw_plants(screen, game, size)

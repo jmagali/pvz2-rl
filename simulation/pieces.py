@@ -11,6 +11,8 @@ ZOMBIE_WIDTH = 0.6
 
 # How much damage a grave can take
 GRAVE_HEALTH = 700
+# How long something takes to come out of the ground, in seconds
+RISE_SECONDS = 1
 
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
@@ -98,6 +100,7 @@ class Grave:
     row: int
     col: int
     health: float = GRAVE_HEALTH
+    born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
     
     @property
     def x(self):

@@ -138,8 +138,11 @@ class Game:
         self.ground = {}
         # As {(row, column): Grave}
         self.graves = {}
+        # When more of them will rise
+        self.rising_graves = []
         if "graves" in self.level:
             self.add_graves(self.level["graves"]["start"])
+            self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
     
@@ -339,7 +342,7 @@ class Game:
             (row, col) for row in range(self.rows) for col in range(max(self.cols - GRAVE_COLUMNS, 0), self.cols) if self.is_free(row, col)
         ]
         for i in self.rng.choice(len(free), min(number, len(free)), replace=False):
-            self.graves[free[i]] = Grave(*free[i])
+            self.graves[free[i]] = Grave(*free[i], born=self.ticks if self.status == PLAYING else None)
     
     def graves_between(self, row, left, right):
         return [
@@ -493,6 +496,8 @@ class Game:
             effect.ticks -= 1
         self.effects = [effect for effect in self.effects if effect.ticks > 0]
         
+        while self.rising_graves and self.ticks >= to_ticks(self.rising_graves[0]["time"]):
+            self.add_graves(self.rising_graves.pop(0)["graves"])
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
