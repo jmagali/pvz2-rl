@@ -92,3 +92,10 @@ a=spread(False),spread(True); ok(f'with power it spreads for the time that was l
 
 zs=[B(1,5),B(0,5.5),B(2,4.2),B(1,6.9),B(3,5)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); p=put(g,1,2,'dusklobber'); run(g,2.5); ok(f'dusk lobber: 30, and 25 around it {lost(*zs)}',lost(*zs)==[30,25,25,25,0]); run(g,2.9); ok('every 2.9 s',lost(zs[0])==[60])
 zs=[B(0,8),B(1,8)]; g=new(*zs); p=put(g,1,2,'dusklobber'); g.tick(); a=[q.row for q in g.projectiles]; put(g,2,1,'moonflower'); p.timer=0; g.projectiles=[]; g.tick(); b=[q.row for q in g.projectiles]; ok(f'with power also in the rows next to it that have a zombie {a} {b}',a==[1] and b==[0,1])
+
+def grim(power,first=2):
+    zs=[B(1,8,'conehead',560),B(1,3,'buckethead',1200),B(1,6),B(1,7,'basic',190),B(0,5)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); power and put(g,2,3,'moonflower'); p=put(g,1,4,'grimrose'); g.tick(); return g,zs,p
+g,zs,p=grim(False); ok('grimrose takes the strongest zombie in its row and disappears',zs[2] not in g.zombies and len(g.zombies)==4 and g.grid[1][4] is None)
+g,zs,p=grim(True); a=len(g.zombies),g.grid[1][4] is p; run(g,1.9); b=len(g.zombies); g.tick(); c=len(g.zombies); run(g,2); ok(f'with power three, 2 s apart {a[0],b,c,len(g.zombies)}',a==(4,True) and (b,c)==(4,3) and g.zombies==[zs[3],zs[4]] and g.grid[1][4] is None)
+g=new(B(0,8)); p=put(g,1,4,'grimrose'); run(g,5); ok('waits while its row is empty',g.grid[1][4] is p and p.count==0)
+g,zs,p=grim(True); p.health=5; z=B(1,4.9); g.zombies.append(z); run(g,1); ok('zombies eating it do not stop it',z.eating and p.health==1 and g.grid[1][4] is p)

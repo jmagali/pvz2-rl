@@ -43,11 +43,23 @@ def draw_dusk_lobber(canvas):
         pygame.draw.polygon(canvas, "#6A5AA8", [(x - 9, 70), (x + 9, 70), (x + (x - 108) // 2, 34)])
     draw_eyes(canvas, (92, 104, 15), (124, 104, 15), look=(1, 0))
 
+def draw_grimrose(canvas):
+    pygame.draw.line(canvas, "#3D4A3A", (100, 184), (100, 100), 13)
+    for y, side in ((134, -1), (148, 1), (164, -1)):
+        pygame.draw.polygon(canvas, "#3D4A3A", [(100, y - 9), (100, y + 9), (100 + side * 26, y - 6)])
+    pygame.draw.ellipse(canvas, "#56694F", (108, 156, 58, 24))
+    for x, y in ((58, 74), (142, 74), (78, 108), (122, 108), (76, 42), (124, 42)):
+        pygame.draw.circle(canvas, "#6E1F3E", (x, y), 29)
+    pygame.draw.circle(canvas, "#94304F", (100, 76), 43)
+    pygame.draw.arc(canvas, "#6E1F3E", (76, 32, 48, 34), 0.3, 4.6, 7)
+    draw_eyes(canvas, (83, 82, 15), (117, 82, 15))
+
 MODELS = {
     "moonflower": draw_moonflower,
     "nightshade": draw_nightshade,
     "shadowshroom": draw_shadow_shroom,
-    "dusklobber": draw_dusk_lobber
+    "dusklobber": draw_dusk_lobber,
+    "grimrose": draw_grimrose
 }
 
 def draw_thrown_leaf(canvas):

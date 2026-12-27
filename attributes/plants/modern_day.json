@@ -51,5 +51,18 @@
     "effect": "shockwave",
     "splash_damage": 25,
     "night": true
+  },
+  "grimrose": {
+    "display_name": "Grimrose",
+    "sun_cost": 75,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "lane",
+    "target": "strongest_zombie_in_lane",
+    "grab_interval": 2,
+    "count": 0,
+    "max_count": 3,
+    "single_use": true,
+    "night": true
   }
 }

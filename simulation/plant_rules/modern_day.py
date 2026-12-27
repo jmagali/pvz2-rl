@@ -67,9 +67,29 @@ def dusk_lobber_act(game, plant):
     if rows:
         plant.timer = to_ticks(game.plant_types[plant.type]["attack_interval"])
 
+# Drags the strongest zombie in its row into the ground. "count" is how many it already took: one is all, or three with power.
+def grimrose_act(game, plant):
+    stats = game.plant_types[plant.type]
+    most = stats["max_count"] if has_power(game, plant) else 1
+    row = game.zombies_between(plant.row, 0, game.cols)
+    if row and plant.count < most:
+        target = max(row, key=lambda zombie: (zombie.health, -zombie.x))
+        game.show("shockwave", target.x - 0.2, plant.row, 1, 1)
+        game.damage(target, target.health)
+        plant.count += 1
+        plant.timer = to_ticks(stats["grab_interval"])
+    if plant.count >= most:
+        game.lose(plant)
+
+# Once it has started, zombies that eat it can't stop it
+def grimrose_bitten(game, plant, zombie):
+    if plant.count:
+        plant.health = max(plant.health, 1)
+
 RULES = {
     "moonflower": {"makes": moonflower_makes},
     "nightshade": {"act": nightshade_act, "look": nightshade_look},
     "shadowshroom": {"eaten": shadow_shroom_eaten},
-    "dusklobber": {"act": dusk_lobber_act}
+    "dusklobber": {"act": dusk_lobber_act},
+    "grimrose": {"act": grimrose_act, "bitten": grimrose_bitten}
 }
