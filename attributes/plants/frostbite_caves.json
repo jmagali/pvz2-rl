@@ -12,6 +12,8 @@
     "target": "first_zombie_in_lane",
     "lobbed": true,
     "thaws": true,
+    "fire": true,
+    "warm_interval": 6,
     "effect": "flames"
   },
   "chardguard": {

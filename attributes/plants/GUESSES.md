@@ -33,6 +33,8 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - A plant in ice doesn't help others: no power from Moonflower, no fence from Electric Currant, and Sweet Potato pulls nothing.
 - A new head on a Pea Pod keeps its frost. A Pea Pod in ice can't get one.
 - Digging up a plant takes its ice along.
+- Pepper-pult, Fire Peashooter and Snapdragon: one pulse of heat takes away one stage of frost, or a third of the health of the ice. The wiki only says every 6 s for the first two, so Snapdragon doing the same is a guess. The first pulse comes 6 s after planting.
+- Cherry Bomb and Jalapeno: immune, because all fire plants are. The wiki doesn't mention them, and only says of Lava Guava that it can bring warmth. That their explosions end all frost and ice in their area is a guess.
 
 ## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City
 - Sun-shroom: its first sun comes 34 s after planting. It has grown by then, so it never makes its smallest sun of 25.

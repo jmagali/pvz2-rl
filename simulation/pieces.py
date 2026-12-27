@@ -15,6 +15,8 @@ GRAVE_HEALTH = 700
 ICE_HEALTH = 600
 # How many cold winds it takes until a plant is frozen solid. Before that it only has frost on it, and works as usual.
 FROST_STAGES = 3
+# How much health one pulse of heat from a fire plant takes from that ice
+MELT_DAMAGE = ICE_HEALTH / 3
 # How long a cold wind is seen coming before it hits, and how long it is shown blowing after that, in seconds
 WIND_WARNING = 2
 WIND_SECONDS = 1.5

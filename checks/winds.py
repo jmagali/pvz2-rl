@@ -32,6 +32,10 @@ def run(game, seconds):
     for _ in range(round(seconds * 10)):
         game.tick()
 
+def stats_of(name):
+    game = new()
+    return game.plant_types[game.plant_names.index(name)]
+
 def encase(game, plant, health=ICE_HEALTH):
     game.ice[plant.row, plant.col] = Ice(plant.row, plant.col, health)
 
@@ -240,6 +244,48 @@ ok("it can't walk over a Spikeweed in ice, but it can when that is free", broken
 game = new()
 encase(game, put(game, 2, 4, "wallnut"))
 ok("digging up the plant takes the ice along", game.remove(2, 4) and not game.ice and game.is_free(2, 4))
+
+# ---- Fire ----
+
+FIRE = {"pepperpult", "firepeashooter", "snapdragon", "cherrybomb", "jalapeno", "lavaguava"}
+ok("these are the fire plants", {name for name in game.plant_names if stats_of(name)["fire"]} - {"hotpotato"} == FIRE)
+game = new()
+for col, name in enumerate(sorted(FIRE)):
+    put(game, 2, col, name)
+put(game, 2, 8, "wallnut")
+[game.blow([2]) for _ in range(4)]
+ok("they never get frost", sorted(game.ice) == [(2, 8)] and not any(plant.frost for plant in game.plants))
+
+for name in ("pepperpult", "firepeashooter", "snapdragon"):
+    game = new()
+    put(game, 2, 4, name)
+    frosty, frozen, far = put(game, 1, 3, "wallnut"), put(game, 3, 5, "wallnut"), put(game, 2, 6, "wallnut")
+    frosty.frost = far.frost = 2
+    encase(game, frozen)
+    seen = []
+    # Without its attacks, which hurt ice as well
+    game.grid[2][4].timer = 99999
+    for seconds in (5.9, 0.1, 6, 5.9, 0.1):
+        run(game, seconds)
+        seen.append((frosty.frost, round(game.ice[3, 5].health) if game.is_frozen(frozen) else 0))
+    ok(f"{name} takes away a stage of frost or a third of the ice every 6 s, in 3 x 3 tiles", seen == [(2, 600), (1, 400), (0, 200), (0, 200), (0, 0)] and frozen.frost == 0 and far.frost == 2)
+game = new()
+game.level.pop("wind")
+put(game, 2, 4, "snapdragon")
+run(game, 6)
+ok("there is no warmth on other levels", not game.effects)
+
+def explosion(name):
+    game = new()
+    put(game, 2, 4, name)
+    for tile in ((1, 3), (2, 0), (2, 5), (4, 4)):
+        encase(game, put(game, *tile, "wallnut"))
+    put(game, 3, 4, "wallnut").frost = 2
+    if name == "lavaguava":
+        game.zombies = [Zombie("basic", 2, 4.5, 190)]
+    run(game, 1.1)
+    return sorted(game.ice), game.grid[3][4].frost
+ok("explosions of fire end all frost and ice in their area", explosion("cherrybomb") == explosion("lavaguava") == ([(2, 0), (4, 4)], 0) and explosion("jalapeno") == ([(1, 3), (4, 4)], 2))
 
 # ---- What the AI and a person see ----
 

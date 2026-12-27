@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, FROST_STAGES, Grave, Ice, LIQUIDS, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    BLAST_SECONDS, Effect, FROST_STAGES, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
@@ -38,6 +38,8 @@ PLANT_DEFAULTS = {
     "effect": None,         # What is shown when it attacks an area, one of EFFECTS in renderer.py
     "splash_damage": None,  # For zombies in the 3 x 3 cells around the one that was hit
     "thaws": False,         # Whether its fire ends the ice and chill on zombies
+    "fire": False,          # Whether it is a fire plant, which cold winds can't freeze
+    "warm_interval": None,  # On cold levels: how often it warms the 3 x 3 tiles around it
     "manual": False,        # Whether it only shoots when a person clicks it. The AI can't bring these.
     # Being used up
     "fuse_time": None,      # Explodes once after this time
@@ -470,17 +472,28 @@ class Game:
     
     # ---- Cold ----
     
-    # Puts one more stage of frost on every plant in these rows. The last one locks it up in ice.
+    # Puts one more stage of frost on every plant in these rows, except fire plants. The last one locks it up in ice.
     def blow(self, rows):
         for row in rows:
             self.show("cold_wind", 0, row, self.cols, 1, WIND_SECONDS)
             for plant in self.grid[row]:
-                if plant is None or self.is_frozen(plant):
+                if plant is None or self.is_frozen(plant) or self.plant_types[plant.type]["fire"]:
                     continue
                 plant.frost += 1
                 if plant.frost == FROST_STAGES:
                     plant.frost = 0
                     self.ice[row, plant.col] = Ice(row, plant.col)
+    
+    # Heat for the plants around a tile. A pulse takes away one stage of frost, or a part of the ice. An explosion ends all of it.
+    def warm(self, row, col, rows_each_side, behind, ahead, explosion=False):
+        for near in self.rows_near(row, rows_each_side):
+            for plant in self.grid[near][max(col - behind, 0):col + ahead + 1]:
+                if plant is None:
+                    continue
+                if self.is_frozen(plant):
+                    self.damage_obstacle(self.ice[near, plant.col], ICE_HEALTH if explosion else MELT_DAMAGE)
+                elif plant.frost:
+                    plant.frost = 0 if explosion else plant.frost - 1
     
     # The plant comes out of its broken ice without any frost. If it makes sun, it gives that right away.
     def set_free(self, ice):
@@ -598,6 +611,8 @@ class Game:
         for zombie in self.zombies_in_area(plant.row, plant.col, *stats["area"]):
             self.damage(zombie, stats["damage"], stats["thaws"])
         self.damage_obstacles(plant.row, plant.col, *stats["area"], stats["damage"])
+        if stats["fire"] and "wind" in self.level:
+            self.warm(plant.row, plant.col, *stats["area"], explosion=True)
         self.show_area(stats["effect"] or "blast", plant.row, plant.col, *stats["area"])
         self.lose(plant)
     
@@ -740,6 +755,7 @@ class Game:
             for obstacle in self.obstacles:
                 last_target[obstacle.row] = max(last_target[obstacle.row], obstacle.x + ZOMBIE_WIDTH)
         
+        cold = "wind" in self.level
         for plant in self.plants:
             if self.ice and self.is_frozen(plant):
                 continue
@@ -747,6 +763,10 @@ class Game:
             if stats["life_time"] and self.age(plant) >= stats["life_time"]:
                 self.lose(plant)
                 continue
+            
+            if cold and stats["warm_interval"] and (self.ticks - plant.born) % to_ticks(stats["warm_interval"]) == 0:
+                self.warm(plant.row, plant.col, 1, 1, 1)
+                self.show_area("warmth", plant.row, plant.col, 1, 1, 1, seconds=1.5)
             
             plant.timer = max(plant.timer - 1, 0)
             if plant.timer > 0:

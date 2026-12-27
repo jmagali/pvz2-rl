@@ -712,6 +712,20 @@ def draw_wind_warning(screen, game, size, progress):
             pygame.draw.rect(screen, "#7FD0FF", (box.right - max(size // 12, 2), box.top, max(size // 12, 2), size))
     screen.set_clip(None)
 
+# A soft orange light that is brightest around the fire plant in the middle
+@lru_cache(maxsize=None)
+def warm_glow(size):
+    glow = pygame.Surface((size, size), pygame.SRCALPHA)
+    for i in range(16):
+        pygame.draw.circle(glow, (255, 150, 40, 12 + i * 9), (size // 2, size // 2), round(size / 2 * (1 - i / 17)))
+    return glow
+
+# Swells up and fades out again
+def show_warmth(screen, box, size, strength):
+    glow = warm_glow(box.width).copy()
+    glow.set_alpha(round(255 * math.sin(math.pi * strength)))
+    screen.blit(glow, box)
+
 # A ring of drops that fly up, where water took a plant or a zombie
 def show_splash(screen, box, size, strength):
     done = 1 - strength
@@ -737,6 +751,7 @@ EFFECTS = {
     "lightning": show_lightning,
     "wind": show_wind,
     "cold_wind": show_cold_wind,
+    "warmth": show_warmth,
     "splash": show_splash
 }
 
@@ -977,7 +992,7 @@ SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
     "graves": "Graves stop straight shots. Grave Buster removes them.",
     "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
-    "wind": "Cold winds: after three of them, a plant is stuck in ice until it is broken."
+    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
