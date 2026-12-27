@@ -8,7 +8,8 @@
     "sun_interval": 34,
     "extra_sun": 25,
     "max_sun": 100,
-    "night": true
+    "night": true,
+    "plant_food": { "armor": 1000 }
   },
   "nightshade": {
     "display_name": "Nightshade",
@@ -25,7 +26,8 @@
     "leaf_time": 5,
     "count": 3,
     "max_count": 3,
-    "night": true
+    "night": true,
+    "plant_food": { "shots": 3, "damage": 600, "seconds": 1.5, "slap_damage": 600, "thrown_damage": 150 }
   },
   "shadowshroom": {
     "display_name": "Shadow-shroom",
@@ -35,7 +37,8 @@
     "poison_damage": 30,
     "poison_time": 30,
     "single_use": true,
-    "night": true
+    "night": true,
+    "plant_food": { "damage": 900, "seconds": 1 }
   },
   "dusklobber": {
     "display_name": "Dusk Lobber",
@@ -50,7 +53,8 @@
     "lobbed": true,
     "effect": "shockwave",
     "splash_damage": 25,
-    "night": true
+    "night": true,
+    "plant_food": { "shots": 4, "damage": 310, "splash": 300 }
   },
   "grimrose": {
     "display_name": "Grimrose",
@@ -63,6 +67,7 @@
     "count": 0,
     "max_count": 3,
     "single_use": true,
-    "night": true
+    "night": true,
+    "plant_food": { "damage": 600, "only_hurts": ["robo_cone", "mecha_football", "disco_tron"] }
   }
 }

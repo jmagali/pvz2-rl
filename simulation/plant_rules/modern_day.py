@@ -35,15 +35,17 @@ def nightshade_act(game, plant):
     if plant.count == 0:
         return
     
+    # Plant food makes both attacks stronger for good
+    strength = stats["plant_food"] if plant.boosted else stats
     near = game.zombies_in_area(plant.row, plant.col, *stats["area"])
     x = plant.col + 0.5
     if near:
         for zombie in near:
-            game.damage(zombie, stats["damage"])
+            game.damage(zombie, strength["slap_damage"] if plant.boosted else stats["damage"])
         game.show("swipe", x, plant.row, 1.5, 1, seconds=0.3)
     elif power and game.has_target(plant.row, x, game.cols):
         for leaf in game.shoot(plant, plant.row, x):
-            leaf.damage = stats["thrown_damage"]
+            leaf.damage = strength["thrown_damage"]
     else:
         return
     plant.count -= 1
