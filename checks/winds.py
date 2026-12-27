@@ -355,6 +355,8 @@ early = env.action_masks()[action]
 encase(game, game.grid[2][4])
 allowed = np.flatnonzero(env.action_masks()).tolist()
 env.step(action)
+for _ in range(3):
+    env.step(0)
 seen = env.get_observations()
 ok("its only move is on the ice", not early and allowed == [0, action] and game.tops[2][4] is not None)
 ok("it sees both plants on that tile, and the ice melting", seen["plant_position_grid"][2, 4, game.chosen].tolist() == [1, 1] and 0 < seen["ice_health_grid"][2, 4] < 1 and seen["plant_frost_grid"][2, 4] == 1)
@@ -383,7 +385,7 @@ ok("the stage of frost of each plant", abs(seen["plant_frost_grid"][1, 1] - 2 / 
 game.blow([1])
 game.ice[1, 1].health = 150
 seen = env.get_observations()
-ok("and the ice", seen["plant_frost_grid"][1, 1] == 1 and seen["ice_health_grid"][1, 1] == 0.25)
+ok("and the ice", seen["plant_frost_grid"][1, 1] == 1 and abs(seen["ice_health_grid"][1, 1] - 1 / 3) < 1e-6)
 ok("the network gets all of it", len(to_layers(seen)) == len(to_layers(env.reset(seed=1)[0])))
 
 # ---- Clicking ----

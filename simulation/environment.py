@@ -1,4 +1,5 @@
 """The environment the AI trains in: what it sees, which moves it has and what it is rewarded for."""
+import math
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
@@ -16,6 +17,10 @@ MAX_ZOMBIE_HEALTH = 5400    # The strongest one, a Jurassic Gargantuar
 MAX_ZOMBIE_SPEED = 2        # In cells per second
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
 
+# The AI sees health in this many steps, such as 1/3, 2/3 and 1. The real game has no numbers for it, only a few drawings that
+# look more and more broken. That some things have more or fewer of those is left out.
+HEALTH_STAGES = 3
+
 # A level is cut off after this many steps (10 minutes of game time)
 MAX_STEPS = 1200
 
@@ -32,6 +37,10 @@ AI_CAN_DIG = False
 
 # The action that does nothing
 WAIT = 0
+
+# The share of its health that something seems to have left. It is rounded up, so what still stands is never 0.
+def seen_health(health, most):
+    return min(max(math.ceil(health / most * HEALTH_STAGES), 0) / HEALTH_STAGES, 1)
 
 class training_environemnt(gym.Env):
     def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
@@ -78,7 +87,7 @@ class training_environemnt(gym.Env):
             # Tiles that are under water now, and all the tiles that the tide can reach
             "water_grid": box(self.rows, self.cols),
             "tide_grid": box(self.rows, self.cols),
-            # Total health of the zombies in each cell. This is the square root of their share of MAX_ZOMBIE_HEALTH, so that the
+            # Total health of the zombies in each cell, each rounded to HEALTH_STAGES. This is the square root of their share of MAX_ZOMBIE_HEALTH, so that the
             # difference between weak ones can be seen as well.
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
@@ -190,7 +199,7 @@ class training_environemnt(gym.Env):
         # about the plant, because it comes last.
         for plant in game.lily_pads + game.hot_potatoes + game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
-            obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
+            obs["plant_health_grid"][plant.row, plant.col] = seen_health(plant.health, plant.max_health)
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
             obs["plant_frost_grid"][plant.row, plant.col] = 1 if game.is_frozen(plant) else plant.frost / FROST_STAGES
             most = game.plant_types[plant.type]["max_count"]
@@ -200,9 +209,9 @@ class training_environemnt(gym.Env):
         for kind, row, col in game.ground:
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
         for (row, col), grave in game.graves.items():
-            obs["grave_health_grid"][row, col] = grave.health / GRAVE_HEALTH
+            obs["grave_health_grid"][row, col] = seen_health(grave.health, GRAVE_HEALTH)
         for (row, col), ice in game.ice.items():
-            obs["ice_health_grid"][row, col] = ice.health / ICE_HEALTH
+            obs["ice_health_grid"][row, col] = seen_health(ice.health, ICE_HEALTH)
         obs["water_grid"][:, self.cols - game.tide:] = 1
         obs["tide_grid"][:, self.cols - game.tide_line:] = 1
         
@@ -210,7 +219,7 @@ class training_environemnt(gym.Env):
         speeds = obs["zombie_speed_grid"]
         for zombie in game.zombies:
             col, stats = min(max(int(zombie.x), 0), self.cols - 1), game.zombie_types[zombie.name]
-            obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
+            obs["zombie_health_grid"][zombie.row, col] += seen_health(zombie.health, stats["max_health"]) * stats["max_health"] / MAX_ZOMBIE_HEALTH
             speeds[zombie.row, col] = max(speeds[zombie.row, col], game.speed_of(zombie) / MAX_ZOMBIE_SPEED)
             for name, has_it in (
                 ("flying", zombie.flying or zombie.flight), ("submerged", zombie.submerged), ("thing", stats["thing"]),
@@ -229,7 +238,8 @@ class training_environemnt(gym.Env):
         
         for ally in game.allies:
             col = min(max(int(ally.x), 0), self.cols - 1)
-            obs["ally_health_grid"][ally.row, col] += ally.health / MAX_ZOMBIE_HEALTH
+            most = game.zombie_types[ally.name]["max_health"]
+            obs["ally_health_grid"][ally.row, col] += seen_health(ally.health, most) * most / MAX_ZOMBIE_HEALTH
         for name in ("zombie_health_grid", "ally_health_grid"):
             np.sqrt(np.maximum(obs[name], 0), out=obs[name])
         

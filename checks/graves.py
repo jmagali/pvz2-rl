@@ -5,7 +5,7 @@ import pygame
 from simulation import levels
 from simulation.game import *
 from simulation.pieces import GRAVE_HEALTH, Grave, Zombie
-from simulation.environment import training_environemnt
+from simulation.environment import seen_health, training_environemnt
 from learning.model import to_layers
 from display import renderer
 from display.window import Window
@@ -258,7 +258,7 @@ for seed in range(3):
         placing = mask[1:env.first_choose_action].reshape(5, 9, -1)
         for row, col in env.game.graves:
             good &= not any(placing[row, col, plant + 1] for plant in env.game.chosen if env.game.plant_types[plant]["needs"] != "graves")
-        good &= all(obs["grave_health_grid"][tile] == (np.float32(env.game.graves[tile].health / GRAVE_HEALTH) if tile in env.game.graves else 0) for tile in ALL)
+        good &= all(obs["grave_health_grid"][tile] == (np.float32(seen_health(env.game.graves[tile].health, GRAVE_HEALTH)) if tile in env.game.graves else 0) for tile in ALL)
         good &= all(values.min() >= 0 and values.max() <= 1 for values in obs.values())
         good &= any(np.array_equal(layer, obs["grave_health_grid"]) for layer in to_layers(obs))
         good &= not placing[..., buster + 1].any() or [tile for tile in ALL if placing[(*tile, buster + 1)]] == sorted(tile for tile in env.game.graves if env.game.grid[tile[0]][tile[1]] is None)
