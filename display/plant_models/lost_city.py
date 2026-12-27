@@ -52,11 +52,20 @@ def draw_stallia(canvas):
     pygame.draw.circle(canvas, "#F2A6D8", (100, 122), 44)
     draw_eyes(canvas, (83, 120, 16), (117, 120, 16))
 
+def draw_gold_leaf(canvas):
+    pygame.draw.line(canvas, "#B9861B", (100, 130), (100, 186), 12)
+    for x, y, radius in ((56, 110, 38), (144, 110, 38), (74, 70, 36), (126, 70, 36), (100, 44, 30), (100, 112, 48)):
+        pygame.draw.circle(canvas, "#F2BE2E", (x, y), radius)
+    for tip in ((100, 30), (50, 78), (150, 78), (44, 122), (156, 122)):
+        pygame.draw.line(canvas, "#FFE99A", (100, 136), tip, 6)
+    draw_eyes(canvas, (82, 102, 16), (118, 102, 16))
+
 MODELS = {
     "redstinger": draw_red_stinger,
     "akee": draw_akee,
     "endurian": draw_endurian,
-    "stallia": draw_stallia
+    "stallia": draw_stallia,
+    "goldleaf": draw_gold_leaf
 }
 
 # A pointed petal, flying to the right
@@ -70,4 +79,14 @@ def draw_akee_seed(canvas):
 SHOTS = {
     "redstinger": (draw_petal, 0.26, False),
     "akee": (draw_akee_seed, 0.26, False)
+}
+
+# The tile that Gold Leaf leaves behind
+def draw_gold_tile(canvas):
+    pygame.draw.rect(canvas, "#D9A520", (10, 10, 180, 180), border_radius=14)
+    pygame.draw.rect(canvas, "#F2C53D", (24, 24, 152, 152), border_radius=10)
+    pygame.draw.polygon(canvas, "#FFE58A", [(40, 116), (116, 40), (146, 40), (40, 146)])
+
+GROUND = {
+    "goldleaf": draw_gold_tile
 }

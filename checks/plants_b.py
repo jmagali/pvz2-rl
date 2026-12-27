@@ -122,3 +122,14 @@ a,b,c=B(2,4.9,still=False),B(2,4.5,still=False),B(2,6); g=new(a,b,c); p=put(g,2,
 stats('stallia',0,20,300)
 a,b,c,d,e=zs=[B(2,5.1,still=False),B(1,5.5,still=False),B(3,3.3,still=False),B(2,6.5,still=False),B(0,4,still=False)]; g=new(*zs); p=put(g,2,4,'stallia'); run(g,.4); waits=g.grid[2][4] is p; run(g,.3); ok(f'stallia: used up when a zombie touches it, slows 3x3 {[z.slowed for z in zs]}',waits and g.grid[2][4] is None and [z.slowed>0 for z in zs]==[True,True,True,False,False])
 x,y=a.x,d.x; run(g,10); ok(f'to half speed ({x-a.x:.2f} and {y-d.x:.2f} cells in 10 s)',near((x-a.x)*2,y-d.x)); g.damage(a,1,thaws=True); ok('which fire does not end',a.slowed>0); run(g,2); ok('for 12 s',a.slowed==0)
+
+stats('goldleaf',80,50,300)
+g=new(); s=9999-80; put(g,2,4,'goldleaf'); a=g.grid[2][4]; run(g,1); ok('gold leaf: used up at once, its tile is gold, and that alone gives no sun',a is None and g.has_patch('gold',2,4) and g.sun==s)
+g.recharge=[0]*len(N); ok('not twice on one tile',not g.can_place(2,4,N['goldleaf']) and g.can_place(2,5,N['goldleaf']) and g.can_place(2,4,0))
+p=put(g,2,4,'wallnut'); s=g.sun; got=[]
+for i in range(601):
+    before=g.sun; g.tick()
+    if g.sun>before: got.append((g.sun-before,i/10))
+ok(f'50 sun when something is planted on it, and every 20 s {got}',got==[(50,0),(50,20),(50,40),(50,60)])
+g.lose(p); s=g.sun; run(g,30); ok('nothing while it is empty',g.sun==s); put(g,2,4,'wallnut'); s=g.sun; g.tick(); ok('50 again for the next plant',g.sun==s+50)
+g.auto_collect=False; g.lose(g.grid[2][4]); put(g,2,4,'wallnut'); s=g.sun; g.tick(); ok('for a person it lies on the lawn',g.sun==s and [q.amount for q in g.suns]==[50])

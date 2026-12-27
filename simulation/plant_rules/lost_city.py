@@ -45,9 +45,28 @@ def stallia_stepped_on(game, plant, zombie):
     game.lose(plant)
     return True
 
+def gold_leaf_fits(game, row, col):
+    return game.is_free(row, col) and not game.has_patch("gold", row, col)
+
+# Used up at once, and its tile stays gold for the rest of the level
+def gold_leaf_placed(game, plant, before):
+    game.lose(plant)
+    game.cover("gold", plant.row, plant.col, plant.type)
+
+# Gives sun when something was just planted on it, and again after every interval for as long as that plant stands there
+def gold_lies(game, patch):
+    plant = game.grid[patch.row][patch.col]
+    if plant is None:
+        return
+    stats = game.plant_types[patch.type]
+    # This runs for the first time one tick after planting
+    if (game.ticks - 1 - plant.born) % to_ticks(stats["gold_interval"]) == 0:
+        game.make_sun(stats["gold_sun"], patch.col + 0.5, patch.row + 0.4)
+
 RULES = {
     "redstinger": {"placed": red_stinger_placed, "act": red_stinger_act, "look": red_stinger_place},
     "akee": {"hit": akee_hit},
     "endurian": {"bitten": endurian_bitten},
-    "stallia": {"stepped_on": stallia_stepped_on}
+    "stallia": {"stepped_on": stallia_stepped_on},
+    "goldleaf": {"fits": gold_leaf_fits, "placed": gold_leaf_placed, "lies": gold_lies}
 }

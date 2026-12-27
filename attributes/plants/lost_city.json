@@ -44,5 +44,13 @@
     "area": [1, 1, 1],
     "slow_time": 12,
     "blocks_zombies": false
+  },
+  "goldleaf": {
+    "display_name": "Gold Leaf",
+    "sun_cost": 80,
+    "seed_recharge_time": 50,
+    "max_health": 300,
+    "gold_sun": 50,
+    "gold_interval": 20
   }
 }
