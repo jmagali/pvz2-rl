@@ -1,0 +1,6 @@
+{
+  "display_name": "Disco Jetpack Zombie",
+  "max_health": 320,
+  "speed": 0.3,
+  "flying": "high"
+}

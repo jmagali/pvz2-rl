@@ -1,0 +1,8 @@
+{
+  "display_name": "Disco-tron 3000",
+  "max_health": 2000,
+  "share": 2,
+  "from": 0.5,
+  "most": 1,
+  "immune": ["poison"]
+}
