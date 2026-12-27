@@ -12,7 +12,7 @@ def red_stinger_placed(game, plant, before):
 def red_stinger_act(game, plant):
     stats, place = game.plant_types[plant.type], red_stinger_place(game, plant)
     petals, x = stats["projectiles_by_place"][place], plant.col + 0.5
-    if petals and game.zombies_between(plant.row, x, game.cols):
+    if petals and game.has_target(plant.row, x, game.cols):
         for petal in game.shoot(plant, plant.row, x, projectiles=petals):
             petal.damage = stats["damage_by_place"][place]
         plant.timer = to_ticks(stats["attack_interval"])

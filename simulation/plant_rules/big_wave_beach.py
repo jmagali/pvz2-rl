@@ -6,7 +6,7 @@ from simulation.pieces import to_ticks
 def bowling_bulb_act(game, plant):
     stats = game.plant_types[plant.type]
     x = plant.col + 0.5
-    if not game.zombies_between(plant.row, x, game.cols):
+    if not game.has_target(plant.row, x, game.cols):
         return
     bulb = game.shoot(plant, plant.row, x)[0]
     bulb.damage = stats["bulb_damage"][plant.count - 1]

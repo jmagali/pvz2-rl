@@ -38,7 +38,7 @@ def nightshade_act(game, plant):
         for zombie in near:
             game.damage(zombie, stats["damage"])
         game.show("swipe", x, plant.row, 1.5, 1, seconds=0.3)
-    elif power and game.zombies_between(plant.row, x, game.cols):
+    elif power and game.has_target(plant.row, x, game.cols):
         for leaf in game.shoot(plant, plant.row, x):
             leaf.damage = stats["thrown_damage"]
     else:
@@ -60,7 +60,7 @@ def shadow_shroom_eaten(game, plant, zombie):
 def dusk_lobber_act(game, plant):
     x = plant.col + 0.5
     rows = [
-        row for row in game.rows_near(plant.row, int(has_power(game, plant))) if game.zombies_between(row, x, game.cols)
+        row for row in game.rows_near(plant.row, int(has_power(game, plant))) if game.has_target(row, x, game.cols)
     ]
     for row in rows:
         game.shoot(plant, row, x)

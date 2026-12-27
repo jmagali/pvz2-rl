@@ -24,7 +24,7 @@ def pea_nut_look(game, plant):
     return int(plant.max_health - plant.health >= game.plant_types[plant.type]["cracks_after"])
 
 def pea_nut_act(game, plant):
-    if game.zombies_between(plant.row, plant.col + 0.5, game.cols):
+    if game.has_target(plant.row, plant.col + 0.5, game.cols):
         game.shoot(plant, plant.row, plant.col + 0.5)
         interval = game.plant_types[plant.type]["attack_interval"]
         plant.timer = to_ticks(interval * 2 if pea_nut_look(game, plant) else interval)

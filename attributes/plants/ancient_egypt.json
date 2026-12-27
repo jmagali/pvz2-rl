@@ -96,6 +96,7 @@
     "seed_recharge_time": 10,
     "max_health": 300,
     "fuse_time": 4,
+    "single_use": true,
     "needs": "graves"
   }
 }

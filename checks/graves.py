@@ -303,3 +303,12 @@ click(tile_middle(*grave))
 click(renderer.shovel_button(window.screen).center)
 click(tile_middle(*grave))
 ok("the shovel can't take a grave away", grave in game.graves)
+
+# Plants with their own rules for shooting also aim at graves when there is no zombie
+def shoots_at_grave(name,night=False):
+    g=Game(5,9,np.random.default_rng(0)); g.choose(0); g.start(); g.chosen=list(range(len(g.plant_names))); g.spawns=[{'time':9999,'zombie':'basic'}]; g.next_spawn=0; g.sun=9999
+    grave=Grave(2,6); g.graves[2,6]=grave; N=g.plant_names
+    if night: g.place(1,1,N.index('moonflower'))
+    assert g.place(2,1,N.index(name)); [g.tick() for _ in range(150)]
+    return grave.health<700
+for name,night in (('bowlingbulb',False),('redstinger',False),('peanut',False),('dusklobber',False),('nightshade',True)): ok(f'{name} shoots at graves',shoots_at_grave(name,night))
