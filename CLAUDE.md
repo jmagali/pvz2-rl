@@ -32,6 +32,7 @@ A new run is 3 million steps, or as many as you give with `--steps`. By default 
 - **Several at once:** `python ppo.py --runs 3` trains 3 new runs side by side and ends with their average and worst. Use this to judge a change. Ctrl+C stops and saves all of them.
 - **Older models:** adding plants or changing the observations changes the shape of the network, so older models can't play or be resumed. The leaderboard lists them last.
 - **Compare:** `models/leaderboard.txt` ranks all runs by their wins on 300 random test levels, tested when training ends or is stopped. Until then a run says `untested`, and `test_wins` in its `.csv` shows how it is doing. The best model within a run is picked on 200 other levels, so a lucky pick doesn't raise its rank. Differences of a few points between runs are still luck. After changing the game or `levels.py`, run `python ppo.py --rank` to test every model again, because old scores no longer compare.
+- **Graphs:** `python charts.py` opens a page in the browser that graphs the `.csv` of every run, to see how each one developed and to compare them. `python charts.py run_002 run_003` starts with only those, and the others can be switched on in the page. `--watch` keeps the page up to date while training is going on, `--folder` reads another folder, and `--no-open` only writes the page. Its main number is `test_wins`. Two tests a few points apart are the same as far as we can tell.
 
 `train.py` opens a window and plays the level with the best model on the leaderboard, or the one given with `--model run_001`. Without a model, or with `--random`, it plays random moves. It plays a new random level every game unless you add `--level level_1`. When the level is won or lost, the result stays on screen until you start again. Close the window to stop.
 
@@ -51,6 +52,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `model.py`: the neural network (`PlantModel`). It scores each move from the cell, its row and the whole lawn, using the same weights in every cell.
 - `ppo.py`: trains the model with our own PPO, a method that improves the model in small steps. No training library, on purpose.
 - `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
+- `charts.py`: reads the `.csv` and `.pt` files and writes `models/charts.html`, one page that needs no internet. How the page looks and what it calculates is in `charts_template.html`, in plain JavaScript without libraries. A run's colour and dashes come from the number in its name, so they stay the same when other runs are added or hidden.
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
 - `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are. Every level starts with the same sun.
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
