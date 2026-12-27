@@ -28,13 +28,15 @@ def akee_hit(game, projectile, zombie):
     ]
     if behind:
         projectile.targets = 1
-        projectile.damage -= stats["bounce_damage_lost"]
+        # A giant one from plant food loses more
+        projectile.damage -= stats["plant_food"]["bounce_damage_lost"] if projectile.size > 1 else stats["bounce_damage_lost"]
         # The next arc goes from here to there
         projectile.home, projectile.aim = projectile.x, min(other.x for other in behind)
 
-# Its spikes hurt every zombie for as long as it eats. The damage is per second.
+# Its spikes hurt every zombie for as long as it eats, and more with the armor from plant food. The damage is per second.
 def endurian_bitten(game, plant, zombie):
-    game.damage(zombie, game.plant_types[plant.type]["damage_when_bitten"] * TICK_SECONDS)
+    stats = game.plant_types[plant.type]
+    game.damage(zombie, (stats["plant_food"] if plant.armor else stats)["damage_when_bitten"] * TICK_SECONDS)
 
 # Used up by the first zombie that touches it. Its scent slows down all zombies around it.
 def stallia_stepped_on(game, plant, zombie):
