@@ -1,7 +1,7 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
 import math
-from simulation.attributes import load_attributes
-from simulation.levels import GRAVE_COLUMNS, NIGHT_SHARE, random_level
+from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
+from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
     BLAST_SECONDS, Effect, FROST_STAGES, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
@@ -67,11 +67,15 @@ PLAYING = "playing"
 WON = "won"
 LOST = "lost"
 
-# The level name that makes up a new level for every game
+# The level name that makes up a new level for every game. The name of a world does the same, but always in that world.
 RANDOM_LEVEL = "random"
 
+# How the music of Neon Mixtape Tour changes the speed of zombies
+JAM_SPEEDS = {"punk": 1.5, "pop": 0.8, "rap": 1, "eight_bit": 1, "metal": 1.25}
+
 class Game:
-    def __init__(self, rows, cols, rng, level="level_1", night_share=NIGHT_SHARE):
+    # A random level is in the given world, or without one in any of them
+    def __init__(self, rows, cols, rng, level="level_1", world=None):
         self.rows = rows
         self.cols = cols
         self.rng = rng
@@ -86,10 +90,15 @@ class Game:
             name: dict.fromkeys(ZOMBIE_MOMENTS) | stats | ZOMBIE_RULES.get(name, {}) for name, stats in load_attributes("zombies").items()
         }
         
-        if level == RANDOM_LEVEL:
-            self.level = random_level(rng, self.zombie_types, rows, night_share)
+        if level == RANDOM_LEVEL or level in LEVEL_WORLDS:
+            self.level = random_level(rng, self.zombie_types, rows, level if level in LEVEL_WORLDS else world)
         else:
             self.level = load_attributes("levels")[level]
+        # Some worlds have slightly different ordinary zombies
+        self.world = self.level.get("world")
+        if self.world:
+            for name, changes in load_attributes("worlds")[self.world].get("zombies", {}).items():
+                self.zombie_types[name] |= changes | {"speed": SPEEDS[changes["speed"]] if "speed" in changes else self.zombie_types[name]["speed"]}
         self.spawns = sorted(self.level["spawns"], key=lambda spawn: spawn["time"])
         self.next_spawn = 0
         # In a level without waves, the times at which zombies come count as waves
@@ -173,6 +182,11 @@ class Game:
     def hot_potatoes(self):
         # They only exist where there is ice
         return [self.tops[row][col] for row, col in self.ice if self.tops[row][col] is not None] if self.ice else []
+    
+    # The music that plays in Neon Mixtape Tour, or None
+    @property
+    def jam(self):
+        return next((jam["jam"] for jam in reversed(self.level.get("jams", ())) if self.seconds >= jam["time"]), None)
     
     # How many waves have come so far
     @property
@@ -720,7 +734,11 @@ class Game:
     
     # How fast it walks now, in cells per second, apart from the cold
     def speed_of(self, zombie):
-        return self.zombie_types[zombie.name]["speed"] if zombie.pace is None else zombie.pace
+        stats = self.zombie_types[zombie.name]
+        speed = stats["speed"] if zombie.pace is None else zombie.pace
+        if "jams" in self.level and not stats["deaf"]:
+            speed *= JAM_SPEEDS[self.jam]
+        return speed
     
     # Whether it flies over this plant
     def flies_over(self, zombie, plant):

@@ -50,10 +50,10 @@ def still(row, x):
 
 zombies = load_attributes("zombies")
 def make(number):
-    return [levels.random_level(np.random.default_rng(seed), zombies) for seed in range(number)]
+    return [levels.random_level(np.random.default_rng(seed), zombies, world=LEVEL_WORLDS[seed % 11]) for seed in range(number)]
 made = make(3000)
 cold = [level for level in made if "wind" in level]
-ok(f"about 15% of the levels are cold: {len(cold) / len(made):.1%}", 0.13 < len(cold) / len(made) < 0.17)
+ok("exactly the levels in Frostbite Caves are cold", all(("wind" in level) == (level["world"] == "frostbite_caves") for level in made))
 ok("never at night, and never with water or graves", not any(key in level for level in cold for key in ("night", "water", "graves")))
 times = [[wave["time"] for wave in level["waves"]] for level in cold]
 places = [[waves.index(wind["time"]) for wind in level["wind"]] for level, waves in zip(cold, times)]

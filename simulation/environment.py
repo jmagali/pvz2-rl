@@ -3,7 +3,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
-from simulation.levels import NIGHT_SHARE
+from simulation.attributes import LEVEL_WORLDS
 from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
@@ -34,12 +34,12 @@ AI_CAN_DIG = False
 WAIT = 0
 
 class training_environemnt(gym.Env):
-    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1", night_share: float = NIGHT_SHARE):
+    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
         super().__init__()
-        # A name from levels.json, or RANDOM_LEVEL for a different level every game
+        # A name from levels.json, a world for random levels in it, or RANDOM_LEVEL for random levels that go from world to world
         self.level = level
-        # How many of the random levels are at night. Only training changes it.
-        self.night_share = night_share
+        # Which one of LEVEL_WORLDS the next random level is in
+        self.next_world = 0
         
         # Constants
         self.rows = rows
@@ -215,10 +215,14 @@ class training_environemnt(gym.Env):
             return 0.0
         return sum(zombie.health * (1 - zombie.x / self.cols) for zombie in self.game.zombies) / self.level_health
     
-    # Sets up a fresh environment
+    # Sets up a fresh environment. Random levels go through the worlds in order, and a seed also decides where to start. So seeds
+    # that follow each other, like the ones of the tests, have the same number of levels from every world.
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.game = Game(self.rows, self.cols, self.np_random, self.level, self.night_share)
+        if seed is not None:
+            self.next_world = seed % len(LEVEL_WORLDS)
+        self.game = Game(self.rows, self.cols, self.np_random, self.level, LEVEL_WORLDS[self.next_world])
+        self.next_world = (self.next_world + 1) % len(LEVEL_WORLDS)
         self.steps = 0
         self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}

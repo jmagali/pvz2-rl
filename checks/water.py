@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,'.')
 import numpy as np
 from simulation.game import *
 from simulation.environment import training_environemnt
-from simulation.levels import TIDE_LINE,WATER_LEVELS,random_level
+from simulation.levels import TIDE_LINE,random_level
 from simulation.pieces import Zombie
 from learning.model import to_layers
 N={n:i for i,n in enumerate(load_attributes('plants'))}
@@ -18,10 +18,11 @@ B=lambda r,x,n='buckethead',h=1290:Zombie(n,r,x,h)
 where=lambda g,n:[c for c in range(9) if can(g,0,c,n)]
 
 types=load_attributes('zombies'); levels=[random_level(np.random.default_rng(s),types) for s in range(2000)]; wet=[l for l in levels if 'water' in l]
-ok(f'{len(wet)} of 2000 random levels have water',abs(len(wet)/2000-WATER_LEVELS)<.03)
+ok(f'{len(wet)} of 2000 random levels have water, all in Big Wave Beach',{l['world'] for l in wet}=={'big_wave_beach'} and abs(len(wet)/2000-1/11)<.03)
 ok('every tide line comes up, and no other',{l['water']['tide_line'] for l in wet}==set(range(TIDE_LINE[0],TIDE_LINE[1]+1)))
 ok('the same rng gives the same level',all(random_level(np.random.default_rng(s),types)==levels[s] for s in range(50)))
 
+wet+=[random_level(np.random.default_rng(s),types,world='big_wave_beach') for s in range(3000,3500)]
 tides=[l['water']['tides'] for l in wet]
 ok('one tide for every wave, starting at the tide line',all(len(l['water']['tides'])==len(l['waves']) and l['water']['tides'][0]==l['water']['tide_line'] for l in wet))
 ok('the tide is low (1), or from 3 columns up to the tide line',all(t==1 or 3<=t<=l['water']['tide_line'] for l in wet for t in l['water']['tides']))
