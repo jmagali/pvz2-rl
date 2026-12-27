@@ -14,14 +14,15 @@ def to_layers(obs):
     rows, cols, kinds = plants.shape
     grids = [obs[name] for name in (
         "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "zombie_health_grid", "zombie_eating_grid",
-        "zombie_held_grid", "zombie_slowed_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
+        "zombie_held_grid", "zombie_slowed_grid", "zombie_speed_grid", "zombie_flying_grid", "zombie_submerged_grid",
+        "zombie_guard_grid", "zombie_crush_grid", "zombie_thing_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
         "plant_frost_grid", "ice_health_grid"
     )]
     grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers", "windy_rows")]
     grids += [number for name in (
-        "sun", "sky_sun", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time",
+        "sun", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time",
         "level_progress", "next_wave", "next_wave_flag", "next_flag"
     ) for number in obs[name]]
     
