@@ -5,10 +5,10 @@ import time
 from functools import lru_cache
 from pathlib import Path
 import torch
-from game import RANDOM_LEVEL
-from model import PlantModel, to_layers
+from simulation.game import RANDOM_LEVEL
+from learning.model import PlantModel, to_layers
 
-MODELS = Path(__file__).parent / "models"
+MODELS = Path(__file__).parent.parent / "models"
 LEADERBOARD = "leaderboard.txt"
 # Columns of the .csv file next to each run, with one line per round
 HISTORY = ("steps", "wins", "reward", "entropy", "kl", "test_wins", "test_reward")
@@ -69,8 +69,8 @@ def write_history(path, run):
 # The shape a network needs for the current game. It changes when plants or observations are added.
 @lru_cache(maxsize=None)
 def game_settings():
-    # Imported here because train.py imports this file too
-    from train import training_environemnt
+    # Imported here because only this needs it
+    from simulation.environment import training_environemnt
     env = training_environemnt()
     return {"layers": len(to_layers(env.reset()[0])), "choices": env.choices}
 

@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'.')
-import numpy as np,torch; from train import *; from model import *
+import numpy as np,torch; from simulation.game import *; from simulation.environment import *; from learning.model import *
 torch.set_num_threads(1); torch.manual_seed(0); W=[];waits=[]
 e=training_environemnt(level='random'); m=PlantModel(len(to_layers(e.reset()[0])),e.choices)
 def rule(e,plants,mow,seed):
@@ -27,7 +27,7 @@ def rule(e,plants,mow,seed):
         g.tick()
     return g.status==WON,sum(x is None for x in g.mowers)
 
-import levels
+from simulation import levels
 levels.ZOMBIES=tuple(map(int,sys.argv[1:3]))
 R=range(2_000_000,2_000_060)
 def used(g): return sum(x is None or x.moving for x in g.mowers)

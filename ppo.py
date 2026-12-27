@@ -12,11 +12,11 @@ import time
 from collections import deque
 import numpy as np
 import torch
-from game import RANDOM_LEVEL, WON, load_attributes
-from model import PlantModel, to_layers
-from pieces import TICK_SECONDS
-from runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
-from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
+from simulation.game import RANDOM_LEVEL, WON, load_attributes
+from learning.model import PlantModel, to_layers
+from simulation.pieces import TICK_SECONDS
+from learning.runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
+from simulation.environment import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
 # Steps in a new run, over all games
 DEFAULT_STEPS = 3_000_000

@@ -1,6 +1,6 @@
 """Drawings of the plants from Player's House."""
 import pygame
-from plant_models.shared import draw_eyes, draw_flower_head, draw_peashooter, draw_stem
+from display.plant_models.shared import draw_eyes, draw_flower_head, draw_peashooter, draw_stem
 
 def draw_sunflower(canvas):
     draw_stem(canvas)

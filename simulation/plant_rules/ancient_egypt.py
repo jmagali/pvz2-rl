@@ -1,5 +1,5 @@
 """Special rules of the plants from Ancient Egypt. See plant_rules/__init__.py."""
-from pieces import ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import ZOMBIE_WIDTH, to_ticks
 
 # How long Bonk Choy's fist stays stretched out after a punch, in seconds. Only changes how it looks.
 PUNCH_SECONDS = 0.2

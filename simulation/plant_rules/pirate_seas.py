@@ -1,5 +1,5 @@
 """Special rules of the plants from Pirate Seas. See plant_rules/__init__.py."""
-from pieces import to_ticks
+from simulation.pieces import to_ticks
 
 # Some of its shots are butter instead of corn
 def kernel_pult_shot(game, plant, projectile):

@@ -2,7 +2,7 @@ import sys; sys.path.insert(0,'.')
 import warnings; warnings.filterwarnings('ignore')
 import numpy as np,pygame,torch
 from gymnasium.utils.env_checker import check_env
-from train import *; from window import Window; from model import *; import renderer,ppo
+from simulation.game import *; from simulation.environment import *; from display.window import Window; from learning.model import *; from display import renderer; import ppo
 from pathlib import Path
 torch.set_num_threads(1)
 check_env(training_environemnt(level='random'))

@@ -1,6 +1,6 @@
 import sys; sys.path.insert(0,'.')
 import numpy as np
-from game import *
+from simulation.game import *
 def G(*z,mow=True,lvl='level_1'):
     g=Game(5,9,np.random.default_rng(0),lvl); [g.choose(i) for i in range(7)]; g.start(); g.spawns=g.spawns[:1]+[{'time':9999,'zombie':'basic'}]; g.next_spawn=1; g.zombies=list(z); g.sun=9999
     if not mow: g.mowers=[None]*5
@@ -12,7 +12,7 @@ def put(g,r,c,n):
 def run(g,s): [g.tick() for _ in range(round(s*10))]
 def ok(name,c): print('ok  ' if c else 'FAIL',name)
 g=Game(5,9,np.random.default_rng(0)); g.tick(); ok('no time passes while choosing',g.ticks==0 and not g.place(0,0,0) and not g.start())
-[g.choose(i) for i in range(8)]; ok('only 7 of 8 plants fit',g.chosen==list(range(7))); g.choose(3); ok('can put one back',3 not in g.chosen); g.start(); ok('plants left behind cannot be placed',not g.is_ready(3) and not g.choose(3))
+[g.choose(i) for i in range(8)]; ok('only 7 plants fit',g.chosen==list(range(7))); g.choose(3); ok('can put one back',3 not in g.chosen); g.start(); ok('plants left behind cannot be placed',not g.is_ready(3) and not g.choose(3))
 z=Zombie('buckethead',0,8.9,1290); g=G(z); put(g,0,0,'repeater'); run(g,1.4); n=len(g.projectiles); ok('repeater fires 2 peas',n==2)
 zs=[Zombie('buckethead',0,x,1290) for x in (5,5.8,6.6,7.4)]; g=G(*zs); put(g,0,2,'bloomerang'); run(g,2.8); ok('bloomerang hits 3 zombies twice, not the 4th: '+str([1290-z.health for z in zs]),[1290-z.health for z in zs]==[40,40,40,0] or [1290-z.health for z in zs]==[40,40,40,0][::1])
 for x,hit in ((3.9,True),(5.9,True),(6.2,False),(2.6,True),(2.3,False)):

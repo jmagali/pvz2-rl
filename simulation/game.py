@@ -3,14 +3,14 @@ import json
 import math
 from functools import lru_cache
 from pathlib import Path
-from levels import random_level
-from pieces import (
+from simulation.levels import random_level
+from simulation.pieces import (
     BLAST_SECONDS, Effect, MOWER_SPEED, MOWER_WIDTH, Mower, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
     TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
-from plant_rules import MOMENTS, RULES
+from simulation.plant_rules import MOMENTS, RULES
 
-ATTRIBUTES = Path(__file__).parent / "attributes"
+ATTRIBUTES = Path(__file__).parent.parent / "attributes"
 
 # Each world has a file with its plants in attributes/plants. A plant's number is its position in all of these
 # files together, in this order, so adding a plant also changes the numbers of the plants in later worlds.

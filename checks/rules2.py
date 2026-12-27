@@ -1,6 +1,6 @@
 import sys; sys.path.insert(0,'.')
 import numpy as np
-from game import *
+from simulation.game import *
 N={n:i for i,n in enumerate(load_attributes('plants'))}
 def G(*z,seed=0):
     g=Game(5,9,np.random.default_rng(seed)); g.choose(0); g.start(); g.chosen=list(N.values()); g.spawns=[{'time':9999,'zombie':'basic'}]; g.next_spawn=0; g.zombies=list(z); return g

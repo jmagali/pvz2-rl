@@ -16,15 +16,15 @@ Written on 2026-12-26, when the work was paused halfway. Branch: `feat/all-world
 
 - [x] Research: `PLANTS.md` (61 plants, with exact rules) and `LEVELS.md` (waves of hard levels, zombies, graves, water). Everything the wiki doesn't state is marked (G) for guess. No need to look these up again.
 - [x] Plant stats split into one file per world in `attributes/plants/`. Tested: 30 full random games give exactly the same observations, masks and rewards as `main`.
-- [x] Test scripts saved in `checks/`.
+- [x] Test scripts saved in `checks/` in the main folder.
 
 No new plant, grave, water or difficulty change has been built yet.
 
 ## To do, in this order
 
-1. [ ] **Split the drawings.** Move the plant drawing functions out of `renderer.py` into a package `plant_models/`: one module with shared helpers (`draw_eyes`, `draw_stem`, `draw_pea_head`, `draw_flower_head`, colours) and one module per world with its own `MODELS` dictionary. No change in how anything looks.
+1. [x] **Split the drawings.** Move the plant drawing functions out of `renderer.py` into a package `plant_models/`: one module with shared helpers (`draw_eyes`, `draw_stem`, `draw_pea_head`, `draw_flower_head`, colours) and one module per world with its own `MODELS` dictionary. No change in how anything looks.
 2. [ ] **Plant chooser for about 80 plants.** `choice_cards` fits 18 now. Needs smaller cards, names on hover, and scrolling or a tab per world. Keep `choice_cards(screen, game)` returning `{plant number: box}`, because the checks use it. The upcoming zombies and the Start button must stay visible.
-3. [ ] **Harder levels** (`levels.py`). Can be done side by side with 1 and 2. Waves instead of random times: 10 to 20 waves, 1 to 4 flags, about 30 to 95 zombies, the last wave is a flag wave and the largest. Put `"waves": [{"time", "flag"}]` in the level next to `"spawns"`, because graves and tides need it. No new zombie types: coneheads and bucketheads stand in for special zombies and gargantuars. Speed in `zombies.json` from 0.185 to 0.2 (own commit). `level_1` stays easy.
+3. [x] **Harder levels** (`levels.py`). Can be done side by side with 1 and 2. Waves instead of random times: 10 to 20 waves, 1 to 4 flags, about 30 to 95 zombies, the last wave is a flag wave and the largest. Put `"waves": [{"time", "flag"}]` in the level next to `"spawns"`, because graves and tides need it. No new zombie types: coneheads and bucketheads stand in for special zombies and gargantuars. Speed in `zombies.json` from 0.185 to 0.2 (own commit). `level_1` stays easy.
 4. [x] **Engine for special plants** (see below), before any plants, so that several subagents can add plants at once.
 5. [ ] **Graves**, in separate commits: graves on the lawn, graves that appear during a level and zombies coming out of them, Grave Buster.
 6. [ ] **Water**, in separate commits: water tiles and tide, Lily Pad, Tangle Kelp.
@@ -71,7 +71,7 @@ Give each one this list, `PLANTS.md` or `LEVELS.md`, and its own worktree:
 - No full training. Short checks only, never saving into `models/`. At most 4 processor threads each, and checks side by side, about a minute long.
 - Guesses are marked as guesses in `CLAUDE.md` and in the report.
 - Match the code around it: short comments in plain language, no new dependencies, CRLF line endings, flat shapes with cute eyes and no mouths. Look at a screenshot of everything that is drawn.
-- Before each commit: `check_env`, tests with exact numbers for the new rules, and the scripts in `checks/`.
+- Before each commit: `check_env`, tests with exact numbers for the new rules, and `python checks/run_all.py`.
 - Report commits, real test results, every guess, and what was left out.
 
 ## Checks
@@ -88,4 +88,4 @@ Run from the main folder of the repo with the Python in `venv/`. Set `SDL_VIDEOD
 | `simple_player.py <fewest> <most>` | How often a simple scripted player and an untrained model win on levels with this many zombies, such as `30 95`. Sets `ZOMBIES` in `levels.py`. 30 or more. |
 | `speed.py <threads>` | Training steps per second. |
 
-The rules scripts use plant numbers 0 to 7 (Peashooter to Twin Sunflower). Adding Potato Mine and Cabbage-pult to `players_house.json` shifts those, so switch them to names then.
+`run_all.py` runs all of them that need nothing special.

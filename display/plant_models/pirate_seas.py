@@ -1,7 +1,7 @@
 """Drawings of the plants from Pirate Seas."""
 import math
 import pygame
-from plant_models.shared import BLACK, LEAF, SUN_COLOUR, draw_eyes, draw_pea_head, draw_pult_arm, draw_spikes, draw_stem
+from display.plant_models.shared import BLACK, LEAF, SUN_COLOUR, draw_eyes, draw_pea_head, draw_pult_arm, draw_spikes, draw_stem
 
 def draw_kernel_pult(canvas):
     draw_pult_arm(canvas, SUN_COLOUR)

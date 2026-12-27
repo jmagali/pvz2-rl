@@ -1,8 +1,8 @@
 # The shared mechanics in game.py, tried out by changing the stats of existing plants
 import sys; sys.path.insert(0,'.')
 import numpy as np
-from game import *
-from pieces import Zombie
+from simulation.game import *
+from simulation.pieces import Zombie
 def ok(name,good): print('ok  ' if good else 'FAIL',name)
 def new(*zombies,seed=0):
     g=Game(5,9,np.random.default_rng(seed)); g.choose(0); g.start(); g.chosen=list(range(len(g.plant_names)))

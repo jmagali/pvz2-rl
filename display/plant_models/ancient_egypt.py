@@ -1,6 +1,6 @@
 """Drawings of the plants from Ancient Egypt."""
 import pygame
-from plant_models.shared import LEAF, draw_eyes, draw_flower_head, draw_peashooter, draw_stem
+from display.plant_models.shared import LEAF, draw_eyes, draw_flower_head, draw_peashooter, draw_stem
 
 # A peashooter with a leaf at the back of its head and angry brows
 def draw_repeater(canvas):

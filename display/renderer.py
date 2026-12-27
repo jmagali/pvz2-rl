@@ -3,10 +3,10 @@ import random
 from collections import Counter
 from functools import lru_cache
 import pygame
-from game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
-from plant_models import PLANT_MODELS
-from plant_models.shared import BLACK, PEA_GREEN, SUN_COLOUR, draw_eyes, draw_unknown_plant
+from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
+from simulation.pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+from display.plant_models import PLANT_MODELS
+from display.plant_models.shared import BLACK, PEA_GREEN, SUN_COLOUR, draw_eyes, draw_unknown_plant
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")

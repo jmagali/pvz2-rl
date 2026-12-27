@@ -1,10 +1,10 @@
 """The window that shows a game. It draws, reacts to clicks and keys, and decides how fast game time passes."""
 import pygame
-import renderer
-from controls import Controls
-from game import PLAYING
-from pieces import TICKS_PER_SECOND, sun_pieces
-from train import TICKS_PER_STEP
+from display import renderer
+from display.controls import Controls
+from simulation.game import PLAYING
+from simulation.pieces import TICKS_PER_SECOND, sun_pieces
+from simulation.environment import TICKS_PER_STEP
 
 # Most frames the window draws per second of real time
 WINDOW_FPS = 60

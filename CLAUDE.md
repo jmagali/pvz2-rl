@@ -39,32 +39,36 @@ A new run is 3 million steps, or as many as you give with `--steps`. By default 
 - **Start again:** press R, or click the lawn when the level is over.
 - **Speed:** press 1 to 8, or click the buttons in the bottom left, for 1x, 2x, 3x, 4x, 10x, 25x, 50x or 100x speed.
 
-There are no tests yet. To check that the environment follows Gymnasium's rules:
+To check that everything still works, run this. It tests the rules of the plants, the clicks and keys, and whether the environment follows Gymnasium's rules. It takes about a minute.
 
 ```
-python -c "from gymnasium.utils.env_checker import check_env; from train import training_environemnt; check_env(training_environemnt())"
+python checks/run_all.py
 ```
 
 ## Files
 
-- `train.py`: the environment class, and the command that opens the window to watch it play. Training itself is in `ppo.py`. The class name is spelled `training_environemnt`.
-- `model.py`: the neural network (`PlantModel`). It scores each move from the cell, its row and the whole lawn, using the same weights in every cell.
+Commands are in the main folder. The rest is grouped into `simulation/` (the game and the environment), `display/` (the window), `learning/` (the network and saved runs), `attributes/` (stats) and `checks/` (tests).
+
+- `train.py`: the command that opens the window to watch the AI play. Training itself is in `ppo.py`.
+- `learning/model.py`: the neural network (`PlantModel`). It scores each move from the cell, its row and the whole lawn, using the same weights in every cell.
 - `ppo.py`: trains the model with our own PPO, a method that improves the model in small steps. No training library, on purpose.
-- `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
-- `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
-- `pieces.py`: the small classes on the lawn (`Plant`, `Zombie`, `Projectile` and so on) and the units, such as `to_ticks`.
-- `plant_rules/`: what plants do that their stats can't describe, in one file per world. `plant_rules/__init__.py` explains the moments at which `game.py` calls these rules, such as `act`, `hit` and `eaten`. A plant that only shoots or explodes needs no rules.
-- `levels.py`: makes up random levels (`random_level`) out of waves of zombies. The numbers at the top set how hard they are, and follow the wave tables of hard levels on plantsvszombies.wiki.gg. Every level starts with the same sun. Guesses: the time before the first wave, between waves and within one wave. Coneheads and bucketheads stand in for the special zombies and gargantuars of the real levels, which is our choice.
-- `renderer.py`: draws the game with pygame: the lawn, the zombies, the bar on the left and the plant chooser. It also decides where everything is in the window.
-- `plant_models/`: how the plants look, in one file per world, like `attributes/plants/`. A new plant needs a function in the file of its world and a line in `MODELS` there. Without those it gets a purple placeholder. Colours and shapes that several worlds use are in `shared.py`, such as pea heads, mushrooms and the arm of a -pult. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
-- `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
-- `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
+- `learning/runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
+- `simulation/environment.py`: the environment class: what the AI sees, its moves and its reward. The class name is spelled `training_environemnt`.
+- `simulation/game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
+- `simulation/pieces.py`: the small classes on the lawn (`Plant`, `Zombie`, `Projectile` and so on) and the units, such as `to_ticks`.
+- `simulation/plant_rules/`: what plants do that their stats can't describe, in one file per world. Its `__init__.py` explains the moments at which `game.py` calls these rules, such as `act`, `hit` and `eaten`. A plant that only shoots or explodes needs no rules.
+- `simulation/levels.py`: makes up random levels (`random_level`) out of waves of zombies. The numbers at the top set how hard they are, and follow the wave tables of hard levels on plantsvszombies.wiki.gg. Every level starts with the same sun. Guesses: the time before the first wave, between waves and within one wave. Coneheads and bucketheads stand in for the special zombies and gargantuars of the real levels, which is our choice.
+- `display/renderer.py`: draws the game with pygame: the lawn, the zombies, the bar on the left and the plant chooser. It also decides where everything is in the window.
+- `display/plant_models/`: how the plants look, in one file per world, like `attributes/plants/`. A new plant needs a function in the file of its world and a line in `MODELS` there. Without those it gets a purple placeholder. Colours and shapes that several worlds use are in `shared.py`, such as pea heads, mushrooms and the arm of a -pult. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
+- `display/window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
+- `display/controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
 - `attributes/plants/`: stats for the plants, in one file per world. `WORLDS` in `game.py` lists the worlds in order. So far there are Peashooter, Sunflower, Wall-nut and the plants from Ancient Egypt and Pirate Seas, without Grave Buster because there are no graves. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end of their world's file. That changes the numbers of the plants in later worlds, so older models stop fitting. The stats come from plantsvszombies.wiki.gg (level 1), except for these guesses:
   - All worlds: projectile speeds.
   - Ancient Egypt: the attack interval of Repeater.
   - Pirate Seas: the attack intervals of Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted.
 - `attributes/zombies.json`: stats for the zombies. Health and speed come from plantsvszombies.wiki.gg. The damage they do while eating is a guess.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up, easy, and has no `waves`. Random levels are not in here.
+- `checks/`: small test scripts. `run_all.py` runs them all, and `docs/all_worlds/HANDOFF.md` describes the others.
 
 `test.py` is in `.gitignore`, so changes to it are never committed.
 
@@ -74,9 +78,9 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. It can't bring plants with `manual`, which is only Coconut Cannon: a person fires it by clicking it, and the AI has no action for that.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
 - An action is one number from 0 to 781. 0 waits. 1 to 765 go through every cell, with 17 choices each: remove the plant, or place plant number `choice - 1`. The last 16 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
-- `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `train.py`), because some runs learned to dig up everything.
+- `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `environment.py`), because some runs learned to dig up everything.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
-- The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `train.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
+- The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `environment.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
 - Observations are scaled to between 0 and 1. The last axis of `plant_position_grid` is the plant number.
 - The order of plants must match between the action and `plant_position_grid`. A plant's number is its position in all files of `attributes/plants/` together, in the order of `WORLDS`.
 - Times in the JSON files are in seconds, distances are in cells, and speeds are in cells per second. The files are only read once, so restart the program after changing them.
@@ -92,7 +96,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 
 ## Todo order
 
-The details are in the `TODO` comments in `train.py`. When one is finished, delete its comment and update this list.
+The details are in the `TODO` comments in `simulation/environment.py`. When one is finished, delete its comment and update this list.
 
 1. **Build the game**
    - [x] Game clock: each step moves game time by 0.5 seconds. It is separate from the pygame clock, which only slows the window down for watching.

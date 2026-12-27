@@ -5,12 +5,12 @@ there under its name from attributes/plants. The black outline is added afterwar
 example asleep or empty, the function also takes a number that says how. Shapes for several worlds are in shared.py.
 """
 from importlib import import_module
-from game import WORLDS
+from simulation.game import WORLDS
 
 # The plants of all worlds together, as {name: function}
 PLANT_MODELS = {}
 for world in WORLDS:
-    for name, draw in import_module(f"plant_models.{world}").MODELS.items():
+    for name, draw in import_module(f"display.plant_models.{world}").MODELS.items():
         if name in PLANT_MODELS:
             raise ValueError(f"{name} is drawn twice in plant_models")
         PLANT_MODELS[name] = draw

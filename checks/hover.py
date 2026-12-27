@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,'.')
-import pygame,renderer
-from train import *; from window import Window
-from game import Sun
+import pygame; from display import renderer
+from simulation.game import *; from simulation.environment import *; from display.window import Window
+from simulation.game import Sun
 def ok(n,c): print('ok  ' if c else 'FAIL',n)
 e=training_environemnt(level='random'); w=Window(e); w.controls.playing=True; w.new_game(); g=e.game; w.controls.speed=4
 for i in (0,1,7): g.choose(i)
