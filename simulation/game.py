@@ -131,6 +131,8 @@ class Game:
         self.status = CHOOSING
         # Plant numbers, in the order of the seed slots
         self.chosen = []
+        # How many times each plant was planted, by plant number
+        self.planted = {}
         self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
         # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
@@ -301,6 +303,7 @@ class Game:
         stats = self.plant_types[plant_type]
         self.sun -= stats["sun_cost"]
         self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
+        self.planted[plant_type] = self.planted.get(plant_type, 0) + 1
         before = self.grid[row][col]
         plant = self.put(row, col, plant_type)
         if stats["placed"]:

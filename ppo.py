@@ -14,6 +14,7 @@ import numpy as np
 import torch
 from simulation.game import RANDOM_LEVEL, WON, load_attributes
 from learning.model import PlantModel, to_layers
+from learning.games import add_games, record_of, start_games
 from learning.progress import RunsProgress, report, say
 from simulation.pieces import TICK_SECONDS
 from learning.runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
@@ -68,6 +69,8 @@ class Games:
         self.totals = [0.0] * len(envs)
         # (reward, won, seconds) of the latest finished games
         self.finished = deque(maxlen=100)
+        # What happened in the finished games that aren't saved yet
+        self.records = []
         # The window that shows these games with --watch
         self.window = None
     
@@ -96,6 +99,7 @@ class Games:
                 reward += DISCOUNT * float(value)
             if terminated or truncated:
                 self.finished.append((self.totals[i], info["status"] == WON, info["seconds"]))
+                self.records.append(record_of(env.game))
                 self.totals[i] = 0.0
                 obs, _ = env.reset()
             
@@ -161,15 +165,17 @@ def update(model, optimizer, data, entropy_bonus, busy=not_watching):
             entropies.append(entropy.item())
     return float(np.mean(entropies)), kl
 
-# Plays one level for each seed, and returns the win rate and the average reward
+# Plays one level for each seed, and returns the win rate and the average reward.
+# "records" is a list that gets what happened in each game, in the order of the seeds.
 @torch.no_grad()
-def test_model(model, seeds, level, best_move=False, busy=not_watching):
+def test_model(model, seeds, level, best_move=False, busy=not_watching, records=None):
     # A generator of its own keeps the test repeatable, and leaves the randomness of training alone
     generator = torch.Generator().manual_seed(0)
     playing = []
     for seed in seeds:
         env = training_environemnt(level=level)
         playing.append((env, to_layers(env.reset(seed=seed)[0])))
+    envs = [env for env, _ in playing]
     
     wins, total = 0, 0.0
     while playing:
@@ -188,11 +194,18 @@ def test_model(model, seeds, level, best_move=False, busy=not_watching):
             else:
                 still_playing.append((env, to_layers(obs)))
         playing = still_playing
+    if records is not None:
+        records += [{"level": number} | record_of(env.game) for number, env in enumerate(envs, 1)]
     return wins / len(seeds), total / len(seeds)
 
-# Tests on every kind of level, so that all runs can be compared
-def test_levels(model, busy=not_watching):
-    return {level: test_model(model, TEST_SEEDS, level, busy=busy) for level in (RANDOM_LEVEL, "level_1")}
+# Tests the best model of a run on random levels and on level_1, so that all runs can be compared
+def test_levels(run, busy=not_watching):
+    model, games = load_model(run), []
+    run["scores"] = {
+        RANDOM_LEVEL: test_model(model, TEST_SEEDS, RANDOM_LEVEL, busy=busy, records=games),
+        "level_1": test_model(model, TEST_SEEDS, "level_1", busy=busy)
+    }
+    run["test_games"] = games
 
 def describe(scores):
     return ", ".join(f"{level} wins {wins:.0%} (reward {reward:.2f})" for level, (wins, reward) in scores.items())
@@ -239,9 +252,10 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         print(f"  {describe({level: run['picked']})}", flush=True)
     else:
         run = {
-            "settings": model.settings, "weights": copy_weights(model), "picked": None, "scores": {},
+            "settings": model.settings, "weights": copy_weights(model), "picked": None, "scores": {}, "test_games": [],
             "steps": 0, "schedule": (0, 0), "history": []
         }
+        start_games(path)
     
     if steps is not None or run["schedule"][1] - run["steps"] < round_size:
         # Whole rounds only, so a finished run has no steps left over
@@ -254,6 +268,9 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
     def save():
         run.update(latest=model.state_dict(), optimizer=optimizer.state_dict(), saved=time.time())
         save_run(path, run)
+        # Only now, so that a resumed run doesn't have games from steps that were never saved
+        add_games(path, games.records)
+        games.records.clear()
     
     # Saving right away keeps the name, in case another run starts at the same time
     save()
@@ -283,6 +300,8 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         data = play_round(model, games)
         entropy, kl = update(model, optimizer, data, entropy_bonus, busy)
         run["steps"] += round_size
+        for game in games.records:
+            game.setdefault("steps", run["steps"])
         
         rewards, wins, seconds = np.mean(games.finished, axis=0) if games.finished else (np.nan,) * 3
         speed = i * round_size / (time.perf_counter() - start)
@@ -297,7 +316,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
             best = run["picked"] is None or score > run["picked"]
             if best:
                 # The old test scores belong to the previous best model
-                run["weights"], run["picked"], run["scores"] = copy_weights(model), score, {}
+                run["weights"], run["picked"], run["scores"], run["test_games"] = copy_weights(model), score, {}, []
             say(f"{path.stem}  new levels: {describe({level: score})}{'  best so far' if best else ''}",
                 test_wins=float(score[0]), best_wins=float(run["picked"][0]), state="playing")
         run["history"].append([run["steps"], *(round(float(number), 4) for number in (wins, rewards, entropy, kl, *(score or ())))])
@@ -307,7 +326,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
             break
     
     say("Testing the best model for the leaderboard...", state="leaderboard test")
-    run["scores"] = test_levels(load_model(run), busy)
+    test_levels(run, busy)
     if watch:
         games.window.close()
     save()
@@ -352,7 +371,7 @@ def rank_again(folder=MODELS):
         if not fits_game(run):
             print(f"{path.stem}: made for a different version of the game, skipped")
             continue
-        run["scores"] = test_levels(load_model(run))
+        test_levels(run)
         save_run(path, run)
         print(f"{path.stem}: {describe(run['scores'])}", flush=True)
     if folder.exists():

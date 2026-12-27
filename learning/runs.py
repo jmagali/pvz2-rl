@@ -18,6 +18,7 @@ HISTORY = ("steps", "wins", "reward", "entropy", "kl", "test_wins", "test_reward
 #   weights    the best model so far, which is the one that plays
 #   picked     how that model did on the levels used to pick it: (share won, average reward), or None
 #   scores     how it did on the test levels: {level: (share won, average reward)}. Empty until it is tested.
+#   test_games what happened in each game of the test on random levels, see games.py. Empty until it is tested.
 #   latest     the weights where training stopped, which is where it continues from
 #   optimizer  what the optimizer remembers, or None
 #   level      the level it trains on
@@ -30,7 +31,7 @@ def read_run(path):
     run = torch.load(path, weights_only=True)
     # Models saved before runs existed only have settings and weights
     older = {
-        "scores": {}, "latest": run["weights"], "optimizer": None, "level": RANDOM_LEVEL,
+        "scores": {}, "test_games": [], "latest": run["weights"], "optimizer": None, "level": RANDOM_LEVEL,
         "steps": 0, "schedule": (0, 0), "picked": None, "seed": 0, "history": [], "saved": path.stat().st_mtime
     }
     return older | run
