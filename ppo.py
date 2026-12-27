@@ -6,7 +6,6 @@ those moves a bit more likely. No window is opened, so the games run as fast as 
 """
 import argparse
 import signal
-import subprocess
 import sys
 import time
 from collections import deque
@@ -14,6 +13,7 @@ import numpy as np
 import torch
 from game import RANDOM_LEVEL, TICK_SECONDS, WON, load_attributes
 from model import PlantModel, to_layers
+from progress import RunsProgress, report, say
 from runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
 from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
@@ -181,7 +181,8 @@ def copy_weights(model):
     return {name: weights.clone() for name, weights in model.state_dict().items()}
 
 # Starts a new run, or continues the one at resume_path. Without steps, a run that was stopped early finishes its plan.
-def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS):
+# "say" prints how it is going, or reports it to train_several.
+def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS, say=say):
     run = read_run(resume_path) if resume_path else None
     path = resume_path or new_run_path(folder)
     level = level or (run["level"] if run else RANDOM_LEVEL)
@@ -237,11 +238,12 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         stopping = True
         # Pressing it again quits right away
         signal.signal(signal.SIGINT, signal.default_int_handler)
-        print("\nStopping: finishing this round, then testing and saving. Press Ctrl+C again to quit without saving.", flush=True)
+        say("\nStopping: finishing this round, then testing and saving. Press Ctrl+C again to quit without saving.")
     previous_handler = signal.signal(signal.SIGINT, stop)
     
     start = time.perf_counter()
-    print(f"{path.stem}: {sum(p.numel() for p in model.parameters()):,} weights, {rounds} rounds of {round_size} steps. Press Ctrl+C to stop and save.", flush=True)
+    say(f"{path.stem}: {sum(p.numel() for p in model.parameters()):,} weights, {rounds} rounds of {round_size} steps. Press Ctrl+C to stop and save.",
+        name=path.stem, rounds=rounds, round_size=round_size, state="playing")
     
     for i in range(1, rounds + 1):
         # Smaller changes towards the end help the model settle
@@ -254,55 +256,63 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         
         rewards, wins, seconds = np.mean(games.finished, axis=0) if games.finished else (np.nan,) * 3
         speed = i * round_size / (time.perf_counter() - start)
-        print(f"{path.stem}  round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  kl {kl:.3f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)", flush=True)
+        say(f"{path.stem}  round {i:4}  wins {wins:4.0%}  reward {rewards:5.2f}  level {seconds:4.0f}s  entropy {entropy:.2f}  kl {kl:.3f}  {speed:,.0f} steps/s ({speed * TICKS_PER_STEP * TICK_SECONDS:,.0f}x real time)",
+            round=i, wins=float(wins), reward=float(rewards), entropy=entropy, speed=speed)
         
         score = None
         if i % PICK_EVERY == 0 or i == rounds or stopping:
+            say(state="testing new levels")
             # The best model is picked on the level it trains on
             score = test_model(model, PICK_SEEDS, level)
             best = run["picked"] is None or score > run["picked"]
             if best:
                 # The old test scores belong to the previous best model
                 run["weights"], run["picked"], run["scores"] = copy_weights(model), score, {}
-            print(f"{path.stem}  new levels: {describe({level: score})}{'  best so far' if best else ''}", flush=True)
+            say(f"{path.stem}  new levels: {describe({level: score})}{'  best so far' if best else ''}",
+                test_wins=float(score[0]), best_wins=float(run["picked"][0]), state="playing")
         run["history"].append([run["steps"], *(round(float(number), 4) for number in (wins, rewards, entropy, kl, *(score or ())))])
         if score:
             save()
         if stopping:
             break
     
-    print("Testing the best model for the leaderboard...", flush=True)
+    say("Testing the best model for the leaderboard...", state="leaderboard test")
     run["scores"] = test_levels(load_model(run))
     save()
     signal.signal(signal.SIGINT, previous_handler)
-    print(f"Saved {path}\n  best model: {describe(run['scores'])}\n  all models: {path.parent / LEADERBOARD}")
+    result = f"Saved {path}\n  best model: {describe(run['scores'])}\n  all models: {path.parent / LEADERBOARD}"
     if run["steps"] < last:
-        print(f"  continue with: python ppo.py --resume {path.stem}")
+        result += f"\n  continue with: python ppo.py --resume {path.stem}"
+    say(result, state="stopped, saved" if run["steps"] < last else "saved")
 
 # Trains several new runs side by side, each in its own process, and prints the average and the worst.
 # Runs with the same settings can end up far apart, so a single one says little about a change.
 def train_several(number, options, folder=MODELS):
-    # Ctrl+C reaches every run by itself, and each one tests and saves before it stops. Only wait for them here.
-    previous_handler = signal.signal(signal.SIGINT, lambda signal_number, frame: None)
-    paths, processes = [], []
-    for _ in range(number):
-        path = new_run_path(folder)
-        process = subprocess.Popen([sys.executable, __file__, *options])
-        # A run saves itself right away to claim its number, so wait for that before starting the next one
-        while not path.exists() and process.poll() is None:
-            time.sleep(0.2)
-        paths.append(path)
-        processes.append(process)
-    for process in processes:
-        process.wait()
+    progress = RunsProgress(number)
+    # Ctrl+C reaches every run by itself, and each one tests and saves before it stops
+    previous_handler = signal.signal(signal.SIGINT, progress.press_stop)
+    progress.train([sys.executable, __file__, "--report", *options])
     signal.signal(signal.SIGINT, previous_handler)
     
-    wins = {path.stem: read_run(path)["scores"][RANDOM_LEVEL][0] for path in paths if path.exists() and read_run(path)["scores"]}
-    print("\nWins on random test levels: " + ", ".join(f"{name} {share:.0%}" for name, share in wins.items()))
+    print()
+    wins = {}
+    for run in progress.runs:
+        path = folder / f"{run.name}.pt"
+        saved = read_run(path) if path.exists() else None
+        if saved and saved["scores"]:
+            wins[run.name] = saved["scores"][RANDOM_LEVEL][0]
+        print(f"{run.name}: {describe(saved['scores']) if saved and saved['scores'] else run.state}{' before it was tested' if run.state == 'quit' else ''}")
+        if run.messages and run.state != "quit":
+            print("  it printed:\n    " + "\n    ".join(run.messages))
+        if saved and saved["steps"] < saved["schedule"][1]:
+            print(f"  continue with: python ppo.py --resume {run.name}")
+    
+    print("\nWins on random test levels: " + (", ".join(f"{name} {share:.0%}" for name, share in wins.items()) or "none"))
     if wins:
         print(f"  average {np.mean(list(wins.values())):.0%}, worst {min(wins.values()):.0%}")
     if len(wins) < number:
         print(f"  {number - len(wins)} of {number} runs did not finish")
+    print(f"  all models: {folder / LEADERBOARD}")
 
 # Tests every saved model again, for when the levels or the game have changed
 def rank_again(folder=MODELS):
@@ -330,6 +340,8 @@ if __name__ == "__main__":
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use, shared by all runs")
     parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
                         help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")
+    # Only for train_several, which reads what its runs print
+    parser.add_argument("--report", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.runs > 1 and (args.resume is not None or args.seed is not None or args.rank):
         parser.error("--runs only starts new runs, so it can't be combined with --resume, --seed or --rank")
@@ -348,4 +360,4 @@ if __name__ == "__main__":
         resume_path = None
         if args.resume is not None:
             resume_path = find_run(args.resume) if args.resume else latest_run()
-        train(args.steps, args.seed, args.envs, args.level, resume_path)
+        train(args.steps, args.seed, args.envs, args.level, resume_path, say=report if args.report else say)
