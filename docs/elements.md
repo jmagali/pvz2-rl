@@ -37,3 +37,8 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - In every level: 2 (14 levels), 3 (3), 4 (10) or 6 (2). In 11 of 29 levels all point the same way, in the others as many up as down.
 - A zombie that touches one goes to the row above or below. Not those in a snowstorm.
 - (G): they are in columns 4 to 9, a zombie slides in the middle of the tile, flying zombies pass over them, and what a zombie pushes goes along. That no plant fits on them follows from "float on tiles with water".
+
+## Frozen blocks (Frostbite Caves)
+- 16 of 29 levels start with some: 14 with plants and 4 with zombies, 2 to 9 in all and mostly 2 or 3 of a kind. The plants are most often Wall-nut, Sunflower, Twin Sunflower, Cabbage-pult and Split Pea. 600 health, like the ice from the winds.
+- "If there are any frozen zombies left throughout the level, they will die automatically once the level ends."
+- (G): plants are in columns 1 to 5 and zombies in columns 6 to 9. Zombies that come out of the ice don't count for the reward of the AI, because nobody has to free them.

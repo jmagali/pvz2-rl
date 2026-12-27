@@ -6,7 +6,7 @@ import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
 from simulation.attributes import LEVEL_WORLDS, SHARED
 from simulation.levels import JAMS
-from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
+from simulation.pieces import FROST_STAGES, FrozenZombie, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -241,6 +241,10 @@ class training_environemnt(gym.Env):
         for (row, col), tile in game.tiles.items():
             obs["tile_grid"][row, col, TILES.index(tile.kind)] = 1
         for (row, col), grave in game.graves.items():
+            # A zombie in ice looks like ice
+            if isinstance(grave, FrozenZombie):
+                obs["ice_health_grid"][row, col] = seen_health(grave.health, ICE_HEALTH)
+                continue
             obs["grave_health_grid"][row, col] = seen_health(grave.health, GRAVE_HEALTH)
             if grave.gift:
                 obs[f"grave_{grave.gift}_grid"][row, col] = 1

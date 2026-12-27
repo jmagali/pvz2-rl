@@ -4,7 +4,7 @@ from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
 from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, GRAVE_SUN, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, FrozenZombie, GRAVE_SUN, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, STORM_SPEED, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
@@ -645,6 +645,8 @@ class Game:
     # Takes away a grave, which leaves what is in it
     def break_grave(self, grave):
         if self.graves.pop((grave.row, grave.col), None):
+            if isinstance(grave, FrozenZombie):
+                self.add_zombie(grave.zombie, grave.row, grave.x)
             if grave.gift == "sun":
                 self.make_sun(GRAVE_SUN, grave.col + 0.5, grave.row + 0.4)
             elif grave.gift == "food":
@@ -711,6 +713,10 @@ class Game:
     
     # Heat for the plants around a tile. A pulse takes away one stage of frost, or a part of the ice. An explosion ends all of it.
     def warm(self, row, col, rows_each_side, behind, ahead, explosion=False):
+        for block in list(self.graves.values()):
+            # An explosion hurts it anyway
+            if isinstance(block, FrozenZombie) and not explosion and abs(block.row - row) <= rows_each_side and col - behind <= block.col <= col + ahead:
+                self.damage_obstacle(block, MELT_DAMAGE)
         for near in self.rows_near(row, rows_each_side):
             for plant in self.grid[near][max(col - behind, 0):col + ahead + 1]:
                 if plant is None:

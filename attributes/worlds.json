@@ -43,7 +43,7 @@
     "display_name": "Frostbite Caves",
     "mix": { "basic": 36, "conehead": 21, "buckethead": 10 },
     "food": 0.30,
-    "elements": { "snowstorm": 0.45, "sliders": 1.0 },
+    "elements": { "snowstorm": 0.45, "sliders": 1.0, "frozen_blocks": 0.55 },
     "wind": true,
     "zombies": {
       "basic": {

@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame
 from simulation.attributes import load_attributes
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MAX_PLANT_FOOD, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import FrozenZombie, GRAVE_HEALTH, ICE_HEALTH, MAX_PLANT_FOOD, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.world_themes import theme_of
 from display.element_models import ELEMENT_EFFECTS, ELEMENT_MODELS, TILE_MODELS
@@ -643,6 +643,11 @@ def draw_rising(screen, model, corner, risen):
 
 def draw_graves(screen, game, size, progress):
     for grave in game.graves.values():
+        if isinstance(grave, FrozenZombie):
+            corner = LAWN_LEFT + grave.col * size, grave.row * size
+            screen.blit(make_model(draw_zombie, size, grave.zombie, Look(0, False, "frozen", 0, game.world, 0)), corner)
+            screen.blit(ice_model(size, min(int((1 - grave.health / ICE_HEALTH) * 6), 5)), corner)
+            continue
         cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
         risen = 1 if grave.born is None else (game.ticks - grave.born + progress) * TICK_SECONDS / RISE_SECONDS
         x, y, model = LAWN_LEFT + grave.col * size, grave.row * size, make_model(draw_grave, size, cracks, grave.gift)

@@ -191,6 +191,12 @@ class Grave(Obstacle):
     gift: str | None = None # What it leaves when it is destroyed: "sun", "food" or nothing
     born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
 
+# A zombie in a block of ice, from the start of a level. It works like a grave, but the zombie comes out when it breaks.
+@dataclass(eq=False)
+class FrozenZombie(Grave):
+    health: float = ICE_HEALTH
+    zombie: str = "basic"
+
 # What holds a plant, so that it can't do anything. Our plants can break it, and zombies have to get through it first.
 @dataclass(eq=False)
 class Ice(Obstacle):
