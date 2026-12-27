@@ -32,3 +32,8 @@ Each has a message, and brings zombies to another place than the right edge. Not
 ## Gifts in graves (Dark Ages)
 - Graves with a sun on them give 100 sun when they are destroyed, and those with plant food give one of it. In all levels together: 199 ordinary ones, 109 with sun, 26 with plant food.
 - Left out: that a grave that comes up below a plant pushes the plants of its row forward. Ours only come up on free tiles.
+
+## Slider tiles (Frostbite Caves)
+- In every level: 2 (14 levels), 3 (3), 4 (10) or 6 (2). In 11 of 29 levels all point the same way, in the others as many up as down.
+- A zombie that touches one goes to the row above or below. Not those in a snowstorm.
+- (G): they are in columns 4 to 9, a zombie slides in the middle of the tile, flying zombies pass over them, and what a zombie pushes goes along. That no plant fits on them follows from "float on tiles with water".

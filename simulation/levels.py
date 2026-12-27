@@ -260,6 +260,8 @@ def random_level(rng, zombie_types, rows=5, cols=9, world=None):
     for name, chance in features.get("elements", {}).items():
         if name in ELEMENTS and rng.random() < chance:
             ELEMENTS[name]["make"](rng, level, rows, cols, zombie_types)
+    # Only needed to keep their tiles apart
+    level.pop("taken", None)
     # "food" is how often a wave has a glowing zombie, which leaves plant food. It is the average of all real levels of a world.
     for wave in waves:
         if rng.random() < features["food"]:
