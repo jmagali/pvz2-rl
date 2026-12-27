@@ -1,6 +1,6 @@
 """Drawings of the plants from Dark Ages."""
 import pygame
-from display.plant_models.shared import draw_ball, draw_mushroom
+from display.plant_models.shared import LEAF, SUN_COLOUR, draw_ball, draw_eyes, draw_mushroom
 
 # "size" is how often it has grown
 def draw_sun_shroom(canvas, size=0):
@@ -22,10 +22,22 @@ def draw_fume_shroom(canvas):
     for x, y, radius in ((48, 82, 13), (92, 54, 16), (144, 72, 14)):
         pygame.draw.circle(canvas, "#C79BE8", (x, y), radius)
 
+# A golden bean with a small sun on its sprout
+def draw_sun_bean(canvas):
+    pygame.draw.line(canvas, LEAF, (112, 70), (142, 44), 8)
+    for i in range(8):
+        pygame.draw.line(canvas, SUN_COLOUR, (146, 42), pygame.Vector2(146, 42) + pygame.Vector2(30, 0).rotate(i * 45), 7)
+    pygame.draw.circle(canvas, SUN_COLOUR, (146, 42), 20)
+    for x, y, radius in ((100, 88, 38), (80, 114, 40), (100, 138, 42)):
+        pygame.draw.circle(canvas, "#F2A81D", (x, y), radius)
+    pygame.draw.circle(canvas, "#FFD95C", (92, 74), 13)
+    draw_eyes(canvas, (72, 112, 15), (104, 112, 15))
+
 MODELS = {
     "sunshroom": draw_sun_shroom,
     "puffshroom": draw_puff_shroom,
-    "fumeshroom": draw_fume_shroom
+    "fumeshroom": draw_fume_shroom,
+    "sunbean": draw_sun_bean
 }
 
 def draw_spore(canvas):

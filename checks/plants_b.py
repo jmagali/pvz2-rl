@@ -39,3 +39,7 @@ z=B(1,4); g=new(z); g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,20); a=g.sun-
 g.fill_with_sun(z,.2,300); z.health=9999; [g.damage(z,20) for _ in range(200)]; ok('at most 300, also when it is filled again',g.sun-s==300)
 z=B(1,4,'basic',50); g=new(z); g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,1800); g.damage(z,1800); ok('damage beyond its health gives nothing',g.sun-s==10)
 z=B(1,4); g=new(z); g.auto_collect=False; g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,150); ok('for a person it lies on the lawn',g.sun==s and [q.amount for q in g.suns]==[30] and near(g.suns[0].start[0],4.3))
+
+stats('sunbean',50,20,50)
+z,q=B(1,4.5,still=False),B(1,6); g=new(z,q); p=put(g,1,4,'sunbean'); s=g.sun; run(g,.4); a=g.grid[1][4]; g.tick(); ok('sun bean: eaten after 0.5 s',a is p and g.grid[1][4] is None and g.sun==s)
+g.damage(z,100); g.damage(q,100); ok(f'then that zombie drops 20 sun for 100 damage, others nothing ({g.sun-s})',g.sun-s==20); g.damage(z,5000); ok(f'and for its {z.health+5000:.0f} health that were left, {g.sun-s} sun in all',g.sun-s==255)

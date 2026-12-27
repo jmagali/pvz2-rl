@@ -36,5 +36,13 @@
     "area": [0, 0, 4],
     "effect": "fumes",
     "night": true
+  },
+  "sunbean": {
+    "display_name": "Sun Bean",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 50,
+    "sun_per_damage": 0.2,
+    "most_sun": 300
   }
 }
