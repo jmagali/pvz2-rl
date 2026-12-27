@@ -1,0 +1,8 @@
+{
+  "display_name": "Wizard Zombie",
+  "max_health": 490,
+  "speed": "creeper",
+  "share": 6,
+  "from": 0.3,
+  "most": 2
+}
