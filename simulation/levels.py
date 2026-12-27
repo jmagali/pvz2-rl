@@ -151,7 +151,8 @@ def random_winds(rng, waves, rows):
 
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
 # Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
-def random_level(rng, zombie_types, rows=5):
+# A higher night_share gives more night levels. The levels by day keep their mix of water, graves and cold winds.
+def random_level(rng, zombie_types, rows=5, night_share=NIGHT_SHARE):
     # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
     hardness = rng.random() ** 0.5
     sizes, flag_waves = random_waves(rng, ZOMBIES[0] + (ZOMBIES[1] - ZOMBIES[0]) * hardness)
@@ -191,7 +192,7 @@ def random_level(rng, zombie_types, rows=5):
     }
     # Only levels that have something special mention it. As in the real game, only graves can come together with the night,
     # and graves, water and cold winds are never in the same level.
-    night = rng.random() < NIGHT_SHARE
+    night = rng.random() < night_share
     if night:
         level["night"] = True
         level["sky_sun_amount"] = 0

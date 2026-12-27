@@ -305,7 +305,7 @@ const CHARTS = [
   {key: "test_wins", title: "Test wins", main: true, height: 350, format: wholePercent, from: 0,
    text: `The share it wins of ${DATA.levels} levels it never trains on, the same ones every time. This is the most honest number. Each dot is a test.`},
   {key: "wins", title: "Training wins", height: 170, format: wholePercent, from: 0,
-   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down."},
+   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down. About half are at night, more than in the tests, so the two don't compare."},
   {key: "reward", title: "Reward", height: 170, format: value => String(+value.toFixed(2)),
    text: "Points per training game: up to 1 for the zombie health removed, plus 1 for winning or minus 1 for losing."},
   {key: "entropy", title: "Entropy: how undecided it is", height: 170, format: value => String(+value.toFixed(2)), from: 0,

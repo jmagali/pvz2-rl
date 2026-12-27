@@ -3,7 +3,7 @@ import json
 import math
 from functools import lru_cache
 from pathlib import Path
-from simulation.levels import GRAVE_COLUMNS, random_level
+from simulation.levels import GRAVE_COLUMNS, NIGHT_SHARE, random_level
 from simulation.pieces import (
     BLAST_SECONDS, Effect, FROST_STAGES, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
@@ -105,7 +105,7 @@ def load_attributes(name):
     return json.loads(attributes_text(name))
 
 class Game:
-    def __init__(self, rows, cols, rng, level="level_1"):
+    def __init__(self, rows, cols, rng, level="level_1", night_share=NIGHT_SHARE):
         self.rows = rows
         self.cols = cols
         self.rng = rng
@@ -119,7 +119,7 @@ class Game:
         self.zombie_types = load_attributes("zombies")
         
         if level == RANDOM_LEVEL:
-            self.level = random_level(rng, self.zombie_types, rows)
+            self.level = random_level(rng, self.zombie_types, rows, night_share)
         else:
             self.level = load_attributes("levels")[level]
         self.spawns = sorted(self.level["spawns"], key=lambda spawn: spawn["time"])

@@ -18,3 +18,19 @@ for person in (False,True):
     e=night[1+person]; g=e.game; g.auto_collect=not person; g.choose(N.index('wallnut')); g.start(); start=g.sun; [g.tick() for _ in range(300)]
     ok('no sun falls from the sky'+(' for a person' if person else ''),g.sun==start and not g.suns)
 e=night[4]; g=e.game; g.choose(N.index('sunshroom')); g.start(); g.spawns=[{'time':9999,'zombie':'basic'}]; g.place(0,0,N.index('sunshroom')); s=g.sun; [g.tick() for _ in range(345)]; ok(f'Sun-shroom makes sun at night: {g.sun-s}',g.sun>s)
+
+# Training plays more levels at night than the tests do
+import ppo; from simulation import levels; from simulation.game import load_attributes
+def made(share,number=2000): return [levels.random_level(np.random.default_rng(s),load_attributes('zombies'),night_share=share) for s in range(number)]
+usual,more=made(levels.NIGHT_SHARE),made(ppo.TRAINING_NIGHT_SHARE)
+part=lambda group,key: sum(key in l for l in group)/len(group)
+ok(f'nights: {part(usual,"night"):.0%} usually, {part(more,"night"):.0%} in training',abs(part(usual,'night')-levels.NIGHT_SHARE)<.03 and abs(part(more,'night')-ppo.TRAINING_NIGHT_SHARE)<.03)
+mix=[[part([l for l in group if 'night' not in l],key) for key in ('water','graves','wind')] for group in (usual,more)]
+ok(f'the day levels keep their mix of water, graves and wind {np.round(mix,2).tolist()}',np.abs(np.subtract(*mix)).max()<.05)
+seen=[]; real=ppo.Games
+class Stop(Exception): pass
+def games(envs,seed): seen.extend(e.night_share for e in envs); raise Stop
+ppo.Games=games
+try: ppo.train(level='random',seed=1,number_of_games=3)
+except Stop: pass
+ppo.Games=real; ok('only the training games get them',seen==[ppo.TRAINING_NIGHT_SHARE]*3 and training_environemnt(level='random').night_share==levels.NIGHT_SHARE)
