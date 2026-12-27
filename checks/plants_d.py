@@ -63,3 +63,11 @@ g.zombies=[z:=B(2,4.5),w:=B(2,8.5)]; z.frozen=w.frozen=999; run(g,1); a=1290-z.h
 
 zs=[B(2,4.99),B(1,3.5),B(3,5.5),B(3,4.5),B(2,6.2),B(0,4.5)]; zs[2].frozen=50; g=G(*zs); g.stun(zs[3],5,butter=True); put(g,2,4,'shrinkingviolet'); g.tick(); ok('shrinking violet shrinks 3x3 when touched, but not frozen or stunned zombies, and is used up',[z.weakness for z in zs]==[2,2,1,1,1,1] and [z.bite for z in zs]==[.5,.5,1,1,1,1] and lost(*zs)==[0]*6 and g.grid[2][4] is None)
 z=zs[0]; x=z.x; run(g,1.9); a=z.x; run(g,.2); ok('shrunk zombies stand still for 2 s',a==x and z.x<x); g.damage(z,100); ok('shrunk zombies take double damage, for good',z.health==1090); z.x=4.5; p=put(g,2,4,'wallnut'); run(g,1); ok(f'shrunk zombies eat half as fast ({4000-p.health:.0f} a second)',abs(3950-p.health)<1e-6)
+
+a,b,c=B(2,4.5),B(2,4.99),B(1,4.5); g=G(a,b,c); p=put(g,2,4,'electriccurrant'); g.tick(); ok(f'electric currant does 48 on its tile and pushes back 0.5 {lost(a,b,c)}',lost(a,b,c)==[48,48,0] and 4.9<a.x<=5 and p.max_health==200); a.frozen=b.frozen=c.frozen=999; run(g,1.4); n=lost(a); g.tick(); ok('electric currant: again after 1.5 s',n==[48] and lost(a)==[96])
+F=lambda r,x:B(r,x); zs=[F(1,4.5),F(2,4.9),F(1,5.2),F(1,3.1),F(4,4.5),F(3,4.5)]; g=G(*zs)
+for z in zs: z.frozen=999
+p,q=put(g,0,4,'electriccurrant'),put(g,3,4,'electriccurrant'); run(g,.9); n=lost(*zs)[:5]; g.tick(); run(g,.9); ok(f'electric currant: a fence of 40 between two in a column, after 1 s {lost(*zs)}',n==[0]*5 and lost(*zs)[:5]==[40,40,0,0,0] and lost(zs[5])[0]%48==0); run(g,3); ok('electric currant: the fence hits every second',lost(zs[0],zs[1])==[160,160] and zs[0].x==4.5); g.remove(3,4); run(g,2); ok('electric currant: no fence without the other one',lost(zs[0])==[160])
+zs=[F(2,4.5),F(2,7.5),F(2,.3),F(1,4.5)]; g=G(*zs)
+for z in zs: z.frozen=999
+[put(g,2,c,'electriccurrant') for c in (1,3,6)]; run(g,1); ok(f'electric currant: fences in a row, once per zombie {lost(*zs)}',lost(*zs)==[40,0,0,0]); ok('electric currant: one fence for each pair of neighbours',sum(e.kind=='lightning' and e.total==10 for e in g.effects)==2)

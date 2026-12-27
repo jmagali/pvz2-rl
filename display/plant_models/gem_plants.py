@@ -149,6 +149,17 @@ def draw_shrinking_violet(canvas):
     pygame.draw.circle(canvas, "#F6DC7A", (90, 90), 33)
     draw_eyes(canvas, (76, 92, 14), (106, 92, 14), look=(-0.5, 1))
 
+def draw_electric_currant(canvas):
+    draw_stem(canvas)
+    for x, y in ((62, 128), (138, 128), (100, 140)):
+        pygame.draw.circle(canvas, "#8E1F4F", (x, y), 25)
+    pygame.draw.circle(canvas, "#C42B5E", (100, 86), 46)
+    pygame.draw.circle(canvas, "#EC7A9C", (72, 58), 8)
+    # The sparks on its head
+    for points in ([(70, 40), (52, 32), (58, 22), (34, 16)], [(100, 42), (90, 34), (110, 28), (100, 19)], [(130, 40), (148, 34), (142, 22), (166, 16)]):
+        pygame.draw.lines(canvas, "#7FD4FF", False, points, 8)
+    draw_eyes(canvas, (83, 86, 16), (117, 86, 16))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -161,7 +172,8 @@ MODELS = {
     "firepeashooter": draw_fire_peashooter,
     "hurrikale": draw_hurrikale,
     "lavaguava": draw_lava_guava,
-    "shrinkingviolet": draw_shrinking_violet
+    "shrinkingviolet": draw_shrinking_violet,
+    "electriccurrant": draw_electric_currant
 }
 
 def draw_thistle_thorn(canvas):

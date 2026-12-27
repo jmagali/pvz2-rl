@@ -139,5 +139,19 @@
     "shrink_time": 2,
     "shrunk_weakness": 2,
     "shrunk_bite": 0.5
+  },
+  "electriccurrant": {
+    "display_name": "Electric Currant",
+    "sun_cost": 150,
+    "seed_recharge_time": 10,
+    "max_health": 200,
+    "damage": 48,
+    "attack_interval": 1.5,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [0, 0, 0],
+    "knockback": 0.5,
+    "fence_damage": 40,
+    "fence_interval": 1
   }
 }

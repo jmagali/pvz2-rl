@@ -135,6 +135,40 @@ def shrinking_violet_stepped_on(game, plant, zombie):
     game.lose(plant)
     return True
 
+def electric_currant_act(game, plant):
+    stats = game.plant_types[plant.type]
+    if game.ticks >= plant.ready_at:
+        targets = game.zombies_in_area(plant.row, plant.col, *stats["area"])
+        for zombie in targets:
+            game.damage(zombie, stats["damage"])
+            game.push_back(zombie, stats["knockback"])
+        if targets:
+            plant.ready_at = game.ticks + to_ticks(stats["attack_interval"])
+            game.show("lightning", plant.col, plant.row + 0.2, 1, 0.6, 0.3)
+    # All fences follow the game clock, so their lightning never stops
+    if game.ticks % to_ticks(stats["fence_interval"]) == 0:
+        electric_fences(game, plant, stats)
+
+# The fences to the next Electric Currant to its right and to the next one below it. Together that covers all pairs.
+def electric_fences(game, plant, stats):
+    targets = []
+    for col in range(plant.col + 1, game.cols):
+        other = game.grid[plant.row][col]
+        if other is not None and other.type == plant.type:
+            if col > plant.col + 1:
+                targets += game.zombies_between(plant.row, plant.col + 1, col)
+            game.show("lightning", plant.col + 0.5, plant.row + 0.5, col - plant.col, 0, stats["fence_interval"])
+            break
+    for row in range(plant.row + 1, game.rows):
+        other = game.grid[row][plant.col]
+        if other is not None and other.type == plant.type:
+            for between in range(plant.row + 1, row):
+                targets += game.zombies_between(between, plant.col, plant.col + 1)
+            game.show("lightning", plant.col + 0.5, plant.row + 0.5, 0, row - plant.row, stats["fence_interval"])
+            break
+    for zombie in targets:
+        game.damage(zombie, stats["fence_damage"])
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
@@ -145,5 +179,6 @@ RULES = {
     "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies},
     "hurrikale": {"placed": hurrikale_placed},
     "lavaguava": {"stepped_on": lava_guava_stepped_on, "lies": lava_guava_lies},
-    "shrinkingviolet": {"stepped_on": shrinking_violet_stepped_on}
+    "shrinkingviolet": {"stepped_on": shrinking_violet_stepped_on},
+    "electriccurrant": {"act": electric_currant_act}
 }
