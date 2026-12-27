@@ -1,0 +1,7 @@
+{
+  "display_name": "MC Zom-B",
+  "max_health": 250,
+  "speed": "hungry",
+  "share": 7,
+  "from": 0.25
+}
