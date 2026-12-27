@@ -33,8 +33,23 @@ def draw_hypno_shroom(canvas):
     for x, y in ((42, 84), (158, 84)):
         pygame.draw.circle(canvas, "#FFE36B", (x, y), 11)
 
+# "cracked" is 1 once it lost half of its health
+def draw_pea_nut(canvas, cracked=0):
+    pygame.draw.rect(canvas, "#D9A45B", (110, 58, 62, 38))
+    pygame.draw.rect(canvas, "#9C6A30", (162, 50, 18, 54), border_radius=6)
+    pygame.draw.circle(canvas, "#D9A45B", (88, 72), 52)
+    pygame.draw.ellipse(canvas, "#D9A45B", (30, 86, 116, 98))
+    for x in (56, 88, 120):
+        pygame.draw.line(canvas, "#B9823C", (x, 126), (x, 170), 5)
+    pygame.draw.line(canvas, "#B9823C", (44, 148), (132, 148), 5)
+    if cracked:
+        pygame.draw.lines(canvas, "#6B431B", False, [(44, 48), (60, 62), (50, 78), (66, 96)], 7)
+        pygame.draw.lines(canvas, "#6B431B", False, [(136, 124), (112, 134), (118, 152), (96, 166)], 7)
+    draw_eyes(canvas, (82, 66, 16), (118, 66, 16), look=(1, 0))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
-    "hypnoshroom": draw_hypno_shroom
+    "hypnoshroom": draw_hypno_shroom,
+    "peanut": draw_pea_nut
 }

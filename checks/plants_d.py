@@ -23,3 +23,13 @@ z=B(2,8.5,h=5000); z.frozen=z.chilled=50; g=G(z); put(g,2,0,'jalapeno'); run(g,1
 
 a,b=B(2,4.5,'basic',50),B(2,5.); b.frozen=30; g=G(a,b); put(g,2,4,'hypnoshroom'); run(g,2.9); early=a.charmed; run(g,.1); ok('hypno-shroom: who eats it changes sides at 190 health, and it is used up',not early and g.allies==[a] and g.zombies==[b] and g.grid[2][4] is None); x=a.x; run(g,1); ok('hypno-shroom: they fight',a.eating and b.eating and a.health<190 and b.health<1290)
 a=B(2,4.5,'conehead',560); g=G(a); put(g,2,4,'hypnoshroom'); run(g,3); x=a.x; ok('hypno-shroom does not repair or remove armour',g.allies==[a] and a.health==560 and not g.zombies); run(g,1); ok('hypno-shroom: it walks to the right',abs(a.x-x-.2)<1e-6)
+
+def shots(g,s):
+    seen=[]
+    for _ in range(round(s*10)):
+        old=list(g.projectiles); g.tick(); seen+=[p for p in g.projectiles if p not in old]
+    return len(seen)
+z=B(2,9.,h=9999); g=G(z); p=put(g,2,0,'peanut'); a=shots(g,2.6); p.health=2001; b=shots(g,2.6); ok('pea-nut shoots every 1.3 s',p.max_health==4000 and a==2 and b==2 and g.look(p)==0)
+p.timer=0; p.health=2000; ok('pea-nut shoots half as often after losing 2000 health',shots(g,5.2)==2 and g.look(p)==1)
+z=B(2,5.); g=G(z); put(g,2,3,'peanut'); run(g,1.2); ok('pea-nut does 20',z.health==1270)
+g=G(B(2,2.),B(1,8.)); put(g,2,4,'peanut'); ok('pea-nut only shoots ahead in its lane',shots(g,3)==0)
