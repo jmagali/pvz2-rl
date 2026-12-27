@@ -3,5 +3,6 @@
   "max_health": 270,
   "speed": "hungry",
   "share": 1,
-  "from": 0.3
+  "from": 0.3,
+  "machine": true
 }

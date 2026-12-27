@@ -55,5 +55,15 @@
     "range": "everywhere",
     "target": "all_zombies_in_the_air",
     "single_use": true
+  },
+  "empeach": {
+    "display_name": "E.M.Peach",
+    "sun_cost": 25,
+    "seed_recharge_time": 25,
+    "max_health": 300,
+    "range": "area",
+    "target": "all_machines_in_area",
+    "off_time": 10,
+    "single_use": true
   }
 }

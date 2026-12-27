@@ -59,11 +59,23 @@ def draw_blover(canvas):
     pygame.draw.circle(canvas, "#7CCB55", (100, 88), 42)
     draw_eyes(canvas, (84, 84, 15), (116, 84, 15), look=(1, 0))
 
+def draw_em_peach(canvas):
+    pygame.draw.ellipse(canvas, "#4E9A35", (98, 26, 56, 26))
+    pygame.draw.line(canvas, "#6B4A1E", (100, 52), (94, 26), 9)
+    pygame.draw.circle(canvas, "#F79A4B", (100, 112), 66)
+    pygame.draw.circle(canvas, "#FBC08A", (76, 82), 18)
+    pygame.draw.line(canvas, "#D9702A", (100, 48), (108, 84), 6)
+    # A glowing ring around its middle
+    pygame.draw.arc(canvas, "#3E7BD6", (30, 112, 140, 44), 3.2, 6.2, 12)
+    pygame.draw.arc(canvas, "#A9ECFF", (32, 114, 136, 40), 3.2, 6.2, 5)
+    draw_eyes(canvas, (80, 104, 16), (120, 104, 16))
+
 MODELS = {
     "laserbean": draw_laser_bean,
     "citron": draw_citron,
     "infinut": draw_infi_nut,
     "blover": draw_blover,
+    "empeach": draw_em_peach,
     "magnifyinggrass": draw_magnifying_grass
 }
 

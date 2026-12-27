@@ -803,6 +803,17 @@ def show_lightning(screen, box, size, strength):
     pygame.draw.lines(screen, "#3E7BD6", False, points, 7)
     pygame.draw.lines(screen, "#E8F6FF", False, points, 3)
 
+# A blue ring that grows, and blue sparks around a machine that it switched off
+def show_pulse(screen, box, size, strength):
+    ring = box.scale_by(1 - 0.8 * strength)
+    pygame.draw.ellipse(screen, "#3E7BD6", ring, 10)
+    pygame.draw.ellipse(screen, "#A9ECFF", ring.inflate(-5, -5), 4)
+
+def show_sparks(screen, box, size, strength):
+    for i in range(4):
+        spot = pygame.Vector2(box.center) + pygame.Vector2(size * 0.34, 0).rotate(i * 90 + strength * 200)
+        pygame.draw.lines(screen, "#A9ECFF", False, [spot + (-size * 0.08, -size * 0.06), spot + (size * 0.02, 0), spot + (-size * 0.02, size * 0.03), spot + (size * 0.08, size * 0.08)], 4)
+
 # White lines with a curl at the end that race to the right
 def show_wind(screen, box, size, strength):
     for i in range(box.width // size):
@@ -953,6 +964,8 @@ EFFECTS = {
     "swipe": show_swipe,
     "lightning": show_lightning,
     "wind": show_wind,
+    "pulse": show_pulse,
+    "sparks": show_sparks,
     "cold_wind": show_cold_wind,
     "warmth": show_warmth,
     "splash": show_splash,

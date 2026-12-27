@@ -27,7 +27,22 @@ def blover_placed(game, plant, before):
     game.show("wind", 0, 0, game.cols, game.rows)
     game.lose(plant)
 
+# The 5 x 5 tiles around it without the corners, as two areas that overlap
+PULSE = ((1, 2, 2), (2, 1, 1))
+
+# Switches off all machines around it. This lasts twice as long for slow ones, and doesn't start again for ones that stand still.
+def em_peach_placed(game, plant, before):
+    seconds = game.plant_types[plant.type]["off_time"]
+    for area in PULSE:
+        for zombie in game.zombies_in_area(plant.row, plant.col, *area):
+            if game.zombie_types[zombie.name]["machine"] and not zombie.stunned:
+                game.stun(zombie, seconds * (2 if zombie.chilled or zombie.slowed else 1))
+                game.show("sparks", zombie.x - 0.2, zombie.row, 1, 1, 1)
+        game.show_area("pulse", plant.row, plant.col, *area)
+    game.lose(plant)
+
 RULES = {
+    "empeach": {"placed": em_peach_placed},
     "blover": {"placed": blover_placed},
     "infinut": {"act": infi_nut_act, "bitten": infi_nut_bitten, "look": infi_nut_look}
 }
