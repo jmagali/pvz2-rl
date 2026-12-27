@@ -237,7 +237,7 @@ run(game, 5)
 ok("digging it up saves the grave", len(game.graves) == 1)
 game = new([(2, 4)])
 put(game, 2, 4, "gravebuster")
-game.damage_grave(game.graves[2, 4], 700)
+game.damage_obstacle(game.graves[2, 4], 700)
 run(game, 4)
 ok("no trouble when something else destroys the grave first", not game.graves and not game.plants)
 

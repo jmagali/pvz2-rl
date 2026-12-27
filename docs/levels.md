@@ -1,4 +1,4 @@
-# Notes on hard levels, graves and water (plantsvszombies.wiki.gg)
+# Notes on hard levels, graves, water and cold winds (plantsvszombies.wiki.gg)
 
 (G) marks a guess: the wiki does not state it.
 
@@ -37,8 +37,9 @@ When the tide comes in, plants without a Lily Pad on those tiles are wiped out a
 From the pages Frostbite Caves, Frozen block, Hot Potato, Pepper-pult, Fire Peashooter, Snapdragon and four levels. There is no page about the wind itself.
 - "Chilling winds appear randomly during the level, partially freezing plants and they can eventually leave the plant completely encased in a frozen block."
 - Winds per level: Day 14 (15 waves): wave 5 rows 1 and 5, wave 8 rows 1 and 5, wave 10 rows 2 and 4, wave 14 rows 1, 2, 4 and 5. Day 28 (12 waves): waves 5 and 6 rows 1 and 4, waves 8 and 9 rows 2 and 3, wave 11 rows 1 and 5. Some levels have none.
+- The user remembers it differently from these tables: every wind hits all plants on the lawn that are not immune, and it doesn't slow them down but only freezes them in stages. Our game does that. `WIND_ROWS` in `simulation/levels.py` switches to rows like in the tables.
 - A frozen plant does nothing until its block is gone. A block has 600 health (cracks at 120, 240, 360, 450 and 540). Other plants free it by attacking it, fire plants melt it over time, and Hot Potato melts it. A plant that makes sun gives its sun right after it is freed.
 - Immune: Hot Potato, Pepper-pult, Fire Peashooter, Snapdragon.
 - Warming: Pepper-pult and Fire Peashooter give off heat every 6 s that "gradually thaws frozen or chilled plants in a 3x3 area". Snapdragon also warms plants in 3x3. Lava Guava can bring warmth to plants too.
 - Hot Potato: sun 0, recharge 10, toughness 300, single use. Melts the ice block it is planted on in 2.5 s and frees what is inside. It can't prevent freezing. Winds never hurt fire plants.
-- Not stated: whether a wind hits the whole row, whether there is a warning, how many winds it takes until a plant is frozen solid, how much slower a chilled plant is, whether chill goes away by itself, whether zombies can eat a frozen plant, whether zombies feel the wind, and how much one pulse of heat melts.
+- Not stated: whether a wind hits the whole row, whether there is a warning, how many winds it takes until a plant is frozen solid, whether frost goes away by itself, whether zombies can eat a frozen plant, whether zombies feel the wind, and how much one pulse of heat melts.

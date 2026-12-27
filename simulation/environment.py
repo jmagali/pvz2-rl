@@ -3,7 +3,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
-from simulation.pieces import GRAVE_HEALTH, GROUND, TICKS_PER_SECOND, to_ticks
+from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -67,6 +67,9 @@ class training_environemnt(gym.Env):
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
             "grave_health_grid": box(self.rows, self.cols),
+            # How far plants are frozen, in stages up to 1 for one that is stuck in ice, and the health of that ice
+            "plant_frost_grid": box(self.rows, self.cols),
+            "ice_health_grid": box(self.rows, self.cols),
             # Tiles that are under water now, and all the tiles that the tide can reach
             "water_grid": box(self.rows, self.cols),
             "tide_grid": box(self.rows, self.cols),
@@ -82,6 +85,8 @@ class training_environemnt(gym.Env):
             "zombie_front": box(self.rows),
             # 1 for each row that still has its lawn mower waiting
             "mowers": box(self.rows),
+            # 1 for each row that a cold wind is about to hit
+            "windy_rows": box(self.rows),
             # How many zombies of each type still have to spawn, which also helps to choose plants
             "zombies_waiting": box(len(load_attributes("zombies"))),
             # What the bar below the lawn shows a person: how far the level is, how long the next wave takes to come, whether
@@ -92,6 +97,8 @@ class training_environemnt(gym.Env):
             "next_flag": box(1),
             "sky_sun": box(1),
             "night": box(1),
+            # Whether it is a level with cold winds
+            "cold": box(1),
             "choosing": box(1),
             "game_time": box(1)
         })
@@ -143,6 +150,8 @@ class training_environemnt(gym.Env):
         obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
         obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
         obs["night"][0] = "night" in game.level
+        obs["cold"][0] = "wind" in game.level
+        obs["windy_rows"][list(game.windy_rows)] = 1
         obs["choosing"][0] = game.status == CHOOSING
         obs["chosen"][game.chosen] = 1
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
@@ -163,6 +172,7 @@ class training_environemnt(gym.Env):
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
+            obs["plant_frost_grid"][plant.row, plant.col] = 1 if game.is_frozen(plant) else plant.frost / FROST_STAGES
             most = game.plant_types[plant.type]["max_count"]
             if most > 1:
                 obs["plant_count_grid"][plant.row, plant.col] = plant.count / most
@@ -171,6 +181,8 @@ class training_environemnt(gym.Env):
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
         for (row, col), grave in game.graves.items():
             obs["grave_health_grid"][row, col] = grave.health / GRAVE_HEALTH
+        for (row, col), ice in game.ice.items():
+            obs["ice_health_grid"][row, col] = ice.health / ICE_HEALTH
         obs["water_grid"][:, self.cols - game.tide:] = 1
         obs["tide_grid"][:, self.cols - game.tide_line:] = 1
         

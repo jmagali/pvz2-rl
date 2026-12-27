@@ -4,7 +4,7 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from simulation.pieces import GRAVE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
@@ -15,6 +15,12 @@ WATER_COLOURS = "#3E9BCB", "#3590C0"
 WAVE_COLOUR = pygame.Color("#CFEFFA")
 # Lies over the lawn at night, below the plants and zombies. The last number is how dark it is, out of 255.
 NIGHT_COLOUR = (22, 24, 78, 150)
+# Lies over the lawn in levels with cold winds, and the heaps of snow on it
+SNOW_COLOUR = (222, 238, 250, 150)
+SNOW_HEAP = pygame.Color("#F4FAFF")
+# How much of a plant's own colour gets lost at each stage of frost, out of 255. The last one is inside a block of ice.
+FROST_COLOUR = (196, 230, 252)
+FROST_STRENGTHS = 0, 70, 125, 85
 SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
 CARD_COLOUR = pygame.Color("#E8D9A8")
 TEXT_LIGHT = pygame.Color("#FFF6D6")
@@ -142,6 +148,28 @@ def draw_grave(canvas, cracks=0):
     if cracks > 2:
         pygame.draw.polygon(canvas, (0, 0, 0, 0), [(126, 14), (162, 14), (162, 88), (146, 72), (142, 50)])
 
+# Snow at the feet of a plant with frost on it, with more of it at the second stage
+def draw_snowy_feet(canvas, stage):
+    for x, y, radius in ((44, 178, 15), (70, 182, 13), (150, 180, 15)) + (((98, 180, 17), (124, 178, 19), (172, 176, 14), (24, 176, 14)) if stage > 1 else ()):
+        pygame.draw.circle(canvas, SNOW_HEAP, (x, y), radius)
+
+# The block of ice around a plant. It is clear, so that the plant and its eyes can be seen. "cracks" goes from 0 to 5.
+def draw_ice(canvas, cracks):
+    pygame.draw.polygon(canvas, (150, 208, 244, 105), [(26, 26), (156, 26), (176, 12), (46, 12)])
+    pygame.draw.polygon(canvas, (112, 178, 228, 150), [(156, 26), (176, 12), (176, 168), (156, 188)])
+    pygame.draw.rect(canvas, (166, 218, 248, 88), (26, 26, 130, 162))
+    # Light on the front, and the edges
+    for start, end, width in (((42, 74), (74, 42), 9), ((42, 100), (98, 44), 5), ((112, 176), (144, 144), 7)):
+        pygame.draw.line(canvas, (255, 255, 255, 190), start, end, width)
+    for points in ([(26, 26), (156, 26), (156, 188), (26, 188)], [(26, 26), (46, 12), (176, 12), (176, 168), (156, 188), (156, 26)]):
+        pygame.draw.polygon(canvas, "#5E9CC8", points, 6)
+    pygame.draw.line(canvas, "#5E9CC8", (156, 26), (176, 12), 6)
+    for points in ([(156, 60), (134, 72), (140, 90), (122, 100)], [(26, 150), (50, 142), (56, 160), (78, 168)],
+                   [(70, 26), (76, 48), (62, 58), (68, 74)], [(156, 128), (130, 134), (124, 152), (106, 156)],
+                   [(26, 92), (46, 104), (40, 122), (62, 130)])[:cracks]:
+        pygame.draw.lines(canvas, "#2F6A98", False, points, 9)
+        pygame.draw.lines(canvas, "#F4FBFF", False, points, 4)
+
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
     pygame.draw.line(canvas, "#8A5624", (130, 30), (170, 70), 16)
@@ -228,6 +256,29 @@ def make_model(draw, size, *details):
 
 def plant_model(name, size, *details):
     return make_model(PLANT_MODELS.get(name, draw_unknown_plant), size, *details)
+
+# The same with frost on it, in three stages. The last one is for inside the ice.
+@lru_cache(maxsize=None)
+def frosty_plant_model(name, size, stage, *details):
+    model = plant_model(name, size, *details).copy()
+    shape = pygame.mask.from_surface(model)
+    model.blit(shape.to_surface(setcolor=(*FROST_COLOUR, FROST_STRENGTHS[stage]), unsetcolor=(0, 0, 0, 0)), (0, 0))
+    if stage < 3:
+        # Snow lies on everything that has nothing above it, right below the black outline
+        edge = round(size * MODEL_OUTLINE / CANVAS)
+        snow = pygame.mask.Mask((size, size))
+        snow.draw(shape, (0, edge))
+        snow.erase(shape, (0, edge + round(size * 0.05 * stage)))
+        model.blit(snow.overlap_mask(shape, (0, 0)).to_surface(setcolor=SNOW_HEAP, unsetcolor=(0, 0, 0, 0)), (0, 0))
+        model.blit(make_model(draw_snowy_feet, size, stage), (0, 0))
+    return model
+
+# Drawn without the black outline of other models, which would cover what is inside
+@lru_cache(maxsize=None)
+def ice_model(size, cracks):
+    canvas = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+    draw_ice(canvas, cracks)
+    return pygame.transform.smoothscale(canvas, (size, size))
 
 @lru_cache(maxsize=None)
 def get_font(size):
@@ -553,7 +604,16 @@ def draw_plants(screen, game, size):
         x, y = LAWN_LEFT + plant.col * size, plant.row * size
         look = game.look(plant)
         details = (look,) if look else ()
-        screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
+        name = game.plant_names[plant.type]
+        ice = game.ice.get((plant.row, plant.col))
+        if ice is not None:
+            screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
+            # One more crack after every 100 damage
+            screen.blit(ice_model(size, min(int((1 - ice.health / ICE_HEALTH) * 6), 5)), (x, y))
+        elif plant.frost:
+            screen.blit(frosty_plant_model(name, size, plant.frost, *details), (x, y))
+        else:
+            screen.blit(plant_model(name, size, *details), (x, y))
         if game.is_swimming(plant):
             pygame.draw.arc(screen, WAVE_COLOUR, (x + size * 0.14, y + size * 0.82, size * 0.72, size * 0.14), math.pi, 2 * math.pi, max(size // 40, 1))
         
@@ -617,6 +677,41 @@ def show_wind(screen, box, size, strength):
         curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
         pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
 
+# Snow that races to the left over a row. "done" is how much of it has passed, and "flakes" how thick it is.
+def draw_snowstorm(screen, box, size, done, flakes):
+    chance = random.Random(box.top)
+    for i in range(flakes):
+        x, y, radius, speed = chance.random(), chance.random(), chance.uniform(0.02, 0.05), chance.uniform(0.8, 1.6)
+        place = pygame.Vector2(box.right - (x + done * speed) % 1 * box.width, box.top + y * box.height)
+        pygame.draw.line(screen, "#A9D8F2", place, place + (size * 0.16, 0), max(size // 60, 1))
+        pygame.draw.circle(screen, SNOW_HEAP, place, max(size * radius, 1))
+
+# A cold wind: long white lines with a curl at the end, and snow
+def show_cold_wind(screen, box, size, strength):
+    done = 1 - strength
+    draw_snowstorm(screen, box, size, done, 24)
+    for i in range(6):
+        x = box.right - ((i * 0.37 + box.top / 700) % 1 + done * 1.5) % 1 * box.width
+        y = box.top + (0.2 + i % 3 * 0.28) * box.height
+        curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(turn * 60) for turn in range(6)]
+        points = [(x + size * 1.3, y), *curl]
+        pygame.draw.lines(screen, "#7FB9DD", False, points, max(size // 20, 2))
+        pygame.draw.lines(screen, "#FFFFFF", False, points, max(size // 40, 1))
+
+# The first snow blows over a row shortly before a cold wind hits it
+def draw_wind_warning(screen, game, size, progress):
+    if not game.windy_rows:
+        return
+    screen.set_clip((LAWN_LEFT, 0, game.cols * size, game.rows * size))
+    seconds = game.seconds - (1 - progress) * TICK_SECONDS
+    for row in game.windy_rows:
+        box = pygame.Rect(LAWN_LEFT, row * size, game.cols * size, size)
+        draw_snowstorm(screen, box, size, seconds / WIND_SECONDS / 2, 12)
+        # Blinks at the side the wind comes from
+        if seconds % 0.5 < 0.3:
+            pygame.draw.rect(screen, "#7FD0FF", (box.right - max(size // 12, 2), box.top, max(size // 12, 2), size))
+    screen.set_clip(None)
+
 # A ring of drops that fly up, where water took a plant or a zombie
 def show_splash(screen, box, size, strength):
     done = 1 - strength
@@ -641,6 +736,7 @@ EFFECTS = {
     "swipe": show_swipe,
     "lightning": show_lightning,
     "wind": show_wind,
+    "cold_wind": show_cold_wind,
     "splash": show_splash
 }
 
@@ -880,7 +976,8 @@ def draw_upcoming_zombies(screen, game, space):
 SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
     "graves": "Graves stop straight shots. Grave Buster removes them.",
-    "water": "Water: it comes and goes, and most plants need a Lily Pad there."
+    "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
+    "wind": "Cold winds: after three of them, a plant is stuck in ice until it is broken."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
@@ -957,11 +1054,27 @@ def draw_night(screen, game, size):
     shade.fill(NIGHT_COLOUR)
     screen.blit(shade, (SIDEBAR_WIDTH, 0))
 
+# A thin layer of snow, with a few heaps that are always in the same places. Only made once per size.
+@lru_cache(maxsize=None)
+def snow_layer(rows, cols, size):
+    snow = pygame.Surface((MOWER_STRIP + cols * size, rows * size), pygame.SRCALPHA)
+    snow.fill(SNOW_COLOUR)
+    chance = random.Random(1)
+    for row in range(rows):
+        for col in range(cols):
+            if chance.random() < 0.4:
+                x, y = MOWER_STRIP + (col + chance.uniform(0.2, 0.8)) * size, (row + chance.choice((0.1, 0.93))) * size
+                for side in (-1, 0, 1):
+                    pygame.draw.circle(snow, SNOW_HEAP, (x + side * size * 0.1, y), size * (0.07 if side else 0.1))
+    return snow
+
 # Everything on the lawn, from bottom to top. The window with all training games uses this too.
 def draw_pieces(screen, game, size, progress):
     draw_water(screen, game, size, progress)
     if "night" in game.level:
         draw_night(screen, game, size)
+    if "wind" in game.level:
+        screen.blit(snow_layer(game.rows, game.cols, size), (SIDEBAR_WIDTH, 0))
     draw_ground(screen, game, size)
     draw_graves(screen, game, size, progress)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
@@ -971,6 +1084,7 @@ def draw_pieces(screen, game, size, progress):
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
     draw_effects(screen, game, size)
+    draw_wind_warning(screen, game, size, progress)
 
 def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None, player_name=""):
     # The game stops moving once it is over

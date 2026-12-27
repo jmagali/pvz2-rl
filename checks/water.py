@@ -43,7 +43,7 @@ z=B(2,-.05); g=G(z,tides=(7,),line=7); far=B(2,7.5); g.zombies.append(far); run(
 # The tide: 3 columns first, 5 from the wave at 10 s on, and 1 from the wave at 20 s on
 level={'starting_sun':50,'sky_sun_amount':50,'sky_sun_interval':10,'waves':[{'time':t,'flag':False} for t in (5,10,20)],'spawns':[{'time':9999,'zombie':'basic'}],'water':{'tide_line':6,'tides':[3,5,1]}}
 def T():
-    import simulation.game as module; module.random_level=lambda rng,types:level
+    import simulation.game as module; module.random_level=lambda *_:level
     g=Game(5,9,np.random.default_rng(0),RANDOM_LEVEL); module.random_level=random_level; g.choose(0); g.start(); g.chosen=list(N.values()); return g
 g=T(); put(g,0,3,'wallnut'); wall=put(g,0,4,'wallnut'); put(g,0,5,'sunflower'); swims=put(g,1,4,'ghostpepper'); g.cover('lava',2,4,0,60); g.cover('lava',2,3,0,60); g.cover('gold',2,4,0); g.cover('fallen',3,4,N['wallnut'])
 run(g,9.9); a=len(g.plants),g.tide; g.tick(); ok(f'the tide comes in with the wave and takes the plants at once {a}',a==(4,3) and g.tide==5 and g.grid[0][4] is None and g.grid[0][5] is None)

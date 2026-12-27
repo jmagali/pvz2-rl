@@ -28,6 +28,12 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Water washes away sap and lava, so Sap-fling does nothing there. Gold tiles stay, and Gold Leaf can also go on a Lily Pad. The plant on that pad then gives sun, but the pad alone doesn't.
 - Spore-shroom doesn't spread to water, only to dry tiles and Lily Pads. Intensive Carrot only brings a plant back in water if that plant can swim.
 
+## Cold winds
+- Time stands still for a plant in ice: it doesn't grow, load or run out of time, and gold under it gives no sun.
+- A plant in ice doesn't help others: no power from Moonflower, no fence from Electric Currant, and Sweet Potato pulls nothing.
+- A new head on a Pea Pod keeps its frost. A Pea Pod in ice can't get one.
+- Digging up a plant takes its ice along.
+
 ## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City
 - Sun-shroom: its first sun comes 34 s after planting. It has grown by then, so it never makes its smallest sun of 25.
 - Puff-shroom: shoots every 1.4 s.
