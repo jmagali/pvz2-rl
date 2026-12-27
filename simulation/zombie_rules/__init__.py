@@ -12,6 +12,7 @@ RULES = {moment: function}. game.py calls the functions at these moments:
     landed(game, zombie)                It just came down after flying through the air. See Game.throw.
     hurt(game, zombie, amount, fire)    It takes damage. Returns how much of it really hurts.
     cooled(game, zombie)                Something cold hit it.
+    buttered(game, zombie)              Butter hit it.
     struck(game, zombie, projectile)    A projectile is about to hit it. Returns True if it stops that.
     covers(game, zombie, projectile, start, end)    A projectile flies from x = start to x = end in this tick, anywhere on the
                                         lawn. Returns True if this zombie stops it.
@@ -29,7 +30,7 @@ from importlib import import_module
 from pathlib import Path
 
 ZOMBIE_MOMENTS = (
-    "spawned", "act", "held", "meets", "landed", "hurt", "cooled", "struck", "covers", "unmetal", "died", "look"
+    "spawned", "act", "held", "meets", "landed", "hurt", "cooled", "buttered", "struck", "covers", "unmetal", "died", "look"
 )
 
 ZOMBIE_RULES = {}

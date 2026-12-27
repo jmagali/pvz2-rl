@@ -554,6 +554,9 @@ def draw_ground(screen, game, size):
                 model = pygame.transform.grayscale(plant_model(name, size))
                 model.set_alpha(110)
                 screen.blit(model, corner)
+        elif patch.kind == "scorched":
+            for x, y, radius in ((0.5, 0.55, 0.3), (0.3, 0.42, 0.14), (0.72, 0.68, 0.16)):
+                pygame.draw.circle(screen, "#3A2A20", (corner[0] + x * size, corner[1] + y * size), radius * size)
         elif name in GROUND_MODELS:
             screen.blit(make_model(GROUND_MODELS[name], size), corner)
 
@@ -764,7 +767,9 @@ def draw_effects(screen, game, size):
     screen.set_clip((LAWN_LEFT, 0, game.cols * size, game.rows * size))
     for effect in game.effects:
         box = pygame.Rect(LAWN_LEFT + round(effect.x * size), round(effect.y * size), round(effect.width * size), round(effect.height * size))
-        EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total)
+        # What a zombie shows is in the file of that zombie, which may have been taken away
+        if effect.kind in EFFECTS:
+            EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total)
     screen.set_clip(None)
 
 # "progress" goes from 0 to 1 between the previous tick and the latest one. These two work out

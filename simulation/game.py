@@ -55,7 +55,7 @@ PLANT_DEFAULTS = {
     "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True,
     "tall": False,          # Whether zombies can't fly, jump or swing over it
-    "spiky": False          # Whether it breaks barrels and other things that roll over it
+    "spiky": 0              # How many barrels or other things that roll over it break before it breaks itself
 }
 
 # How far apart the peas of one shot fly, in cells
@@ -587,7 +587,7 @@ class Game:
     # Whether this does nothing to a zombie, such as "freeze" or "push"
     def resists(self, zombie, kind):
         stats = self.zombie_types[zombie.name]
-        return stats["thing"] or zombie.shielded > 0 or kind in stats["immune"]
+        return stats["thing"] or zombie.shielded > 0 or kind in stats["immune"] or kind in zombie.immune
     
     # "thaws" is for fire
     def damage(self, zombie, amount, thaws=False):
@@ -639,6 +639,9 @@ class Game:
         zombie.stunned = max(zombie.stunned, to_ticks(seconds))
         zombie.buttered = butter
         zombie.eating = False
+        rule = self.zombie_types[zombie.name]["buttered"]
+        if butter and rule:
+            rule(self, zombie)
     
     # Half speed because of cold, which fire can end
     def chill(self, zombie, seconds):
@@ -760,22 +763,31 @@ class Game:
             if stats["smash"]:
                 self._smash(zombie, plant, time)
                 return
-            bite = stats["damage_per_second"] * zombie.bite * time
-            # What holds the plant is in the way, even around plants that zombies otherwise walk over. A Hot Potato on it goes first.
-            if block is not None:
-                zombie.eating = True
-                potato = self.tops[plant.row][plant.col]
-                if potato is not None:
-                    self._bite(zombie, potato, bite)
-                else:
-                    self.damage_obstacle(block, bite)
-                return
-            if rules["blocks"](self, plant, zombie) if rules["blocks"] else rules["blocks_zombies"]:
-                zombie.eating = True
-                self._bite(zombie, plant, bite)
+            if self.eat(zombie, plant, time):
                 return
         zombie.eating = False
         zombie.x -= self.speed_of(zombie) * time
+    
+    # Whether a zombie has to stop for this plant
+    def is_in_the_way(self, zombie, plant):
+        rules = self.plant_types[plant.type]
+        # What holds a plant is in the way, even around plants that zombies otherwise walk over
+        if self.ice and (plant.row, plant.col) in self.ice:
+            return True
+        return bool(rules["blocks"](self, plant, zombie) if rules["blocks"] else rules["blocks_zombies"])
+    
+    # Takes a bite out of a plant if it is in the way, and returns whether it was. A Hot Potato on its ice goes first, then the ice.
+    def eat(self, zombie, plant, time):
+        if not self.is_in_the_way(zombie, plant):
+            return False
+        bite = self.zombie_types[zombie.name]["damage_per_second"] * zombie.bite * time
+        block, potato = self.ice.get((plant.row, plant.col)), self.tops[plant.row][plant.col]
+        zombie.eating = True
+        if block is None or potato is not None:
+            self._bite(zombie, potato or plant, bite)
+        else:
+            self.damage_obstacle(block, bite)
+        return True
     
     # Lifts its arms and then hits the plant hard, over and over. "swing" counts the time since the last blow.
     def _smash(self, zombie, plant, time):
@@ -785,7 +797,9 @@ class Game:
         if zombie.swing >= stats["smash_time"] - TICK_SECONDS / 2:
             zombie.swing = 0
             self.show("shockwave", plant.col, plant.row, 1, 1, 0.3)
-            self.hurt_plant(plant, stats["smash"] * zombie.bite)
+            # Spikerock lasts for a few blows, although it has little health
+            spiky = self.plant_types[plant.type]["spiky"]
+            self.hurt_plant(plant, plant.max_health / spiky if spiky else stats["smash"] * zombie.bite)
     
     # Shoots along a row from x, to the right or with direction -1 to the left. Returns the projectiles, so that rules can
     # still change them.
@@ -975,7 +989,7 @@ class Game:
     def _update_ground(self):
         for key, patch in list(self.ground.items()):
             rule = self.plant_types[patch.type]["lies"]
-            if rule and patch.kind != "fallen":
+            if rule and patch.kind not in ("fallen", "scorched"):
                 rule(self, patch)
             if patch.ticks is not None:
                 patch.ticks -= 1

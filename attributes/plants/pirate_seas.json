@@ -30,7 +30,7 @@
     "effect": "flames"
   },
   "spikeweed": {
-    "spiky": true,
+    "spiky": 1,
     "display_name": "Spikeweed",
     "sun_cost": 100,
     "seed_recharge_time": 5,
@@ -65,7 +65,7 @@
     "rows_each_side": 1
   },
   "spikerock": {
-    "spiky": true,
+    "spiky": 3,
     "display_name": "Spikerock",
     "sun_cost": 250,
     "seed_recharge_time": 5,

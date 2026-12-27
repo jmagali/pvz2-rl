@@ -21,6 +21,8 @@ def split_pea_act(game, plant):
 
 # The first zombie that bites it dies, and its gas stuns the ones around it
 def chili_bean_bitten(game, plant, zombie):
+    if game.resists(zombie, "bean"):
+        return
     stats = game.plant_types[plant.type]
     game.damage(zombie, zombie.health)
     for other in game.zombies_in_area(plant.row, plant.col, *stats["area"]):

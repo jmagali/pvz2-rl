@@ -41,8 +41,7 @@ STRONG = 1000
 # All times are in seconds, and guesses. The longest level has its last wave at 415 seconds.
 FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
-WAVE_LENGTH = 5             # All zombies of a wave arrive within this time, apart from those that follow others in a group
-GROUP_GAP = 2               # Between the zombies of a group, such as Camel Zombies
+WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 
 # In Big Wave Beach, how many columns from the right the water can reach
 TIDE_LINE = 4, 7
@@ -232,8 +231,7 @@ def random_level(rng, zombie_types, rows=5, world=None):
             spawn = {"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name}
             if together > 1:
                 spawn["row"] = int(rng.integers(rows))
-            # The ones in a group walk right behind each other
-            spawns += [{**spawn, "time": round(spawn["time"] + place * GROUP_GAP, 1)} for place in range(together)]
+            spawns += [dict(spawn) for _ in range(together)]
         time += rng.uniform(*WAVE_GAP)
     
     level = {

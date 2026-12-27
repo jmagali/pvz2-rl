@@ -35,7 +35,8 @@ ZOMBIE_DEFAULTS = {
     # What it is made of
     "metal": False,             # Whether Magnet-shroom can pull something off it
     "without_metal": None,      # Which zombie that leaves behind, or None for a plain one. "" means that it dies.
-    "immune": [],               # What does nothing to it: "freeze", "chill", "stun", "poison", "push", "lane", "charm" or "shrink"
+    # What does nothing to it: "freeze", "chill", "stun", "poison", "push", "lane", "charm", "shrink" or "bean"
+    "immune": [],
     "thing": False,             # Whether it is an object, such as a barrel. It is immune to all of that.
     "counts": True,             # Whether it has to be gone to win the level. Only matters for things.
     "under_lobs": False,        # Whether lobbed shots fly over it if there is something else to hit

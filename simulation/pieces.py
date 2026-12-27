@@ -118,6 +118,7 @@ class Zombie:
     flying: str | None = None       # "low" is over plants that zombies walk over anyway, "high" is over all but tall plants
     submerged: bool = False         # Straight shots go over it
     shielded: int = 0               # Ticks in which nothing can hurt it
+    immune: tuple = ()              # The same as "immune" in its stats, for what its rules can change
     flight: Flight | None = None    # While it is thrown through the air
     summoned: bool = False          # Whether it wasn't on the list of the level, so that it doesn't count for the reward
     came_from: float | None = None  # Where it was a tick ago, to draw what is in between
@@ -185,11 +186,12 @@ class Sun:
         return x, y - self.hop * 4 * done * (1 - done)
 
 # What can lie on a tile, next to a plant
-GROUND = ("gold", "sap", "lava", "fallen")
+GROUND = ("gold", "sap", "lava", "fallen", "scorched")
 # Water washes these away
 LIQUIDS = ("sap", "lava")
 
-# Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot.
+# Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot. "scorched" is
+# where a zombie burned the ground, so that nothing can be planted there for a while.
 @dataclass(eq=False)
 class Patch:
     kind: str       # One of GROUND

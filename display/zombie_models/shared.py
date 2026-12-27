@@ -181,3 +181,17 @@ def ordinary(canvas, look, name):
         getattr(clothes, "bucket", bucket)(canvas)
     elif name == "flag":
         flag(canvas, look, skin, getattr(clothes, "flag", brain), getattr(clothes, "FLAG", FLAG_COLOUR))
+
+# ---- Things that fly ----
+
+# Returns an effect for Game.show: something that flies from the corner (x, y) by the width and height, in an arc. "arc" is how
+# high that is and "width" how big the thing is, both in cells.
+def thrown(draw, width=0.35, arc=0.8):
+    def show(screen, box, size, strength):
+        # Imported here, because renderer.py imports this file
+        from display.renderer import make_model
+        done = 1 - strength
+        model = make_model(draw, round(width * size))
+        place = box.left + box.width * done, box.top + box.height * done - arc * size * 4 * done * (1 - done)
+        screen.blit(model, model.get_rect(center=place))
+    return show
