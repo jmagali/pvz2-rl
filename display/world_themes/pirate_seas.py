@@ -1,4 +1,4 @@
-"""Pirate Seas: the deck of a wooden ship. The planks with water between them don't exist in our game yet."""
+"""Pirate Seas: the deck of a wooden ship. The planks and the water are in element_models/planks.py."""
 import pygame
 
 TILES = "#B98550", "#A87443"

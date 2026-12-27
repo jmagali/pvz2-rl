@@ -8,7 +8,7 @@ BASE = gargantuar("impunk")
 
 def act(game, zombie, time):
     BASE["act"](game, zombie, time)
-    plant = plant_ahead(game, zombie, game.cols) if game.jam == "metal" and zombie.x < game.cols else None
+    plant = plant_ahead(game, zombie, game.cols) if game.plays("metal") and zombie.x < game.cols else None
     if plant is None:
         return False
     game.hurt_plant(plant, GUITAR * time)

@@ -9,7 +9,7 @@ REACH = 0.8
 KICK_TIME = 2
 
 def act(game, zombie, time):
-    raps = game.jam == "rap"
+    raps = game.plays("rap")
     zombie.pace = game.zombie_types[zombie.name]["speed"] * FASTER if raps else None
     if not is_due(zombie) or not raps:
         return False

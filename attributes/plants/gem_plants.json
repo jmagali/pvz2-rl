@@ -131,6 +131,7 @@
   },
   "lavaguava": {
     "display_name": "Lava Guava",
+    "on_cart": false,
     "sun_cost": 75,
     "seed_recharge_time": 15,
     "max_health": 300,

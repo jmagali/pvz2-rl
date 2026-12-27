@@ -31,7 +31,10 @@ def grave_buster_fits(game, row, col):
 
 # Its fuse is the time it needs to eat the grave. Then both are gone.
 def grave_buster_act(game, plant):
-    game.graves.pop((plant.row, plant.col), None)
+    # Something else may have destroyed it first
+    grave = game.graves.get((plant.row, plant.col))
+    if grave is not None:
+        game.break_grave(grave)
     game.lose(plant)
 
 # How many quarters of the grave it has eaten

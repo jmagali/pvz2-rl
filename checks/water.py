@@ -26,6 +26,8 @@ wet+=[random_level(np.random.default_rng(s),types,world='big_wave_beach') for s 
 tides=[l['water']['tides'] for l in wet]
 ok('one tide for every wave, starting at the tide line',all(len(l['water']['tides'])==len(l['waves']) and l['water']['tides'][0]==l['water']['tide_line'] for l in wet))
 ok('the tide is low (1), or from 3 columns up to the tide line',all(t==1 or 3<=t<=l['water']['tide_line'] for l in wet for t in l['water']['tides']))
+# The ambushes at low tide add to this
+tides=[l['water']['tides'] for l in wet if 'low_tide' not in l]
 steady=np.mean([len(set(t))==1 for t in tides]); changes=np.mean([a!=b for t in tides if len(set(t))>1 for a,b in zip(t,t[1:])]); low=np.mean([a==1 for t in tides if len(set(t))>1 for a in t])
 ok(f'{steady:.0%} never move; the others change at {changes:.0%} of the waves (58% on day 30) and are low in {low:.0%} (30%)',.2<steady<.32 and .4<changes<.7 and .15<low<.4)
 
@@ -55,7 +57,7 @@ run(g,9.9); a=g.tide; g.tick(); ok('it goes out with the next wave',a==5 and g.t
 # Lily Pad
 g=G(tides=(3,),line=5); ok('Lily Pads go on water and on the sand it can reach',where(g,'lilypad')==[4,5,6,7,8] and g.plant_types[N['lilypad']]['sun_cost']==25)
 g.sun=9999; g.place(0,7,N['lilypad']); pad=g.pads[0][7]; ok('it is below the other plants',g.grid[0][7] is None and g.lily_pads==[pad] and not can(g,0,7,'lilypad'))
-no=[n for n in N if not can(g,0,7,n)]; ok(f'only these can not stand on it: {no}',set(no)=={n for n in ('gravebuster','hotpotato','potatomine','celerystalker','primalpotatomine','tanglekelp','lilypad','intensivecarrot') if n in N})
+no=[n for n in N if not can(g,0,7,n)]; ok(f'only these can not stand on it: {no}',set(no)=={n for n in ('gravebuster','hotpotato','potatomine','celerystalker','primalpotatomine','tanglekelp','lilypad','intensivecarrot','perfumeshroom') if n in N})
 ok('mines go on wet sand',can(g,0,4,'potatomine') and not can(g,0,8,'potatomine'))
 put(g,0,7,'peapod'); put(g,0,7,'peapod'); ok('Pea Pod grows on it',g.grid[0][7].count==2)
 ok('the shovel takes the plant first, then the pad',g.remove(0,7) and g.grid[0][7] is None and g.pads[0][7] is pad and g.remove(0,7) and g.pads[0][7] is None and not g.remove(0,7))

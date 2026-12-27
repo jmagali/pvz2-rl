@@ -120,9 +120,9 @@ Every world also has plain (190 health), Conehead (560), Buckethead (1290, metal
 | Bug Zombie with a buckethead | 350 | speedy | 1 | Drops a Buckethead. |
 | Bug Zombie with a conehead | 350 | speedy | 3 | Drops a Conehead. |
 | Excavator Zombie | 350 | speedy | 9 | Throws plants 3 tiles to the right, and from the last column off the lawn. Magnet-shroom takes the shovel. Metal. |
-| Imp Porter | 350 | basic | 5 | He sets up a tent that more zombies come out of. If he dies before that, the backpack falls on the plant there. |
+| Imp Porter | 350 | basic | 5 | He sets up a tent on a gold tile, which more zombies come out of. If he dies before that, the backpack falls on the plant there. |
 | Lost City Imp Zombie | 190 | hungry | 4 |  |
-| Lost Pilot Zombie | 350 | basic | 4 | 3 to 5 of them, anywhere in columns 4 to 8. |
+| Lost Pilot Zombie | 350 | basic | 4 | Only in a "Parachute Rain!", anywhere in columns 4 to 8. |
 | Parasol Zombie | 350 | hungry | 6 | Lobbed shots bounce off her parasol. Not while she is stunned or frozen. |
 | Porter Gargantuar | 3600 | hungry | 1 |  |
 | Relic Hunter Zombie | 760 | stiff | 2 | Swings to column 4, 5 or 6. |
@@ -174,6 +174,6 @@ Every world also has plain (190 health), Conehead (560), Buckethead (1290, metal
 
 ## Left out
 
-- Zombosses and dinosaurs.
+- Zombosses. Dinosaurs are in `elements.md`.
 - What special tiles do for zombies: Sliders, Power Tiles, planks, minecart rails, gold tiles and portals.
 - Zombies that only came in events.

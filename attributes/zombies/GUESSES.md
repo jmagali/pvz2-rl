@@ -45,7 +45,7 @@ Health, walking speed, damage and most of the abilities come from plantsvszombie
 
 ## Lost City
 - Excavator Zombie: digs for 1 second.
-- Imp Porter: sets up the tent in the sixth column, because our game has no gold tiles of its own, and needs 2 seconds. How often plain, conehead and buckethead zombies come out of it.
+- Imp Porter: needs 2 seconds to set up the tent. How often plain, conehead and buckethead zombies come out of it.
 - Lost Pilot Zombie: hangs in the air for 5 seconds.
 - Turquoise Skull Zombie: 50 sun makes the beam 1 tile longer, and he waits 5 seconds between beams.
 

@@ -1,9 +1,10 @@
 """The window that shows a game. It draws, reacts to clicks and keys, and decides how fast game time passes."""
 import pygame
 from display import renderer
+from display.element_models import ELEMENT_MODELS
 from display.controls import Controls
 from simulation.game import PLAYING
-from simulation.pieces import TICKS_PER_SECOND, sun_pieces, to_ticks
+from simulation.pieces import AMBUSH_WARNING, TICKS_PER_SECOND, sun_pieces, to_ticks
 from simulation.environment import TICKS_PER_STEP
 
 # Most frames the window draws per second of real time
@@ -82,6 +83,9 @@ class Window:
             return
         if game.ticks == to_ticks(waves[-1]["time"]):
             self.message = ("Final wave!", pygame.time.get_ticks())
+        elif any(game.ticks == to_ticks(ambush["time"] - AMBUSH_WARNING) for ambush in game.level.get("ambushes", ())) and game.ambush:
+            name = "Necromancy!" if game.ambush == "necromancy" else getattr(ELEMENT_MODELS.get(game.ambush), "MESSAGE", None)
+            self.message = (name, pygame.time.get_ticks()) if name else self.message
         elif any(wave["flag"] and game.ticks == to_ticks(wave["time"] - WARNING_SECONDS) for wave in waves):
             self.message = ("A huge wave of zombies is approaching!", pygame.time.get_ticks())
     

@@ -4,7 +4,7 @@
 RAINBOW = 3
 
 def act(game, zombie, time):
-    if game.jam == "pop":
+    if game.plays("pop"):
         for other in game.in_row[zombie.row]:
             if other is not zombie and zombie.x < other.x <= zombie.x + RAINBOW:
                 # One tick more than needed, because other zombies may move before her
@@ -13,7 +13,7 @@ def act(game, zombie, time):
     return False
 
 def meets(game, zombie, plant, time):
-    if game.jam != "pop" or not game.is_in_the_way(zombie, plant):
+    if not game.plays("pop") or not game.is_in_the_way(zombie, plant):
         return False
     game.crush(plant)
     return True

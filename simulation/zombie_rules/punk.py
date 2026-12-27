@@ -12,7 +12,7 @@ def act(game, zombie, time):
     return False
 
 def meets(game, zombie, plant, time):
-    if game.jam != "punk" or not game.is_in_the_way(zombie, plant) or game.grid[plant.row][plant.col] is not plant:
+    if not game.plays("punk") or not game.is_in_the_way(zombie, plant) or game.grid[plant.row][plant.col] is not plant:
         return False
     if game.plant_types[plant.type]["spiky"] or game.plant_names[plant.type] in CANNOT_KICK or (plant.row, plant.col) in game.ice:
         return False

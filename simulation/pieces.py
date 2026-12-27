@@ -11,6 +11,8 @@ ZOMBIE_WIDTH = 0.6
 
 # How much damage a grave can take
 GRAVE_HEALTH = 700
+# How much sun a grave with a sun on it leaves
+GRAVE_SUN = 100
 # How much damage the ice around a frozen plant can take
 ICE_HEALTH = 600
 # How many cold winds it takes until a plant is frozen solid. Before that it only has frost on it, and works as usual.
@@ -22,6 +24,27 @@ WIND_WARNING = 2
 WIND_SECONDS = 1.5
 # How long something takes to come out of the ground, in seconds
 RISE_SECONDS = 1
+# How fast a storm carries zombies, in cells per second. The wiki only says "extremely fast", so this is a guess.
+STORM_SPEED = 2
+# How long an ambush is announced before it comes, in seconds. A guess.
+AMBUSH_WARNING = 2
+
+# How many times as fast zombies run after a T. Rex roared. The wiki gives no number, so this is a guess.
+HURRY = 2
+# The kinds of dinosaurs, in the order in which the AI sees them
+DINOSAURS = "raptor", "stegosaurus", "pterodactyl", "t_rex", "ankylosaurus"
+
+# The special tiles, which come from the files in elements. A tile can only be one of these. The AI has a layer for each of them,
+# so taking an element away doesn't change the shape of the network.
+#   plank, sea                      In Pirate Seas: a plank over the water, and the water without one
+#   rail, cart                      In Wild West: the track of a minecart, and the tile where the cart is now
+#   cross, triangle, square, plus   In Far Future: power tiles with these symbols
+#   up, down                        In Frostbite Caves: slider tiles, which send zombies to the row above or below
+#   flame, boulder                  In Lost City: traps. Gold tiles are a Patch, because Gold Leaf makes them too.
+#   portal                          In Modern Day: where a portal is open
+TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal"
+# Nothing can be planted on these
+CLOSED_TILES = "sea", "rail", "up", "down", "portal"
 
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
@@ -129,6 +152,9 @@ class Zombie:
     flight: Flight | None = None    # While it is thrown through the air
     food: bool = False              # Whether it glows green and leaves plant food when it dies
     summoned: bool = False          # Whether it wasn't on the list of the level, so that it doesn't count for the reward
+    storm: float | None = None      # A storm takes it along until it is here, over all plants. It can be hurt on the way.
+    backward: bool = False          # Whether it walks to the right, and eats the plants it meets from behind
+    hurried: bool = False           # A T. Rex roared at it, so that it runs until it meets a plant or gets cold
     came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 @dataclass(eq=False)
@@ -169,7 +195,30 @@ class Obstacle:
 @dataclass(eq=False)
 class Grave(Obstacle):
     health: float = GRAVE_HEALTH
+    gift: str | None = None # What it leaves when it is destroyed: "sun", "food" or nothing
     born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
+
+# A zombie in a block of ice, from the start of a level. It works like a grave, but the zombie comes out when it breaks.
+@dataclass(eq=False)
+class FrozenZombie(Grave):
+    health: float = ICE_HEALTH
+    zombie: str = "basic"
+
+# What it does is in simulation/elements/dinosaurs.py
+@dataclass(eq=False)
+class Dinosaur:
+    kind: str       # One of DINOSAURS
+    row: int
+    x: float        # The middle of its body
+    goal: float     # Where it walks to
+    uses: int       # How many times it still does something before it leaves
+    charmed: bool = False   # Whether it is on our side
+    timer: int = 0  # Ticks until it can do something again
+    idle: int = 0   # Ticks since it did something
+    waited: int = 0 # For a Stegosaurus: how long zombies have been on its tail, and which ones
+    caught: list = field(default_factory=list)
+    leaving: bool = False
+    came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 # What holds a plant, so that it can't do anything. Our plants can break it, and zombies have to get through it first.
 @dataclass(eq=False)
@@ -217,6 +266,14 @@ class Patch:
     ticks: int | None       # Ticks until it is gone, or None if it stays
     blocks: bool = False    # Whether nothing can be planted on it
     timer: int = 0          # For its rules, such as the ticks until gold makes sun again
+
+# A special tile, such as a plank. It belongs to the lawn, and never goes away by itself.
+@dataclass(eq=False)
+class Tile:
+    kind: str       # One of TILES
+    row: int
+    col: int
+    ready_at: int = 0   # The tick it can do something again, for tiles that do something
 
 # Something that is only shown for a moment, such as an explosion. It has done its work already.
 @dataclass(eq=False)

@@ -55,8 +55,7 @@ def thyme_warp_placed(game, plant, before):
 # One bite is enough to send a zombie to a lane next to this one
 def garlic_bitten(game, plant, zombie):
     game.stun(zombie, game.plant_types[plant.type]["stun_time"])
-    lanes = [row for row in game.rows_near(plant.row, 1) if row != plant.row]
-    game.move_row(zombie, lanes[int(game.rng.integers(len(lanes)))])
+    game.change_lane(zombie)
 
 # A new one grows where its spore killed a zombie
 def spore_shroom_hit(game, projectile, zombie):
