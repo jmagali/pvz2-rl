@@ -60,5 +60,11 @@
     "lobbed": true,
     "splash_damage": 40,
     "effect": "shockwave"
+  },
+  "tallnut": {
+    "display_name": "Tall-nut",
+    "sun_cost": 125,
+    "seed_recharge_time": 20,
+    "max_health": 8000
   }
 }

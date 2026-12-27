@@ -210,3 +210,11 @@ ok(f"Melon-pult: 80 every 2.9 s {hits}", [hit for _, hit in hits][:2] == [80, 80
 shots = len(hits)
 ok("Melon-pult: 40 to the others in 3 x 3", [lost(z) for z in (side, corner, far, below)] == [40 * shots, 40 * shots, 0, 0])
 ok("Melon-pult: does not chill", side.chilled == middle.chilled == 0)
+
+# ---- Tall-nut ----
+g = new(walking(0, 4.9))
+p = put(g, 0, 4, "tallnut")
+run(g, 79.9)
+alive = g.grid[0][4] is p
+run(g, 0.2)
+ok("Tall-nut: 8000 health lasts 80 s against one zombie", p.max_health == 8000 and alive and g.grid[0][4] is None)

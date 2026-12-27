@@ -55,12 +55,22 @@ def draw_melon_pult(canvas):
     draw_melon(canvas, (48, 66, 128, 108), "#7CC246", "#3D7F2C")
     draw_eyes(canvas, (100, 108, 16), (136, 108, 16), look=(1, 0))
 
+def draw_tallnut(canvas):
+    pygame.draw.rect(canvas, "#96592A", (40, 14, 120, 170), border_radius=54)
+    pygame.draw.rect(canvas, "#B87A40", (56, 28, 44, 116), border_radius=22)
+    pygame.draw.line(canvas, "#7A4520", (134, 34), (144, 70), 6)
+    pygame.draw.line(canvas, "#7A4520", (126, 150), (142, 128), 6)
+    draw_eyes(canvas, (80, 82, 17), (120, 82, 17))
+    pygame.draw.line(canvas, "#5E3416", (58, 56), (92, 64), 9)
+    pygame.draw.line(canvas, "#5E3416", (142, 56), (108, 64), 9)
+
 MODELS = {
     "splitpea": draw_split_pea,
     "chilibean": draw_chili_bean,
     "peapod": draw_pea_pod,
     "lightningreed": draw_lightning_reed,
-    "melonpult": draw_melon_pult
+    "melonpult": draw_melon_pult,
+    "tallnut": draw_tallnut
 }
 
 def draw_melon_shot(canvas):
