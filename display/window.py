@@ -13,8 +13,10 @@ WINDOW_FPS = 60
 WARNING_SECONDS = 4
 
 class Window:
-    def __init__(self, env, size=128):
+    # "player_name" says which model is playing, and is only shown
+    def __init__(self, env, size=128, player_name="the AI"):
         self.env = env
+        self.player_name = player_name
         # Pixels per cell
         self.size = size
         
@@ -27,8 +29,13 @@ class Window:
         self.tick_progress = 0.0
         self.new_game()
     
+    @property
+    def playing_now(self):
+        return "You" if self.controls.playing else self.player_name
+    
     def new_game(self):
         self.env.reset()
+        pygame.display.set_caption(f"Plants vs. Zombies 2: {self.playing_now}")
         # Whoever plays only changes together with a new game
         self.env.game.auto_collect = not self.controls.playing
         # When the AI last removed a plant from each cell, so the window can point it out
@@ -82,7 +89,7 @@ class Window:
     # Draws the in-between frames that lead up to the latest tick. Returns True when a new game should start.
     def animate_tick(self):
         while self.tick_progress < 1:
-            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress, self.popped, self.message)
+            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress, self.popped, self.message, self.playing_now)
             milliseconds = self.clock.tick(WINDOW_FPS)
             if self.env.game.status == PLAYING:
                 self.real_seconds += milliseconds / 1000

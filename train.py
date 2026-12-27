@@ -4,15 +4,22 @@ import numpy as np
 from simulation.environment import WAIT, training_environemnt
 from simulation.game import RANDOM_LEVEL, load_attributes
 
-# Returns a function that picks an action: a trained model if there is one, otherwise random allowed moves.
-# Without a name, it uses the best model on the leaderboard.
+RANDOM_MOVES = "random moves"
+
+# The name of a run and how it did on the test levels, such as "run_003 (79% wins)"
+def describe(path, run):
+    wins, _ = run["scores"].get(RANDOM_LEVEL, (None, None))
+    return path.stem if wins is None else f"{path.stem} ({wins:.0%} wins)"
+
+# Returns a function that picks an action, and what to call it in the window: a trained model if there is one,
+# otherwise random allowed moves. Without a name, it uses the best model on the leaderboard.
 def load_player(env, use_random, name=None):
     def random_move(obs):
         return env.action_space.sample(mask=env.action_masks().astype(np.int8))
     
     if use_random:
         print("Playing random moves")
-        return random_move
+        return random_move, RANDOM_MOVES
     
     # Imported here because it is slow, and only needed for a trained model
     import torch
@@ -26,14 +33,14 @@ def load_player(env, use_random, name=None):
         runs = [(path, run) for path, run in ranked_runs() if fits_game(run)]
         if not runs:
             print("No trained model for this version of the game yet, so playing random moves. Train one with: python ppo.py")
-            return random_move
+            return random_move, RANDOM_MOVES
         path, run = runs[0]
     
     # The model only looks at one game here, which is quickest without splitting the work up
     torch.set_num_threads(1)
-    print(f"Playing the trained model {path.stem}")
+    print(f"Playing the trained model {describe(path, run)}")
     model = load_model(run)
-    return lambda obs: model.pick_action(obs, env.action_masks())
+    return lambda obs: model.pick_action(obs, env.action_masks()), describe(path, run)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Watch the AI play, or play yourself.")
@@ -45,8 +52,8 @@ if __name__ == "__main__":
     # Imported here because training doesn't need a window
     from display.window import Window
     env = training_environemnt(level=args.level)
-    player = load_player(env, args.random, args.model)
-    window = Window(env)
+    player, player_name = load_player(env, args.random, args.model)
+    window = Window(env, player_name=player_name)
     
     # Runs until the window is closed. The result stays on screen until someone starts a new level.
     while True:

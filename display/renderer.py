@@ -16,7 +16,7 @@ TEXT_LIGHT = pygame.Color("#FFF6D6")
 TEXT_DARK = pygame.Color("#33220F")
 
 # The bar to the left of the lawn, from top to bottom:
-# sun, seed packets, shovel, who is playing, time, speed buttons
+# sun, seed packets, who is playing, shovel, button to switch player, time, speed buttons
 SIDEBAR_WIDTH = 160
 # Between the bar and the lawn, where the lawn mowers wait
 MOWER_STRIP = 72
@@ -358,13 +358,28 @@ def format_time(seconds):
     minutes, seconds = divmod(int(seconds), 60)
     return f"{minutes}:{seconds:02}"
 
-def draw_sidebar(screen, game, controls, real_seconds):
+# Between the seed packets and the shovel
+def player_label(screen):
+    top = seed_packet(SEED_SLOTS - 1).bottom + 4
+    return pygame.Rect(8, top, SIDEBAR_WIDTH - 16, shovel_button(screen).top - 4 - top)
+
+# Who is playing, such as "run_003 (79% wins)". Long names get smaller letters.
+def draw_player(screen, name):
+    box = player_label(screen)
+    draw_text(screen, "Playing now", 20, CARD_COLOUR, midtop=(box.centerx, box.top + 6))
+    size = next((size for size in range(28, 12, -1) if get_font(size).size(name)[0] <= box.width), 12)
+    screen.set_clip(box)
+    draw_text(screen, name, size, TEXT_LIGHT, center=(box.centerx, box.bottom - 16))
+    screen.set_clip(None)
+
+def draw_sidebar(screen, game, controls, real_seconds, player_name):
     height = screen.get_height()
     pygame.draw.rect(screen, SIDEBAR_COLOUR, (0, 0, SIDEBAR_WIDTH, height))
     pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH - BOX_OUTLINE, 0, BOX_OUTLINE, height))
     draw_sun_at(screen, SUN_COUNTER, 52)
     draw_text(screen, str(game.sun), 38, TEXT_LIGHT, midleft=(70, SUN_COUNTER[1]))
     draw_seed_packets(screen, game, controls.selected)
+    draw_player(screen, player_name)
 
     if controls.playing:
         button = shovel_button(screen)
@@ -712,7 +727,7 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
-def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None):
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None, player_name=""):
     # The game stops moving once it is over
     if game.status != PLAYING:
         progress = 1.0
@@ -728,7 +743,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_effects(screen, game, size)
     draw_removed(screen, size, removed)
     draw_progress(screen, game, size)
-    draw_sidebar(screen, game, controls, real_seconds)
+    draw_sidebar(screen, game, controls, real_seconds, player_name)
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
         draw_suns(screen, game, size, progress)
