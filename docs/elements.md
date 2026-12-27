@@ -23,3 +23,8 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - Four symbols: green ✕, yellow △, red □ and cyan ＋. When a plant on one gets plant food, so do the plants on all tiles with the same symbol, for free.
 - Levels have 2 to 13 of them, with 1 to 4 symbols, and 2 (most often), 3 or 4 tiles of each.
 - (G): which tiles. Ours are in the first 7 columns. Left out: that they do nothing when a plant has a boost from before the level.
+
+## Minecarts (Wild West)
+- 1 to 9 of them, mostly 2 to 4, each on a rail in one column. "Nothing can be placed on a minecart rail", but plants can be in the cart, and the player moves it up and down at will. It can't move to another column.
+- Not in a cart: Lava Guava ("lava would melt the railcart"), Banana Launcher and a few plants that our game doesn't have.
+- Most rails that the wiki describes cover the whole column. (G): that 60% of ours do, and that a column never has two. Moving takes no time.

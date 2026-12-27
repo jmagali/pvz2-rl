@@ -3,6 +3,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
+from simulation.environment import EXTRA_CHOICES
 
 # An untrained network picks between up to 315 moves and only one "wait". Starting the score of "wait"
 # this much higher makes it wait about 90% of the time or more, so it can save up for expensive plants.
@@ -49,8 +50,8 @@ class PlantModel(nn.Module):
         # Scores the choices for one cell from: the cell (64), its row (128) and the whole lawn (128)
         self.cell_scores = nn.Sequential(nn.Conv2d(320, 64, 1), nn.ReLU(), nn.Conv2d(64, choices, 1))
         self.wait_score = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
-        # Scores bringing each plant, before the level starts. A cell also has choices for removing and for plant food, which aren't plants.
-        self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - 2))
+        # Scores bringing each plant, before the level starts. A cell also has choices that aren't plants.
+        self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - EXTRA_CHOICES))
         self.value = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
         
         # Start with almost equal scores for every move, apart from the head start for waiting

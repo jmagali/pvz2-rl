@@ -35,6 +35,9 @@ THREAT_WEIGHT = 1.0
 # The moves still exist, so that saved models keep working. People can always use the shovel in the window.
 AI_CAN_DIG = False
 
+# The moves that a cell has next to placing each plant: removing one, plant food, and moving a minecart
+EXTRA_CHOICES = 3
+
 # The action that does nothing
 WAIT = 0
 
@@ -138,15 +141,16 @@ class training_environemnt(gym.Env):
             "choosing": box(1)
         })
         
-        # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, and one for plant food.
+        # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, one for plant food, and
+        # one to move the minecart of its rail there.
         # The last ones each choose a plant to bring, and only work before the level starts.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
-        self.choices = self.number_of_plants + 2
+        self.choices = self.number_of_plants + EXTRA_CHOICES
         self.first_choose_action = 1 + self.rows * self.cols * self.choices
         self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants)
     
-    # Turns an action into (row, column, choice). Choice 0 removes, the last one gives plant food, and the others place plant
-    # number choice - 1.
+    # Turns an action into (row, column, choice). Choice 0 removes, the last two give plant food and move a minecart
+    # here, and the others place plant number choice - 1.
     def decode_action(self, action):
         cell, choice = divmod(int(action) - 1, self.choices)
         row, col = divmod(cell, self.cols)
@@ -160,13 +164,15 @@ class training_environemnt(gym.Env):
             if AI_CAN_DIG:
                 allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
             if game.plant_food:
-                allowed[:, :, -1] = [[game.can_feed(row, col) for col in range(self.cols)] for row in range(self.rows)]
+                allowed[:, :, -2] = [[game.can_feed(row, col) for col in range(self.cols)] for row in range(self.rows)]
+            if "minecarts" in game.level:
+                allowed[:, :, -1] = [[game.can_move_cart(row, col) for col in range(self.cols)] for row in range(self.rows)]
             # Most plants can go on the same tiles, so those are only worked out once
             tiles = {}
             for plant in game.chosen:
                 if game.is_ready(plant):
                     stats = game.plant_types[plant]
-                    kind = stats["fits"], stats["swims"], stats["on_land"], stats["on_pad"]
+                    kind = stats["fits"], stats["swims"], stats["on_land"], stats["on_pad"], stats["on_cart"]
                     if kind not in tiles:
                         tiles[kind] = game.tiles_for(plant)
                     allowed[:, :, plant + 1] = tiles[kind]
@@ -305,6 +311,8 @@ class training_environemnt(gym.Env):
         elif action != WAIT:
             row, col, choice = self.decode_action(action)
             if choice == self.choices - 1:
+                self.game.move_cart(row, col)
+            elif choice == self.choices - 2:
                 self.game.feed(row, col)
             elif choice > 0:
                 self.game.place(row, col, choice - 1)

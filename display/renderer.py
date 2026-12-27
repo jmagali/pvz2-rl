@@ -72,6 +72,8 @@ MESSAGE_SPEED_LIMIT = 25
 SHOVEL = "shovel"
 # The same for plant food
 FOOD = "food"
+# The same for a minecart
+CART = "cart"
 FOOD_COLOUR = pygame.Color("#5BD93A")
 # How big one piece of it is in the counter, in pixels
 FOOD_SIZE = 30
@@ -1240,6 +1242,10 @@ def draw_selected(screen, game, size, selected):
         # Green where it can be used
         if game.can_feed(row, col):
             screen.blit(food_glow(size), corner)
+    elif selected == CART:
+        for (cart_row, cart_col), tile in game.tiles.items():
+            if tile.kind == "rail" and cart_col == col:
+                pygame.draw.rect(screen, SUN_COLOUR, (LAWN_LEFT + col * size, cart_row * size, size, size), 3)
     elif selected != SHOVEL and game.can_place(row, col, selected):
         preview = plant_model(game.plant_names[selected], size).copy()
         preview.set_alpha(130)

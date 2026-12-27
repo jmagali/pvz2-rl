@@ -15,7 +15,8 @@
   "wild_west": {
     "display_name": "Wild West",
     "mix": { "basic": 38, "conehead": 17, "buckethead": 5 },
-    "food": 0.26
+    "food": 0.26,
+    "elements": { "minecarts": 0.97 }
   },
   "far_future": {
     "display_name": "Far Future",

@@ -53,6 +53,7 @@ PLANT_DEFAULTS = {
     "on_land": True,        # Whether it can stand on dry tiles
     "on_pad": True,         # Whether it can stand on a Lily Pad or a plank
     "on_ice": False,        # Whether it goes on top of a plant in ice, like Hot Potato
+    "on_cart": True,        # Whether it can stand in a minecart
     "carries": False,       # Whether other plants can stand on it, like on a Lily Pad
     "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True,
@@ -291,6 +292,8 @@ class Game:
         stats = self.plant_types[plant_type]
         if self.pads[row][col] is not None or self.tile_kind(row, col) == "plank":
             return stats["on_pad"]
+        if self.tile_kind(row, col) == "cart":
+            return stats["on_cart"]
         return stats["swims"] if self.is_wet(col) else stats["on_land"]
     
     # Whether this plant can go on this tile, apart from its sun and recharge
@@ -381,6 +384,27 @@ class Game:
             for element in self.elements:
                 if element["fed"]:
                     element["fed"](self, plant)
+        return True
+    
+    # Whether a minecart can go to this tile, which has to be on its rail
+    def can_move_cart(self, row, col):
+        return self.status == PLAYING and self.tile_kind(row, col) == "rail"
+    
+    # Moves the minecart of this rail here, together with its plant and what holds that. Returns whether that was possible.
+    def move_cart(self, row, col):
+        if not self.can_move_cart(row, col):
+            return False
+        # A column never has two rails
+        cart = next(tile for tile in self.tiles.values() if tile.col == col and tile.kind == "cart")
+        plant, block, top = self.grid[cart.row][col], self.ice.pop((cart.row, col), None), self.tops[cart.row][col]
+        self.grid[cart.row][col] = self.tops[cart.row][col] = None
+        self.grid[row][col], self.tops[row][col] = plant, top
+        for piece in (plant, block, top):
+            if piece is not None:
+                piece.row = row
+        if block is not None:
+            self.ice[row, col] = block
+        cart.kind, self.tiles[row, col].kind = "rail", "cart"
         return True
     
     # Sends off the mower in this row. Returns whether there was one waiting.

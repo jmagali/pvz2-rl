@@ -37,8 +37,8 @@ if __name__=='__main__':
     # ---- What the AI does and sees ----
     e=training_environemnt(level='modern_day'); e.reset(seed=3); g=e.game
     while g.status==CHOOSING: e.step(int(np.flatnonzero(e.action_masks())[0]))
-    peashooter=g.plant_names.index('peashooter'); g.put(2,3,peashooter); action=1+(2*9+3)*e.choices+e.choices-1
-    ok('it cannot use what it does not have',not e.action_masks()[action]); g.plant_food=2; masks=e.action_masks(); ok('it can feed the only plant',masks[action] and masks[1:e.first_choose_action].reshape(45,-1)[:,-1].sum()==1)
+    peashooter=g.plant_names.index('peashooter'); g.put(2,3,peashooter); action=1+(2*9+3)*e.choices+e.choices-2
+    ok('it cannot use what it does not have',not e.action_masks()[action]); g.plant_food=2; masks=e.action_masks(); ok('it can feed the only plant',masks[action] and masks[1:e.first_choose_action].reshape(45,-1)[:,-2].sum()==1)
     o,*_=e.step(action); ok('and then does',g.plant_food==1 and abs(o['plant_food'][0]-1/3)<1e-6 and o['plant_boost_grid'][2,3]==1 and len(g.projectiles)>5)
     z=g.add_zombie('basic',1,6.5); z.food=True; ok('it sees who glows',e.get_observations()['zombie_food_grid'][1,6]==1); g.add_field(5,10000,7); o=e.get_observations(); ok('and force fields',(o['plant_boost_grid'][:,5]==1).all()); ok('the network gets all of it',np.isfinite(to_layers(o)).all())
 
