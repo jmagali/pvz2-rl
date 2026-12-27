@@ -64,18 +64,31 @@ def draw_tallnut(canvas):
     pygame.draw.line(canvas, "#5E3416", (58, 56), (92, 64), 9)
     pygame.draw.line(canvas, "#5E3416", (142, 56), (108, 64), 9)
 
+def draw_winter_melon(canvas):
+    draw_pult_arm(canvas, "#CDEFFA")
+    pygame.draw.ellipse(canvas, "#3F7F94", (42, 158, 132, 24))
+    draw_melon(canvas, (48, 66, 128, 108), "#A8DDF0", "#3E8FB5")
+    # Snow on top, with icicles
+    pygame.draw.polygon(canvas, "#FFFFFF", [(62, 92), (82, 70), (112, 60), (142, 70), (162, 92), (150, 88), (143, 104), (134, 84), (118, 82), (110, 100), (100, 82), (84, 86), (76, 106), (72, 88)])
+    draw_eyes(canvas, (100, 118, 16), (136, 118, 16), look=(1, 0))
+
 MODELS = {
     "splitpea": draw_split_pea,
     "chilibean": draw_chili_bean,
     "peapod": draw_pea_pod,
     "lightningreed": draw_lightning_reed,
     "melonpult": draw_melon_pult,
-    "tallnut": draw_tallnut
+    "tallnut": draw_tallnut,
+    "wintermelon": draw_winter_melon
 }
 
 def draw_melon_shot(canvas):
     draw_melon(canvas, (12, 34, 176, 132), "#7CC246", "#3D7F2C")
 
+def draw_winter_melon_shot(canvas):
+    draw_melon(canvas, (12, 34, 176, 132), "#A8DDF0", "#3E8FB5")
+
 SHOTS = {
-    "melonpult": (draw_melon_shot, 0.36, True)
+    "melonpult": (draw_melon_shot, 0.36, True),
+    "wintermelon": (draw_winter_melon_shot, 0.36, True)
 }

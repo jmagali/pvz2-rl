@@ -218,3 +218,27 @@ run(g, 79.9)
 alive = g.grid[0][4] is p
 run(g, 0.2)
 ok("Tall-nut: 8000 health lasts 80 s against one zombie", p.max_health == 8000 and alive and g.grid[0][4] is None)
+
+# ---- Winter Melon ----
+middle, side, corner, far, below = still(1, 5), still(1, 5.8), still(0, 4.2), still(1, 7.1), still(3, 5)
+g = new(middle, side, corner, far, below)
+put(g, 1, 0, "wintermelon")
+hits = hit_times(g, middle, 9)
+ok(f"Winter Melon: 80 every 2.9 s {hits}", [hit for _, hit in hits][:2] == [80, 80] and set(gaps(hits)) == {2.9})
+shots = len(hits)
+ok("Winter Melon: 40 to the others in 3 x 3", [lost(z) for z in (side, corner, far, below)] == [40 * shots, 40 * shots, 0, 0])
+ok("Winter Melon: chills everything it hits, and nothing else", all(z.chilled > 0 for z in (middle, side, corner)) and far.chilled == below.chilled == 0)
+z = walking(1, 5)
+g = new(z)
+p = put(g, 1, 0, "wintermelon")
+hit_times(g, z, 10, stop=True)
+g.lose(p)
+x = z.x
+run(g, 9.9)
+slow = x - z.x
+x = z.x
+run(g, 1)
+ok(f"Winter Melon: half speed for 10 s ({slow:.2f} cells, then {x - z.x:.2f} in 1 s)", close(slow, 9.9 * 0.2 / 2) and close(x - z.x, 0.2))
+z.chilled = 50
+g.damage(z, 1, thaws=True)
+ok("Winter Melon: fire ends the chill", z.chilled == 0)

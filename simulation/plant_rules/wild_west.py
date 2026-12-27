@@ -89,9 +89,14 @@ def lightning_reed_act(game, plant):
             if zombie.health > 0 and zombie not in hit and distance(zombie) <= reach
         ]
 
+# Also for the zombies that only get its splash
+def winter_melon_hit(game, projectile, zombie):
+    game.chill(zombie, game.plant_types[projectile.type]["chill_time"])
+
 RULES = {
     "splitpea": {"act": split_pea_act},
     "chilibean": {"bitten": chili_bean_bitten},
     "peapod": {"fits": pea_pod_fits, "placed": pea_pod_placed, "act": pea_pod_act, "look": pea_pod_look},
-    "lightningreed": {"act": lightning_reed_act}
+    "lightningreed": {"act": lightning_reed_act},
+    "wintermelon": {"hit": winter_melon_hit}
 }
