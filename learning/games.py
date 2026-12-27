@@ -4,10 +4,11 @@ The training games of a run are added to a file next to it, such as run_001_game
 of the leaderboard test are saved in the .pt file, because they belong to the best model in there. charts.py shows both.
 """
 import json
+from simulation.challenges import CHALLENGES
 from simulation.game import PLAYING, WON
 
 # What can make a level special. A level only has the ones that it mentions.
-SPECIAL = ("night", "graves", "water", "wind")
+SPECIAL = ("night", "graves", "water", "wind", *CHALLENGES)
 
 # A finished game as a small dictionary. Plants and zombies go by name, because their numbers change when others are added.
 def record_of(game):

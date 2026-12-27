@@ -13,6 +13,7 @@ import math
 import time
 import webbrowser
 from pathlib import Path
+from simulation.challenges import CHALLENGES
 from simulation.game import RANDOM_LEVEL, load_attributes
 from ppo import MAX_KL, PICK_SEEDS
 from learning.games import games_path, read_games
@@ -128,7 +129,8 @@ def write_page(folder, runs, chosen, watching):
         "runs": runs, "chosen": chosen, "reload": RELOAD_SECONDS if watching else 0, "folder": str(folder),
         "written": time.strftime("%Y-%m-%d %H:%M:%S"), "levels": len(PICK_SEEDS), "max_kl": MAX_KL,
         "plants": {name: stats["display_name"] for name, stats in load_attributes("plants").items()},
-        "worlds": {name: stats["display_name"] for name, stats in load_attributes("worlds").items()}
+        "worlds": {name: stats["display_name"] for name, stats in load_attributes("worlds").items()},
+        "challenges": {name: rules["title"] for name, rules in CHALLENGES.items()}
     }
     # "</script>" inside a name would end the script early
     text = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")

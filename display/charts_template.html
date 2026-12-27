@@ -707,14 +707,16 @@ for (const run of DATA.runs) {
       game.run = run;
       game.id = `${run.name} ${source} ${game.level ?? run.played - games.length + i + 1}`;
       // Games from before there were worlds only have what made the level special
-      const special = game.special.filter(name => name !== "night").map(name => SPECIAL[name]);
+      const special = game.special.filter(name => name in SPECIAL && name !== "night").map(name => SPECIAL[name]);
       game.kind = DATA.worlds[game.world] ?? [game.special.includes("night") ? "Night" : "Day", ...special].join(", ");
+      // Special levels get rows of their own, besides their world
+      game.kinds = [game.kind, ...game.special.filter(name => name in DATA.challenges).map(name => `Special: ${DATA.challenges[name]}`)];
     });
   }
 }
 
 const gamesOf = run => state.source === "training" ? run.training_games : run.test_games;
-const ofKind = game => !state.kind || game.kind === state.kind;
+const ofKind = game => !state.kind || game.kinds.includes(state.kind);
 
 // Fills a table with sorted rows. "columns" have a title, a value to sort by, and what to show if that is something else.
 function fillSorted(table, rows, columns, sorting, again, onRow) {
@@ -746,7 +748,7 @@ function fillSorted(table, rows, columns, sorting, again, onRow) {
 }
 
 const KINDS = [
-  {key: "kind", title: "Kind of level", value: row => row.name, up: true, tip: "The world of the level. Runs from before there were worlds show what made it special."},
+  {key: "kind", title: "Kind of level", value: row => row.name, up: true, tip: "The world of the level, and below that the kinds of special levels, which are in any world. The rows of a world count its special levels too. Runs from before there were worlds show what made it special."},
   {key: "games", title: "Games", value: row => row.games, show: whole, tip: "How many games of this kind there are."},
   {key: "won", title: "Won", value: row => row.won, show: whole, tip: "How many of them it won."},
   {key: "lost", title: "Lost", value: row => row.games - row.won, show: whole, tip: "How many of them it lost."},
@@ -775,9 +777,9 @@ function fillOptions(select, options, value) {
 
 function fillGames() {
   const all = shown.flatMap(gamesOf), kinds = new Map(), plants = new Map();
-  for (const game of all) {
-    if (!kinds.has(game.kind)) kinds.set(game.kind, {name: game.kind, games: 0, won: 0});
-    const kind = kinds.get(game.kind);
+  for (const game of all) for (const name of game.kinds) {
+    if (!kinds.has(name)) kinds.set(name, {name, games: 0, won: 0});
+    const kind = kinds.get(name);
     kind.games++;
     kind.won += game.won;
   }
