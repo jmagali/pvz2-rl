@@ -9,6 +9,7 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - (G) for both: the zombies land in columns 4 to 7, at 2 cells per second. All ambushes are announced 2 seconds before they come, and take the place of other zombies of their wave.
 - "Raiding Party!" (Pirate Seas): 17 of 33 levels, 1 to 7 times, mostly 3 to 8 zombies, all Swashbucklers.
 - "Bot Swarm!" (Far Future): 21 of 33 levels, 1 to 8 times, mostly 4 to 10 zombies. 438 Bug Bot Imps, 36 Jetpack and a few others. They fall from the sky "past your defenses" and take about a second to charge up. (G): they land in columns 4 to 8.
+- "Low Tide!" (Big Wave Beach): 22 of 31 levels, 1 to 3 times, mostly 5 to 10 zombies. 157 Imp Mermaid, 55 plain, 42 cone, 30 bucket, 11 Octo, 8 Surfer. The water goes out, and they come up in random lanes on the wet sand. (G): anywhere between the tide line and the water, and one column stays wet.
 
 ## Planks (Pirate Seas)
 - The first five columns are the deck. After that there is a plank in 2 rows (14 levels), 3 (5), 4 (9), 5 (2) or none (1). Which rows: random in the endless zone.

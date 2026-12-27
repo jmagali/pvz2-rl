@@ -34,6 +34,7 @@
     "display_name": "Big Wave Beach",
     "mix": { "basic": 25, "conehead": 22, "buckethead": 17 },
     "food": 0.27,
+    "elements": { "low_tide": 0.71 },
     "water": true
   },
   "frostbite_caves": {

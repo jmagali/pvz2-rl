@@ -26,6 +26,8 @@ wet+=[random_level(np.random.default_rng(s),types,world='big_wave_beach') for s 
 tides=[l['water']['tides'] for l in wet]
 ok('one tide for every wave, starting at the tide line',all(len(l['water']['tides'])==len(l['waves']) and l['water']['tides'][0]==l['water']['tide_line'] for l in wet))
 ok('the tide is low (1), or from 3 columns up to the tide line',all(t==1 or 3<=t<=l['water']['tide_line'] for l in wet for t in l['water']['tides']))
+# The ambushes at low tide add to this
+tides=[l['water']['tides'] for l in wet if 'low_tide' not in l]
 steady=np.mean([len(set(t))==1 for t in tides]); changes=np.mean([a!=b for t in tides if len(set(t))>1 for a,b in zip(t,t[1:])]); low=np.mean([a==1 for t in tides if len(set(t))>1 for a in t])
 ok(f'{steady:.0%} never move; the others change at {changes:.0%} of the waves (58% on day 30) and are low in {low:.0%} (30%)',.2<steady<.32 and .4<changes<.7 and .15<low<.4)
 

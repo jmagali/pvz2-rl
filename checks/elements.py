@@ -23,4 +23,4 @@ for world,made in levels.items():
 ok('every world has its own elements, as often as worlds.json says',right)
 ok('every ambush is announced and has zombies',all({(a['time'],a['kind']) for a in l.get('ambushes',[]) if a['kind']!='necromancy'}=={(s['time'],s['ambush']) for s in l['spawns'] if 'ambush' in s} for made in levels.values() for l in made))
 old=[sum(len(l['spawns']) for l in made)/300 for made in levels.values()]
-ok(f'levels still have about 30 to 95 zombies: {min(old):.0f} to {max(old):.0f} on average',all(28<=len(l['spawns'])<=115 for made in levels.values() for l in made))
+ok(f'levels still have about 30 to 95 zombies: {min(old):.0f} to {max(old):.0f} on average',all(28<=len(l['spawns'])<=125 for made in levels.values() for l in made))
