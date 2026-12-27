@@ -12,7 +12,7 @@
     { "plants": [ "sunflower", "potatomine", "bloomerang", "iceberglettuce", "repeater", "wintermelon" ], "choice": 0 }
   ],
   "far_future": [
-    { "plants": [ "sunflower", "peashooter", "laserbean", "bonkchoy", "wallnut" ], "choice": 0 }
+    { "plants": [ "sunflower", "peashooter", "laserbean", "blover", "bonkchoy", "wallnut" ], "choice": 0 }
   ],
   "dark_ages": [
     { "plants": [ "sunshroom", "sunbean", "fumeshroom", "wallnut", "hypnoshroom", "gravebuster" ], "choice": 0 },

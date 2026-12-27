@@ -37,11 +37,11 @@
       },
       {
         "wave": 5,
-        "plants": { "bonkchoy": [21, 5], "spikeweed": [21, 10], "citron": [16, 10], "infinut": [16, 5] }
+        "plants": { "bonkchoy": [21, 5], "spikeweed": [21, 10], "citron": [16, 10], "infinut": [16, 5], "blover": [10, 1] }
       },
       {
         "wave": 6,
-        "plants": { "bonkchoy": [19, 5], "spikeweed": [19, 10], "citron": [14, 10], "infinut": [14, 5] }
+        "plants": { "bonkchoy": [19, 5], "spikeweed": [19, 10], "citron": [14, 10], "infinut": [14, 5], "blover": [10, 1], "empeach": [10, 1] }
       }
     ]
   ],

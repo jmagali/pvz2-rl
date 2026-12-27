@@ -39,7 +39,7 @@ def em_peach_placed(game, plant, before):
             if game.zombie_types[zombie.name]["machine"] and not zombie.stunned:
                 game.stun(zombie, seconds * (2 if zombie.chilled or zombie.slowed else 1))
                 game.show("sparks", zombie.x - 0.2, zombie.row, 1, 1, 1)
-        game.show_area("pulse", plant.row, plant.col, *area)
+    game.show("pulse", plant.col - 2, plant.row - 2, 5, 5)
     game.lose(plant)
 
 # Also goes under a plant that stands there, but not on a tile that is special already

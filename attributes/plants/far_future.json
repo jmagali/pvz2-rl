@@ -61,7 +61,7 @@
     "sun_cost": 25,
     "seed_recharge_time": 25,
     "max_health": 300,
-    "range": "area",
+    "range": "close",
     "target": "all_machines_in_area",
     "off_time": 10,
     "single_use": true
