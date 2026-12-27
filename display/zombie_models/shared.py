@@ -195,3 +195,58 @@ def thrown(draw, width=0.35, arc=0.8):
         place = box.left + box.width * done, box.top + box.height * done - arc * size * 4 * done * (1 - done)
         screen.blit(model, model.get_rect(center=place))
     return show
+
+# A sun that is pulled in
+def stolen_sun(canvas):
+    circle(canvas, "#FFB21F", (100, 100), 78)
+    circle(canvas, "#FFE04A", (100, 100), 54)
+
+STOLEN_SUN = thrown(stolen_sun, 0.4, 0)
+
+# Notes that float up, all over the box
+def music(screen, box, size, strength):
+    for i in range(max(round(box.width * box.height / size ** 2 * 1.5), 3)):
+        x = box.left + (i * 0.618 % 1) * box.width
+        y = box.top + ((i * 0.414 + 0.6 * strength) % 1) * box.height
+        colour, unit = ("#FF6FC4", "#6FE3F0", "#FFE04A")[i % 3], size * 0.05
+        pygame.draw.line(screen, colour, (x + unit, y), (x + unit, y - 4 * unit), max(round(unit / 2), 1))
+        pygame.draw.circle(screen, colour, (x, y), unit * 1.2)
+
+# ---- Special zombies ----
+
+# A zombie in the clothes of its world, apart from what is given. "extra" and "on_head" are functions(canvas, look) that draw
+# more over its clothes and its head.
+def dressed(canvas, look, suit=None, trousers=None, skin=None, dress=None, hat=None, extra=None, on_head=None, arms="reach", legs=True):
+    clothes = clothes_of(look.world)
+    def body(canvas, look):
+        for draw in (dress or getattr(clothes, "dress", None), extra):
+            if draw:
+                draw(canvas, look)
+    def head(canvas, look):
+        for draw in (hat or getattr(clothes, "hat", None), on_head):
+            if draw:
+                draw(canvas, look)
+    return figure(canvas, look, suit, trousers, skin, body, head, arms, legs)
+
+def nothing(canvas, look):
+    pass
+
+def eyes(canvas, y=58):
+    draw_eyes(canvas, (80, y, 13), (108, y, 13), look=(-1, 0))
+
+# One eye or two for a small animal, looking to the left
+def eye(canvas, x, y, radius=9):
+    draw_eyes(canvas, (x, y, radius), look=(-1, 0))
+
+# A zombie with a much stronger flag than a Flag Zombie: it has two tails, and is on a longer pole
+def rally(canvas, look):
+    clothes = clothes_of(look.world)
+    colour = getattr(clothes, "FLAG", FLAG_COLOUR)
+    end = round(5 * look.swing)
+    pygame.draw.line(canvas, WOOD, (142, 136), (142, 6), 9)
+    polygon(canvas, colour, (142, 6), (198, 8 + end), (184, 38 + end), (198, 70 + end), (142, 66))
+    getattr(clothes, "flag", brain)(canvas, 164, 36 + end // 2)
+    # It runs, with a band across its chest
+    skin = dressed(canvas, look, extra=lambda canvas, look: line(canvas, colour, (78, 90), (122, 138), 11))
+    pygame.draw.line(canvas, skin, (118, 98), (142, 114), 13)
+    circle(canvas, skin, (142, 114), 10)
