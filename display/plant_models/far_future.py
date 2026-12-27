@@ -40,16 +40,35 @@ def draw_infi_nut(canvas, damaged=0):
         pygame.draw.line(canvas, "#8CC3D6" if damaged else "#1F8FC0", (100 - half, y), (100 + half, y), 3)
     draw_eyes(canvas, (80, 78, 17), (120, 78, 17))
 
+# A blade of grass that holds up a big lens
+def draw_magnifying_grass(canvas, empty=0):
+    for end, width in (((60, 120), 13), ((136, 126), 13), ((84, 104), 11)):
+        pygame.draw.line(canvas, LEAF, (100, 180), end, width)
+    pygame.draw.line(canvas, "#6DBB3C", (100, 182), (104, 116), 17)
+    pygame.draw.circle(canvas, "#4C7F2A", (106, 74), 57)
+    pygame.draw.circle(canvas, "#C9B2F0" if empty else "#B7ECFA", (106, 74), 45)
+    pygame.draw.arc(canvas, "#FFFFFF", (72, 40, 68, 68), 1.8, 2.9, 7)
+    draw_eyes(canvas, (92, 78, 15), (126, 78, 15), look=(1, 0))
+
 MODELS = {
     "laserbean": draw_laser_bean,
     "citron": draw_citron,
-    "infinut": draw_infi_nut
+    "infinut": draw_infi_nut,
+    "magnifyinggrass": draw_magnifying_grass
 }
 
 def draw_plasma(canvas):
     draw_ball(canvas, "#3FD0E0", "#8CEBF5")
     pygame.draw.circle(canvas, "#D9FBFF", (108, 104), 44)
 
+RAINBOW = "#F0503C", "#F6A93B", "#F2E14B", "#5BD75B", "#4F9BEE", "#A45BE0"
+
+def draw_bolt(canvas):
+    for i, colour in enumerate(RAINBOW):
+        pygame.draw.line(canvas, colour, (24, 62 + i * 15), (172, 62 + i * 15), 16)
+    pygame.draw.circle(canvas, "#FFFFFF", (164, 100), 30)
+
 SHOTS = {
-    "citron": (draw_plasma, 0.34, False)
+    "citron": (draw_plasma, 0.34, False),
+    "magnifyinggrass": (draw_bolt, 0.42, False)
 }

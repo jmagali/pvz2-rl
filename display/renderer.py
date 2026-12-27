@@ -776,6 +776,12 @@ def show_beam(screen, box, size, strength):
         thickness = max(round(size * height * strength), 1)
         pygame.draw.rect(screen, colour, (box.left, box.centery - thickness // 2 - size // 9, box.width, thickness))
 
+# Like a beam, in the colours of the rainbow
+def show_rainbow(screen, box, size, strength):
+    thick = max(round(size * 0.07), 1)
+    for i, colour in enumerate(("#F0503C", "#F6A93B", "#F2E14B", "#5BD75B", "#4F9BEE", "#A45BE0")):
+        pygame.draw.rect(screen, colour, (box.left, box.centery - size // 5 + (i - 3) * thick, box.width, thick))
+
 # A ring that grows until it fills the box
 def show_shockwave(screen, box, size, strength):
     ring = box.scale_by(1 - 0.7 * strength)
@@ -940,6 +946,7 @@ EFFECTS = {
     "gas": show_gas,
     "fumes": show_fumes,
     "beam": show_beam,
+    "rainbow": show_rainbow,
     "shockwave": show_shockwave,
     "swipe": show_swipe,
     "lightning": show_lightning,

@@ -14,6 +14,7 @@ Each world has a module with RULES = {plant name: {moment: function}}. game.py c
     makes(game, plant)               Returns how much sun it makes now. Without this, it is sun_amount.
     fits(game, row, col)             Returns whether it can be planted there. Without this, every free tile will do.
     lies(game, patch)                Every tick for what it left on the ground, such as lava. See Game.cover.
+    aimed(game, plant, row, col)     A person clicked it and then this tile, for plants that can be fired at any tile.
     look(game, plant)                Returns which version of its drawing to show. Only the window asks for this.
 
 The functions use the methods of Game without an underscore, such as game.damage or game.shoot. They must not import
@@ -31,7 +32,7 @@ from simulation.plant_rules import (
 )
 
 MOMENTS = (
-    "placed", "act", "shot", "fly", "hit", "stepped_on", "blocks", "bitten", "eaten", "makes", "fits", "lies", "look"
+    "placed", "act", "shot", "fly", "hit", "stepped_on", "blocks", "bitten", "eaten", "makes", "fits", "lies", "aimed", "look"
 )
 
 RULES = {}

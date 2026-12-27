@@ -34,6 +34,7 @@ PLANT_DEFAULTS = {
     "fire": False,          # Whether it is a fire plant, which cold winds can't freeze
     "warm_interval": None,  # On cold levels: how often it warms the 3 x 3 tiles around it
     "manual": False,        # Whether it only shoots when a person clicks it. The AI can't bring these.
+    "fire_cost": 0,         # How much sun that takes every time
     # Being used up
     "fuse_time": None,      # Explodes once after this time
     "arm_time": None,       # Mines can't explode until this time has passed
@@ -399,16 +400,31 @@ class Game:
         sun.flying = to_ticks(SUN_FLY)
         return True
 
-    # Shoots with a plant that waits for a click. Returns whether it was loaded.
-    def fire(self, row, col):
+    # Whether a plant that waits for a click stands here, is loaded and has enough sun for its shot
+    def can_fire(self, row, col):
         plant = self.grid[row][col]
         if self.status != PLAYING or plant is None or plant.timer > 0 or self.is_frozen(plant):
             return False
         stats = self.plant_types[plant.type]
-        if not stats["manual"]:
+        # A shot counts for the limit of a special level too
+        left = min(self.sun, self.level.get("spend_limit", math.inf) - self.sun_spent)
+        return stats["manual"] and stats["fire_cost"] <= left
+    
+    # Shoots with it. Some also need a target, as (row, column). Returns whether that was possible.
+    def fire(self, row, col, target=None):
+        if not self.can_fire(row, col):
+            return False
+        plant = self.grid[row][col]
+        stats = self.plant_types[plant.type]
+        if stats["aimed"] and target is None:
             return False
         self._sort_zombies()
-        self.shoot(plant, row, col + 0.5)
+        if stats["aimed"]:
+            stats["aimed"](self, plant, *target)
+        else:
+            self.shoot(plant, row, col + 0.5)
+        self.sun -= stats["fire_cost"]
+        self.sun_spent += stats["fire_cost"]
         plant.timer = to_ticks(stats["attack_interval"])
         return True
     
