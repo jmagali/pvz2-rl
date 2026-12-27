@@ -1,0 +1,374 @@
+{
+  "ancient_egypt": [
+    [
+      {
+        "wave": 0,
+        "plants": { "wallnut": [1, null], "bloomerang": [1, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "repeater": [1, null], "kernelpult": [1, null], "peapod": [1, null], "melonpult": [1, null] }
+      }
+    ]
+  ],
+  "pirate_seas": [
+    [
+      {
+        "wave": 0,
+        "plants": { "wallnut": [1, null], "potatomine": [1, null], "kernelpult": [1, null], "snapdragon": [1, null], "spikeweed": [1, null] }
+      }
+    ]
+  ],
+  "wild_west": [
+    [
+      {
+        "wave": 0,
+        "plants": { "bonkchoy": [1, null], "stallia": [1, null], "celerystalker": [1, null], "shadowshroom": [1, null], "hurrikale": [1, null] }
+      }
+    ]
+  ],
+  "far_future": [
+    [
+      {
+        "wave": 0,
+        "plants": { "bonkchoy": [24, 5], "spikeweed": [24, 10], "citron": [18, 10], "infinut": [18, 5] }
+      },
+      {
+        "wave": 5,
+        "plants": { "bonkchoy": [21, 5], "spikeweed": [21, 10], "citron": [16, 10], "infinut": [16, 5] }
+      },
+      {
+        "wave": 6,
+        "plants": { "bonkchoy": [19, 5], "spikeweed": [19, 10], "citron": [14, 10], "infinut": [14, 5] }
+      }
+    ]
+  ],
+  "dark_ages": [
+    [
+      {
+        "wave": 0,
+        "plants": { "hypnoshroom": [34, 5], "puffshroom": [28, null], "cabbagepult": [21, 5], "gravebuster": [17, 1] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "fumeshroom": [33, 5], "peanut": [33, 15], "gravebuster": [17, 2], "puffshroom": [17, 25] }
+      }
+    ]
+  ],
+  "big_wave_beach": [
+    [
+      {
+        "wave": 0,
+        "plants": { "repeater": [25, 5], "peashooter": [15, 5] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "tanglekelp": [55, 10], "peashooter": [27, 10], "wallnut": [18, 5] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "peashooter": [45, null], "bowlingbulb": [36, null], "lilypad": [18, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "peashooter": [36, null], "bowlingbulb": [29, null], "tanglekelp": [21, null], "lilypad": [14, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "guacodile": [71, 10], "tanglekelp": [29, null] }
+      },
+      {
+        "wave": 2,
+        "plants": { "guacodile": [67, 10], "tanglekelp": [28, null], "lilypad": [5, null] }
+      },
+      {
+        "wave": 10,
+        "plants": { "guacodile": [55, 10], "tanglekelp": [23, null], "magnetshroom": [18, 2], "lilypad": [4, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "homingthistle": [43, 6], "iceberglettuce": [34, 5], "lilypad": [22, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "wallnut": [27, 5], "lilypad": [6, null] }
+      }
+    ]
+  ],
+  "frostbite_caves": [
+    [
+      {
+        "wave": 0,
+        "plants": { "peashooter": [34, 7], "hurrikale": [31, 2], "repeater": [27, 5], "spikeweed": [8, 8] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "pepperpult": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "pepperpult": [99, null], "cabbagepult": [1, null] }
+      },
+      {
+        "wave": 4,
+        "plants": { "pepperpult": [98, null], "cabbagepult": [1, null], "bonkchoy": [1, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "pepperpult": [38, 7], "bonkchoy": [25, 7], "wallnut": [19, 7], "hurrikale": [13, null], "potatomine": [5, 3] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "peashooter": [60, null], "chardguard": [40, null] }
+      },
+      {
+        "wave": 6,
+        "plants": { "hotpotato": [67, null], "peashooter": [20, null], "chardguard": [13, null] }
+      },
+      {
+        "wave": 8,
+        "plants": { "hotpotato": [63, null], "peashooter": [19, null], "threepeater": [19, null], "chardguard": [13, null] }
+      },
+      {
+        "wave": 10,
+        "plants": { "hotpotato": [67, null], "threepeater": [20, null], "chardguard": [13, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "bloomerang": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "stunion": [60, null], "bloomerang": [40, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "citron": [67, null], "stunion": [20, null], "bloomerang": [13, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "firepeashooter": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "firepeashooter": [75, null], "spikerock": [25, null] }
+      },
+      {
+        "wave": 6,
+        "plants": { "snapdragon": [43, 2], "firepeashooter": [43, null], "spikerock": [14, null] }
+      },
+      {
+        "wave": 10,
+        "plants": { "snapdragon": [30, 2], "magnetshroom": [30, 2], "firepeashooter": [30, null], "spikerock": [10, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "rotobaga": [100, null] }
+      },
+      {
+        "wave": 3,
+        "plants": { "rotobaga": [55, null], "stunion": [45, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "pepperpult": [89, null], "rotobaga": [6, null], "stunion": [5, null] }
+      }
+    ]
+  ],
+  "lost_city": [
+    [
+      {
+        "wave": 0,
+        "plants": { "lavaguava": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "lavaguava": [75, null], "redstinger": [25, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "akee": [100, null] }
+      },
+      {
+        "wave": 2,
+        "plants": { "akee": [55, null], "redstinger": [27, null], "wallnut": [18, 5] }
+      },
+      {
+        "wave": 6,
+        "plants": { "akee": [46, null], "redstinger": [23, null], "wallnut": [15, 5], "cherrybomb": [15, null] }
+      },
+      {
+        "wave": 11,
+        "plants": { "akee": [55, null], "redstinger": [27, null], "cherrybomb": [18, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "endurian": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "endurian": [31, null], "snapdragon": [23, null], "cherrybomb": [23, 1], "spikerock": [23, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "spikerock": [28, null], "redstinger": [20, null], "akee": [20, null], "repeater": [16, null], "melonpult": [16, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "redstinger": [1, null], "akee": [1, null], "stallia": [1, null] }
+      }
+    ]
+  ],
+  "neon_mixtape_tour": [
+    [
+      {
+        "wave": 0,
+        "plants": { "stallia": [20, null] }
+      },
+      {
+        "wave": 4,
+        "plants": { "chardguard": [16, null], "stallia": [16, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "celerystalker": [100, null] }
+      },
+      {
+        "wave": 2,
+        "plants": { "celerystalker": [50, null], "thymewarp": [50, null] }
+      },
+      {
+        "wave": 3,
+        "plants": { "phatbeet": [71, null], "celerystalker": [14, null], "thymewarp": [14, null] }
+      },
+      {
+        "wave": 10,
+        "plants": { "phatbeet": [56, null], "spikerock": [22, null], "celerystalker": [11, null], "thymewarp": [11, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "phatbeet": [29, null] }
+      },
+      {
+        "wave": 2,
+        "plants": { "phatbeet": [25, null], "garlic": [13, 2] }
+      },
+      {
+        "wave": 3,
+        "plants": { "phatbeet": [22, null], "celerystalker": [11, null], "garlic": [11, 2] }
+      },
+      {
+        "wave": 4,
+        "plants": { "thymewarp": [36, null], "phatbeet": [14, null], "celerystalker": [7, null], "garlic": [7, 2] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "sporeshroom": [100, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "sporeshroom": [90, null], "cherrybomb": [10, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "fumeshroom": [32, null], "sporeshroom": [32, null], "garlic": [26, null], "cherrybomb": [10, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "fumeshroom": [27, null], "sporeshroom": [27, null], "garlic": [23, null], "intensivecarrot": [14, null], "cherrybomb": [9, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "fumeshroom": [1, null], "phatbeet": [1, null], "celerystalker": [1, null] }
+      }
+    ]
+  ],
+  "jurassic_marsh": [
+    [
+      {
+        "wave": 0,
+        "plants": { "melonpult": [30, null], "garlic": [30, null] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "primalwallnut": [100, null] }
+      },
+      {
+        "wave": 1,
+        "plants": { "primalwallnut": [67, null], "primalpeashooter": [33, null] }
+      },
+      {
+        "wave": 4,
+        "plants": { "primalwallnut": [59, null], "primalpeashooter": [29, null], "cherrybomb": [12, null] }
+      },
+      {
+        "wave": 5,
+        "plants": { "primalwallnut": [52, null], "primalpeashooter": [26, null], "cherrybomb": [11, null], "magnetshroom": [11, 2] }
+      }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "primalwallnut": [33, null] }
+      },
+      {
+        "wave": 3,
+        "plants": { "spikerock": [25, null], "primalwallnut": [25, null] }
+      }
+    ]
+  ],
+  "modern_day": [
+    [
+      {
+        "wave": 0,
+        "plants": { "snapdragon": [1, null], "lightningreed": [1, null], "endurian": [1, null], "intensivecarrot": [1, null], "shrinkingviolet": [1, null] }
+      }
+    ]
+  ]
+}
