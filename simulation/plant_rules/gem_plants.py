@@ -127,7 +127,7 @@ def lava_guava_lies(game, patch):
 def shrinking_violet_stepped_on(game, plant, zombie):
     stats = game.plant_types[plant.type]
     for other in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
-        if not other.frozen and not other.stunned:
+        if not other.frozen and not other.stunned and not game.resists(other, "shrink"):
             other.weakness = stats["shrunk_weakness"]
             other.bite = stats["shrunk_bite"]
             game.stun(other, stats["shrink_time"])

@@ -3,11 +3,12 @@ import math
 from simulation.attributes import load_attributes
 from simulation.levels import GRAVE_COLUMNS, NIGHT_SHARE, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, FROST_STAGES, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    BLAST_SECONDS, Effect, FROST_STAGES, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
+from simulation.zombie_rules import ZOMBIE_MOMENTS, ZOMBIE_RULES
 
 # Most plants that can be brought into a level
 SEED_SLOTS = 7
@@ -52,7 +53,9 @@ PLANT_DEFAULTS = {
     "on_ice": False,        # Whether it goes on top of a plant in ice, like Hot Potato
     "carries": False,       # Whether other plants can stand on it, like on a Lily Pad
     "night": False,         # Whether it belongs to the night, like mushrooms
-    "blocks_zombies": True
+    "blocks_zombies": True,
+    "tall": False,          # Whether zombies can't fly, jump or swing over it
+    "spiky": False          # Whether it breaks barrels and other things that roll over it
 }
 
 # How far apart the peas of one shot fly, in cells
@@ -79,7 +82,9 @@ class Game:
         self.plant_types = [
             PLANT_DEFAULTS | dict.fromkeys(MOMENTS) | stats | RULES.get(name, {}) for name, stats in plants.items()
         ]
-        self.zombie_types = load_attributes("zombies")
+        self.zombie_types = {
+            name: dict.fromkeys(ZOMBIE_MOMENTS) | stats | ZOMBIE_RULES.get(name, {}) for name, stats in load_attributes("zombies").items()
+        }
         
         if level == RANDOM_LEVEL:
             self.level = random_level(rng, self.zombie_types, rows, night_share)
@@ -113,8 +118,12 @@ class Game:
         self.zombies = []
         # The same zombies for each row, which saves looking through all of them for every plant and projectile
         self.in_row = [[] for _ in range(rows)]
+        # The ones that can stop projectiles that aren't aimed at them
+        self.covering = []
         # Zombies that changed sides
         self.allies = []
+        # Plants that are enchanted or lulled
+        self.stuck = []
         self.projectiles = []
         self.effects = []
         # What lies on the tiles, as {(kind, row, column): Patch}
@@ -127,7 +136,7 @@ class Game:
             self.add_graves(self.level["graves"]["start"])
             self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
         # The blocks around frozen plants, as {(row, column): Ice}, and the cold winds that have yet to come
-        self.ice = {}
+        self.ice = {}   # Also other things that hold a plant, see Ice in pieces.py
         self.winds = sorted(self.level.get("wind", []), key=lambda wind: wind["time"])
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
@@ -180,11 +189,12 @@ class Game:
         coming = to_ticks(self.waves[come]["time"])
         return (come + (self.ticks - last) / (coming - last)) / len(self.waves)
     
-    # Health of every zombie that is still alive or has yet to spawn
+    # Health of every zombie that is still alive or has yet to spawn. The ones that other zombies bring don't count, because
+    # nobody knows how many there will be.
     @property
     def zombie_health_left(self):
         waiting = sum(self.zombie_types[spawn["zombie"]]["max_health"] for spawn in self.spawns[self.next_spawn:])
-        return waiting + sum(zombie.health for zombie in self.zombies)
+        return waiting + sum(zombie.health for zombie in self.zombies if not zombie.summoned)
     
     # ---- What a player does ----
     
@@ -363,9 +373,68 @@ class Game:
         stats = self.plant_types[plant.type]
         return plant.timer > 0 and bool(stats["sleep_time"] or stats["arm_time"])
     
-    # Whether it is stuck in a block of ice, and can't do anything
+    # Whether it is stuck in a block of ice or under a spell, and can't do anything
     def is_frozen(self, plant):
-        return (plant.row, plant.col) in self.ice
+        return (plant.row, plant.col) in self.ice or plant in self.stuck
+    
+    # Turns a plant into a sheep until this zombie is gone
+    def enchant(self, plant, zombie):
+        plant.enchanted = zombie
+        if plant not in self.stuck:
+            self.stuck.append(plant)
+    
+    # Lets a plant do nothing for a while. A second time only makes it last as long as the longer one.
+    def lull(self, plant, seconds):
+        plant.lulled = max(plant.lulled, to_ticks(seconds))
+        if plant not in self.stuck:
+            self.stuck.append(plant)
+    
+    def _update_stuck(self):
+        for plant in self.stuck:
+            plant.lulled = max(plant.lulled - 1, 0)
+            # Mowers and other zombies can also end it
+            if plant.enchanted and (plant.enchanted.health <= 0 or plant.enchanted.charmed):
+                plant.enchanted = None
+        self.stuck = [
+            plant for plant in self.stuck
+            if (plant.lulled or plant.enchanted) and any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads))
+        ]
+    
+    # Moves a plant to a free tile. What holds it stays behind, and so does a Lily Pad.
+    def move_plant(self, plant, row, col):
+        self.grid[plant.row][plant.col] = None
+        self.ice.pop((plant.row, plant.col), None)
+        self.tops[plant.row][plant.col] = None
+        plant.row, plant.col = row, col
+        self.grid[row][col] = plant
+    
+    # A zombie destroys a plant without eating it. The one in water without anything on it can be a Lily Pad.
+    def crush(self, plant):
+        if not any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads, self.tops)):
+            return
+        self.lose(plant)
+        if not self.plant_types[plant.type]["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
+            self.cover("fallen", plant.row, plant.col, plant.type)
+    
+    # A zombie hurts a plant without eating it. What holds the plant takes the damage first. Returns whether the plant is gone.
+    def hurt_plant(self, plant, amount):
+        block = self.ice.get((plant.row, plant.col)) if self.ice else None
+        if block is not None and self.tops[plant.row][plant.col] is not plant:
+            self.damage_obstacle(block, amount)
+            return False
+        plant.health -= amount
+        if plant.health > 0:
+            return False
+        self.crush(plant)
+        return True
+    
+    # The closest plant that is so tall that zombies can't get over it, on the way from x to the left as far as "end"
+    def tall_plant(self, row, x, end):
+        for col in range(min(int(x), self.cols - 1), max(int(end), 0) - 1, -1):
+            plant = self.grid[row][col]
+            if plant is not None and self.plant_types[plant.type]["tall"]:
+                return plant
+        return None
     
     # How much sun it makes at a time
     def sun_from(self, plant):
@@ -426,6 +495,13 @@ class Game:
             if obstacle.row == row and obstacle.x <= right and obstacle.x + ZOMBIE_WIDTH >= left
         ]
     
+    # The plant or Lily Pad that a zombie touches with its front edge, or None
+    def plant_at(self, row, x):
+        if not 0 <= x < self.cols:
+            return None
+        # Plants can stand on a Lily Pad, and zombies can only reach it while it floats
+        return self.grid[row][int(x)] or (self.pads[row][int(x)] if self.is_wet(int(x)) else None)
+    
     # Whether there is a zombie, a grave or ice to shoot at in a row, between these two positions
     def has_target(self, row, left, right):
         return bool(self.zombies_between(row, left, right) or self.obstacles_between(row, left, right))
@@ -458,12 +534,17 @@ class Game:
         for row in rows:
             self.show("cold_wind", 0, row, self.cols, 1, WIND_SECONDS)
             for plant in self.grid[row]:
-                if plant is None or self.is_frozen(plant) or self.plant_types[plant.type]["fire"]:
-                    continue
-                plant.frost += 1
-                if plant.frost == FROST_STAGES:
-                    plant.frost = 0
-                    self.ice[row, plant.col] = Ice(row, plant.col)
+                if plant is not None:
+                    self.add_frost(plant)
+    
+    # Fire plants don't mind, and what is stuck already can't get colder
+    def add_frost(self, plant):
+        if self.is_frozen(plant) or self.plant_types[plant.type]["fire"]:
+            return
+        plant.frost += 1
+        if plant.frost == FROST_STAGES:
+            plant.frost = 0
+            self.ice[plant.row, plant.col] = Ice(plant.row, plant.col)
     
     # Heat for the plants around a tile. A pulse takes away one stage of frost, or a part of the ice. An explosion ends all of it.
     def warm(self, row, col, rows_each_side, behind, ahead, explosion=False):
@@ -471,8 +552,10 @@ class Game:
             for plant in self.grid[near][max(col - behind, 0):col + ahead + 1]:
                 if plant is None:
                     continue
-                if self.is_frozen(plant):
-                    self.damage_obstacle(self.ice[near, plant.col], ICE_HEALTH if explosion else MELT_DAMAGE)
+                block = self.ice.get((near, plant.col))
+                if block is not None:
+                    if block.kind == "ice":
+                        self.damage_obstacle(block, ICE_HEALTH if explosion else MELT_DAMAGE)
                 elif plant.frost:
                     plant.frost = 0 if explosion else plant.frost - 1
     
@@ -482,13 +565,23 @@ class Game:
         if self.ice.pop((ice.row, ice.col), None):
             self.tops[ice.row][ice.col] = None
             plant = self.grid[ice.row][ice.col]
-            if self.plant_types[plant.type]["sun_amount"]:
+            if ice.kind == "ice" and self.plant_types[plant.type]["sun_amount"]:
                 plant.timer = 0
     
     # ---- Hurting zombies ----
     
+    # Whether this does nothing to a zombie, such as "freeze" or "push"
+    def resists(self, zombie, kind):
+        stats = self.zombie_types[zombie.name]
+        return stats["thing"] or zombie.shielded > 0 or kind in stats["immune"]
+    
     # "thaws" is for fire
     def damage(self, zombie, amount, thaws=False):
+        if zombie.shielded:
+            return
+        rule = self.zombie_types[zombie.name]["hurt"]
+        if rule:
+            amount = rule(self, zombie, amount, thaws)
         if zombie.sun_left > 0:
             self._drop_sun(zombie, min(amount * zombie.weakness, zombie.health))
         zombie.health -= amount * zombie.weakness
@@ -512,41 +605,66 @@ class Game:
     
     # Ice, which fire can melt
     def freeze(self, zombie, seconds):
+        self._cool(zombie)
+        # Zombies from the ice age only get slower
+        if self.resists(zombie, "freeze"):
+            self.chill(zombie, seconds)
+            return
         zombie.frozen = max(zombie.frozen, to_ticks(seconds))
         zombie.eating = False
     
+    def _cool(self, zombie):
+        rule = self.zombie_types[zombie.name]["cooled"]
+        if rule and not zombie.shielded:
+            rule(self, zombie)
+    
     # Butter, gas or a blow
     def stun(self, zombie, seconds, butter=False):
+        if self.resists(zombie, "stun"):
+            return
         zombie.stunned = max(zombie.stunned, to_ticks(seconds))
         zombie.buttered = butter
         zombie.eating = False
     
     # Half speed because of cold, which fire can end
     def chill(self, zombie, seconds):
+        self._cool(zombie)
+        if self.resists(zombie, "chill"):
+            return
         zombie.chilled = max(zombie.chilled, to_ticks(seconds))
     
     # Half speed for any other reason
     def slow(self, zombie, seconds):
+        if self.resists(zombie, "chill"):
+            return
         zombie.slowed = max(zombie.slowed, to_ticks(seconds))
     
     # "damage" is per second
     def poison(self, zombie, seconds, damage):
+        if self.resists(zombie, "poison"):
+            return
         zombie.poisoned = max(zombie.poisoned, to_ticks(seconds))
         zombie.poison = damage
     
     # Not further than the right edge of the lawn
     def push_back(self, zombie, cells):
+        if self.resists(zombie, "push"):
+            return
         zombie.x = min(zombie.x + cells, float(self.cols))
         zombie.eating = False
     
     # The same, but spread over some seconds in which it can't walk or eat
     def blow_back(self, zombie, cells, seconds):
+        if self.resists(zombie, "push"):
+            return
         # One tick more, so that the window can still tell in the last one that the wind moved it
         zombie.blown = to_ticks(seconds) + 1
         zombie.wind = cells / seconds
         zombie.eating = False
     
     def move_row(self, zombie, row):
+        if self.resists(zombie, "lane"):
+            return
         if zombie in self.in_row[zombie.row]:
             self.in_row[zombie.row].remove(zombie)
         zombie.row = row
@@ -555,9 +673,101 @@ class Game:
     
     # Makes a zombie fight on our side. It joins the allies once all zombies have moved.
     def charm(self, zombie):
+        if self.resists(zombie, "charm"):
+            return
         zombie.charmed = True
         zombie.eating = False
         zombie.rising = 0
+    
+    # ---- What zombies can do ----
+    
+    # Brings another zombie or thing onto the lawn, and returns it. Without a file for it or outside the lawn, nothing happens.
+    def add_zombie(self, name, row, x=None, summoned=True, owner=None):
+        if name not in self.zombie_types or not 0 <= row < self.rows:
+            return None
+        stats = self.zombie_types[name]
+        zombie = Zombie(name, row, float(self.cols if x is None else x), stats["max_health"], summoned=summoned, owner=owner)
+        zombie.flying = stats["flying"]
+        self.zombies.append(zombie)
+        self.in_row[row].append(zombie)
+        if stats["spawned"]:
+            stats["spawned"](self, zombie)
+        return zombie
+    
+    # Throws a zombie through the air, so that it lands at x in this row. Tall plants stop it, unless it flies over everything.
+    def throw(self, zombie, row, x, seconds, height=1.0, over_tall=False):
+        tall = None if over_tall or x >= zombie.x else self.tall_plant(row, zombie.x, x)
+        x = max(x, tall.col + 1.0) if tall else x
+        zombie.flight = Flight(max(to_ticks(seconds), 1), max(to_ticks(seconds), 1), (zombie.x, zombie.row), height)
+        zombie.row, zombie.x, zombie.eating = row, float(x), False
+        self._sort_zombies()
+    
+    def _fly_on(self, zombie):
+        zombie.flight.ticks -= 1
+        if zombie.flight.ticks <= 0:
+            zombie.flight = None
+            zombie.came_from = None
+            self._sort_zombies()
+            rule = self.zombie_types[zombie.name]["landed"]
+            if rule:
+                rule(self, zombie)
+    
+    # Turns it into another zombie that stands in the same place, with the health of that one or as much as is given
+    def turn_into(self, zombie, name, health=None):
+        if name in self.zombie_types:
+            zombie.name, zombie.flying = name, self.zombie_types[name]["flying"]
+            zombie.health = self.zombie_types[name]["max_health"] if health is None else health
+    
+    # How fast it walks now, in cells per second, apart from the cold
+    def speed_of(self, zombie):
+        return self.zombie_types[zombie.name]["speed"] if zombie.pace is None else zombie.pace
+    
+    # Whether it flies over this plant
+    def flies_over(self, zombie, plant):
+        rules = self.plant_types[plant.type]
+        return zombie.flying is not None and not rules["tall"] and (zombie.flying == "high" or not rules["blocks_zombies"])
+    
+    # What an ordinary zombie does: it eats the plant in front of it, or walks on
+    def advance(self, zombie, time):
+        stats = self.zombie_types[zombie.name]
+        plant = self.plant_at(zombie.row, zombie.x)
+        if plant is not None and not self.flies_over(zombie, plant):
+            block = self.ice.get((plant.row, plant.col)) if self.ice else None
+            rules = self.plant_types[plant.type]
+            if block is None and not zombie.flying and rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
+                zombie.eating = False
+                return
+            if stats["meets"] and stats["meets"](self, zombie, plant, time):
+                return
+            if stats["smash"]:
+                self._smash(zombie, plant, time)
+                return
+            bite = stats["damage_per_second"] * zombie.bite * time
+            # What holds the plant is in the way, even around plants that zombies otherwise walk over. A Hot Potato on it goes first.
+            if block is not None:
+                zombie.eating = True
+                potato = self.tops[plant.row][plant.col]
+                if potato is not None:
+                    self._bite(zombie, potato, bite)
+                else:
+                    self.damage_obstacle(block, bite)
+                return
+            if rules["blocks"](self, plant, zombie) if rules["blocks"] else rules["blocks_zombies"]:
+                zombie.eating = True
+                self._bite(zombie, plant, bite)
+                return
+        zombie.eating = False
+        zombie.x -= self.speed_of(zombie) * time
+    
+    # Lifts its arms and then hits the plant hard, over and over. "swing" counts the time since the last blow.
+    def _smash(self, zombie, plant, time):
+        stats = self.zombie_types[zombie.name]
+        zombie.eating = True
+        zombie.swing += time
+        if zombie.swing >= stats["smash_time"] - TICK_SECONDS / 2:
+            zombie.swing = 0
+            self.show("shockwave", plant.col, plant.row, 1, 1, 0.3)
+            self.hurt_plant(plant, stats["smash"] * zombie.bite)
     
     # Shoots along a row from x, to the right or with direction -1 to the left. Returns the projectiles, so that rules can
     # still change them.
@@ -565,7 +775,11 @@ class Game:
         stats = self.plant_types[plant.type]
         over_obstacles = stats["lobbed"]
         if direction > 0:
-            aim = min((z.x for z in self.in_row[row] if z.x + ZOMBIE_WIDTH >= x), default=None)
+            ahead = [z for z in self.in_row[row] if z.x + ZOMBIE_WIDTH >= x]
+            if over_obstacles:
+                # It would rather hit a zombie than what that zombie pushes
+                ahead = [z for z in ahead if not self.zombie_types[z.name]["under_lobs"]]
+            aim = min((z.x for z in ahead), default=None)
             if aim is None:
                 # Without a zombie to throw at, lobbed shots go for the closest grave or ice
                 over_obstacles = False
@@ -592,7 +806,7 @@ class Game:
     def explode(self, plant):
         stats = self.plant_types[plant.type]
         for zombie in self.zombies_in_area(plant.row, plant.col, *stats["area"]):
-            self.damage(zombie, stats["damage"], stats["thaws"])
+            self.damage(zombie, stats["damage"], stats["thaws"] or stats["fire"])
         self.damage_obstacles(plant.row, plant.col, *stats["area"], stats["damage"])
         if stats["fire"] and "wind" in self.level:
             self.warm(plant.row, plant.col, *stats["area"], explosion=True)
@@ -617,6 +831,10 @@ class Game:
         
         self.ticks += 1
         self.new_suns = []
+        for zombie in self.zombies:
+            zombie.came_from = zombie.x
+        for ally in self.allies:
+            ally.came_from = ally.x
         # Only plants that were brought along can be recharging, and going through all the others takes time
         for plant_type in self.chosen:
             if self.recharge[plant_type] > 0:
@@ -650,6 +868,11 @@ class Game:
         for row, col in self.ice:
             plant = self.grid[row][col]
             plant.born, plant.since, plant.ready_at = plant.born + 1, plant.since + 1, plant.ready_at + 1
+        if self.stuck:
+            self._update_stuck()
+            for plant in self.stuck:
+                if (plant.row, plant.col) not in self.ice:
+                    plant.born, plant.since, plant.ready_at = plant.born + 1, plant.since + 1, plant.ready_at + 1
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
@@ -662,8 +885,13 @@ class Game:
         # A mower clears its row once. After that, nothing stops the zombies there.
         if any(zombie.x < 0 and self.mowers[zombie.row] is None for zombie in self.zombies):
             self.status = LOST
-        elif self.next_spawn == len(self.spawns) and not self.zombies:
+        elif self.next_spawn == len(self.spawns) and not any(self._counts(zombie) for zombie in self.zombies):
             self.status = WON
+    
+    # Whether it has to be gone to win
+    def _counts(self, zombie):
+        stats = self.zombie_types[zombie.name]
+        return not stats["thing"] or stats["counts"]
     
     # The water takes along the plants that can't stand where they are anymore. Zombies didn't eat them, so nothing else happens.
     def _move_tide(self, tide):
@@ -684,20 +912,24 @@ class Game:
             if self.ticks < to_ticks(spawn["time"]):
                 break
             
-            row = int(self.rng.integers(self.rows))
-            health = self.zombie_types[spawn["zombie"]]["max_health"]
-            zombie = Zombie(spawn["zombie"], row, float(self.cols), health)
+            # Zombies in a group share the row that the first of them got
+            row = spawn["row"] if "row" in spawn else int(self.rng.integers(self.rows))
+            zombie = self.add_zombie(spawn["zombie"], row, summoned=False)
             # Without a grave left, it comes from the right like the others
             if spawn.get("grave") and self.graves:
                 grave = list(self.graves.values())[self.rng.integers(len(self.graves))]
                 zombie.row, zombie.x, zombie.rising = grave.row, grave.x, to_ticks(RISE_SECONDS)
-            self.zombies.append(zombie)
             self.next_spawn += 1
     
     def _sort_zombies(self):
         self.in_row = [[] for _ in range(self.rows)]
+        self.covering = []
         for zombie in self.zombies:
-            self.in_row[zombie.row].append(zombie)
+            # Nothing can hit it in the air
+            if zombie.flight is None:
+                self.in_row[zombie.row].append(zombie)
+                if self.zombie_types[zombie.name]["covers"]:
+                    self.covering.append(zombie)
     
     # Takes away the zombies that died, and moves the ones that changed sides
     def _remove_zombies(self):
@@ -706,6 +938,10 @@ class Game:
         for zombie in self.zombies:
             if zombie.contagious and zombie.poisoned and zombie.health <= 0:
                 self._spread_poison(zombie)
+        for zombie in [zombie for zombie in self.zombies if zombie.health <= 0]:
+            rule = self.zombie_types[zombie.name]["died"]
+            if rule:
+                rule(self, zombie)
         self.allies += [zombie for zombie in self.zombies if zombie.charmed and zombie.health > 0]
         self.zombies = [zombie for zombie in self.zombies if zombie.health > 0 and not zombie.charmed]
         self._sort_zombies()
@@ -743,7 +979,7 @@ class Game:
         
         cold = "wind" in self.level
         for plant in self.plants:
-            if self.ice and self.is_frozen(plant):
+            if (self.ice or self.stuck) and self.is_frozen(plant):
                 continue
             stats = self.plant_types[plant.type]
             if stats["life_time"] and self.age(plant) >= stats["life_time"]:
@@ -782,6 +1018,9 @@ class Game:
             
             elif stats["range"] == "area":
                 targets = self.zombies_in_area(plant.row, plant.col, *stats["area"])
+                if not stats["blocks_zombies"]:
+                    # Such as Spikeweed, which can't reach what flies over it
+                    targets = [zombie for zombie in targets if not zombie.flying]
                 for zombie in targets:
                     self.damage(zombie, stats["damage"], stats["thaws"])
                 hit_obstacle = self.damage_obstacles(plant.row, plant.col, *stats["area"], stats["damage"])
@@ -803,14 +1042,28 @@ class Game:
             
             start = projectile.x
             projectile.x += projectile.speed * TICK_SECONDS
+            if projectile.hostile:
+                if self._fly_back(projectile, start):
+                    flying.append(projectile)
+                continue
             if projectile.rise:
                 projectile.y += projectile.rise * TICK_SECONDS
                 projectile.row = math.floor(projectile.y)
                 if not 0 <= projectile.row < self.rows:
                     continue
             
+            if self.covering and any(
+                self.zombie_types[zombie.name]["covers"](self, zombie, projectile, start, projectile.x)
+                for zombie in self.covering if zombie.health > 0 and not zombie.charmed
+            ):
+                continue
+            
             # Check the whole distance covered this tick, so a fast projectile cannot jump over a zombie
             touched = self.zombies_between(projectile.row, min(start, projectile.x), max(start, projectile.x))
+            if projectile.over_obstacles:
+                touched = [zombie for zombie in touched if not self.zombie_types[zombie.name]["under_lobs"]]
+            elif not stats["lobbed"]:
+                touched = [zombie for zombie in touched if not zombie.submerged]
             # Something that does no damage has no use for graves and ice
             if (self.graves or self.ice) and projectile.damage and not projectile.over_obstacles:
                 touched += self.obstacles_between(projectile.row, min(start, projectile.x), max(start, projectile.x))
@@ -820,7 +1073,10 @@ class Game:
             touched.sort(key=lambda target: target.x, reverse=projectile.speed < 0)
             for target in touched[:projectile.targets]:
                 projectile.targets -= 1
-                self.strike(projectile, target)
+                if not self.strike(projectile, target):
+                    # It was stopped, so it can't hit more or fly back either
+                    projectile.targets, projectile.returns = 0, False
+                    break
             
             # A boomerang turns around at the edge of the lawn or once it can't hit more, and hits again on the way back
             if projectile.returns and (projectile.targets == 0 or projectile.x > projectile.end):
@@ -831,15 +1087,35 @@ class Game:
                 projectile.hit = set()
             
             on_its_way = projectile.x <= projectile.end if projectile.speed > 0 else projectile.x > projectile.end
-            if on_its_way and projectile.targets > 0:
+            if projectile.hostile or (on_its_way and projectile.targets > 0):
                 flying.append(projectile)
         
         self.projectiles = flying
         self._remove_zombies()
     
-    # A projectile hits a zombie, a grave or ice, and hurts everything around it if it splashes
+    # A zombie sends a projectile back to the left, where it hits the first plant
+    def reflect(self, projectile):
+        projectile.hostile = True
+        projectile.speed = -abs(projectile.speed)
+        projectile.rise = 0
+        projectile.y = projectile.row + 0.5
+    
+    # Returns whether it is still flying
+    def _fly_back(self, projectile, start):
+        for col in range(min(int(start), self.cols - 1), max(int(projectile.x), 0) - 1, -1):
+            plant = self.grid[projectile.row][col]
+            if plant is not None and self.plant_types[plant.type]["blocks_zombies"]:
+                self.hurt_plant(plant, projectile.damage)
+                return False
+        return projectile.x > 0
+    
+    # A projectile hits a zombie, a grave or ice, and hurts everything around it if it splashes. Returns whether nothing stopped it.
     def strike(self, projectile, target):
         stats = self.plant_types[projectile.type]
+        if not isinstance(target, Obstacle):
+            rule = self.zombie_types[target.name]["struck"]
+            if rule and rule(self, target, projectile):
+                return False
         projectile.hit.add(target)
         if isinstance(target, Obstacle):
             self.damage_obstacle(target, projectile.damage)
@@ -857,11 +1133,15 @@ class Game:
                         stats["hit"](self, projectile, other)
             self.damage_obstacles(target.row, col, 1, 1, 1, stats["splash_damage"], already_hit=target)
             self.show_area(stats["effect"] or "blast", target.row, col, 1, 1, 1)
+        return True
     
     def _update_zombies(self):
-        # From here to the right edge of the lawn there is water
-        shore = self.cols - self.tide
-        for zombie in self.zombies:
+        # Some bring others while this goes on, and those only start to move in the next tick
+        for zombie in list(self.zombies):
+            zombie.shielded = max(zombie.shielded - 1, 0)
+            if zombie.flight is not None:
+                self._fly_on(zombie)
+                continue
             if zombie.poisoned:
                 zombie.poisoned -= 1
                 self.damage(zombie, zombie.poison * TICK_SECONDS)
@@ -869,10 +1149,13 @@ class Game:
             if zombie.health <= 0 or zombie.charmed:
                 continue
             
+            stats = self.zombie_types[zombie.name]
             if zombie.blown:
                 zombie.blown -= 1
                 if zombie.blown:
                     self.push_back(zombie, zombie.wind * TICK_SECONDS)
+                    if stats["held"]:
+                        stats["held"](self, zombie)
                     continue
             
             # How much of a tick it can use for walking and eating
@@ -885,40 +1168,18 @@ class Game:
                 zombie.rising = max(zombie.rising - 1, 0)
                 zombie.frozen = max(zombie.frozen - 1, 0)
                 zombie.stunned = max(zombie.stunned - 1, 0)
+                if stats["held"]:
+                    stats["held"](self, zombie)
                 continue
             
-            stats = self.zombie_types[zombie.name]
-            bite = stats["damage_per_second"] * zombie.bite * time
+            if stats["act"] and stats["act"](self, zombie, time):
+                continue
             opponent = self._opponent(zombie, self.allies) if self.allies else None
             if opponent is not None:
                 zombie.eating = True
-                self.damage(opponent, bite)
+                self.damage(opponent, (stats["smash"] or stats["damage_per_second"]) * zombie.bite * time)
                 continue
-            
-            plant = self.grid[zombie.row][int(zombie.x)] if 0 <= zombie.x < self.cols else None
-            # They can only eat a Lily Pad while it floats and nothing stands on it
-            if plant is None and shore <= zombie.x < self.cols:
-                plant = self.pads[zombie.row][int(zombie.x)]
-            if plant is not None:
-                # The ice is in the way, even around plants that zombies otherwise walk over. A Hot Potato on it goes first.
-                if self.ice and self.is_frozen(plant):
-                    zombie.eating = True
-                    potato = self.tops[plant.row][plant.col]
-                    if potato is not None:
-                        self._bite(zombie, potato, bite)
-                    else:
-                        self.damage_obstacle(self.ice[plant.row, plant.col], bite)
-                    continue
-                rules = self.plant_types[plant.type]
-                if rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
-                    zombie.eating = False
-                    continue
-                if rules["blocks"](self, plant, zombie) if rules["blocks"] else rules["blocks_zombies"]:
-                    zombie.eating = True
-                    self._bite(zombie, plant, bite)
-                    continue
-            zombie.eating = False
-            zombie.x -= stats["speed"] * time
+            self.advance(zombie, time)
         
         self._remove_zombies()
     
@@ -929,16 +1190,14 @@ class Game:
             rules["bitten"](self, plant, zombie)
         # Being bitten may have used it up already
         if plant.health <= 0 and plant in (layer[plant.row][plant.col] for layer in (self.grid, self.pads, self.tops)):
-            self.lose(plant)
-            if not rules["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
-                self.cover("fallen", plant.row, plant.col, plant.type)
+            self.crush(plant)
             if rules["eaten"]:
                 rules["eaten"](self, plant, zombie)
     
     # The zombie from the other side that this one runs into
     def _opponent(self, zombie, others):
         for other in others:
-            if other.row == zombie.row and other.health > 0 and abs(other.x - zombie.x) <= ZOMBIE_WIDTH:
+            if other.row == zombie.row and other.flight is None and other.health > 0 and abs(other.x - zombie.x) <= ZOMBIE_WIDTH:
                 return other
         return None
     
@@ -961,10 +1220,14 @@ class Game:
         for row, mower in enumerate(self.mowers):
             if mower is None:
                 continue
-            if any(zombie.row == row and zombie.x < 0 for zombie in self.zombies):
+            if any(zombie.row == row and zombie.x < 0 and zombie.flight is None for zombie in self.zombies):
                 mower.moving = True
             if mower.moving:
                 mower.x += MOWER_SPEED * TICK_SECONDS
-                self.zombies = [z for z in self.zombies if z.row != row or z.x > mower.x + MOWER_WIDTH]
+                for zombie in self.zombies:
+                    if zombie.row == row and zombie.x <= mower.x + MOWER_WIDTH and zombie.flight is None:
+                        # Also for zombies that belong to this one
+                        zombie.health = 0
+                self.zombies = [zombie for zombie in self.zombies if zombie.health > 0]
                 if mower.x > self.cols:
                     self.mowers[row] = None

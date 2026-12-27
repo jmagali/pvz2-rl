@@ -63,6 +63,7 @@
     "effect": "shockwave"
   },
   "tallnut": {
+    "tall": true,
     "display_name": "Tall-nut",
     "sun_cost": 125,
     "seed_recharge_time": 20,

@@ -34,7 +34,15 @@ ZOMBIE_DEFAULTS = {
     "group": None,              # Fewest and most that arrive together in one row
     # What it is made of
     "metal": False,             # Whether Magnet-shroom can pull something off it
-    "without_metal": None,      # Which zombie that leaves behind, or None for a plain one. 0 means that it dies.
+    "without_metal": None,      # Which zombie that leaves behind, or None for a plain one. "" means that it dies.
+    "immune": [],               # What does nothing to it: "freeze", "chill", "stun", "poison", "push", "lane", "charm" or "shrink"
+    "thing": False,             # Whether it is an object, such as a barrel. It is immune to all of that.
+    "counts": True,             # Whether it has to be gone to win the level. Only matters for things.
+    "under_lobs": False,        # Whether lobbed shots fly over it if there is something else to hit
+    "flying": None,             # "low" is over plants that zombies walk over anyway, "high" is over all but tall plants
+    "smash": None,              # Damage of one blow, for zombies that smash plants instead of eating them
+    "smash_time": 1.5,          # How long it takes to lift its arms for that. A guess.
+    "deaf": False               # Whether the music of Neon Mixtape Tour doesn't change its speed
 }
 
 # Like dict(), but refuses equal names. JSON quietly keeps only the last one, so a plant that was added twice

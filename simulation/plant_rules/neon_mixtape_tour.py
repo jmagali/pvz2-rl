@@ -21,7 +21,7 @@ def celery_stalker_act(game, plant):
     stats = game.plant_types[plant.type]
     passed = [
         zombie for zombie in game.zombies_between(plant.row, plant.col - 1, plant.col + 0.5)
-        if plant.col - 1 <= zombie.x <= plant.col + 0.5 - ZOMBIE_WIDTH
+        if plant.col - 1 <= zombie.x <= plant.col + 0.5 - ZOMBIE_WIDTH and not zombie.flying
     ]
     for zombie in passed:
         game.damage(zombie, stats["damage"])
@@ -45,6 +45,8 @@ def celery_stalker_look(game, plant):
 def thyme_warp_placed(game, plant, before):
     body = game.plant_types[plant.type]["body_health"]
     for zombie in game.zombies:
+        if game.zombie_types[zombie.name]["thing"] or zombie.flight:
+            continue
         game.push_back(zombie, game.cols)
         zombie.health = max(zombie.health, min(body, game.zombie_types[zombie.name]["max_health"]))
     game.show("shockwave", 0, 0, game.cols, game.rows)
