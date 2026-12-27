@@ -112,6 +112,18 @@ def draw_fire_peashooter(canvas):
     pygame.draw.circle(canvas, "#D8362A", (94, 86), 42)
     draw_eyes(canvas, (82, 76, 15), (116, 76, 15), look=(1, 0))
 
+def draw_hurrikale(canvas):
+    pygame.draw.rect(canvas, "#BFE3C4", (84, 120, 32, 62), border_radius=8)
+    # Curly leaves, which the wind blows to the right
+    for tip in ((46, 128), (154, 128), (52, 86), (152, 82), (84, 54), (130, 50)):
+        for i in range(6):
+            pygame.draw.circle(canvas, "#2F8F7A", pygame.Vector2(22, 0).rotate(i * 60) + tip, 12)
+        pygame.draw.line(canvas, "#2F8F7A", (100, 110), tip, 40)
+    for tip in ((46, 128), (154, 128), (52, 86), (152, 82), (84, 54), (130, 50)):
+        pygame.draw.line(canvas, "#8FD6BC", (100, 110), tip, 6)
+    pygame.draw.circle(canvas, "#56B89C", (100, 112), 42)
+    draw_eyes(canvas, (84, 110, 16), (118, 110, 16), look=(1, 0))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -121,7 +133,8 @@ MODELS = {
     "ghostpepper": draw_ghost_pepper,
     "sweetpotato": draw_sweet_potato,
     "sapfling": draw_sap_fling,
-    "firepeashooter": draw_fire_peashooter
+    "firepeashooter": draw_fire_peashooter,
+    "hurrikale": draw_hurrikale
 }
 
 def draw_thistle_thorn(canvas):

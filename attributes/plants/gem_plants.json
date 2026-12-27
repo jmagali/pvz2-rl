@@ -104,5 +104,16 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "thaws": true
+  },
+  "hurrikale": {
+    "display_name": "Hurrikale",
+    "sun_cost": 100,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "range": "lane",
+    "target": "all_zombies_in_lane",
+    "knockback": 5,
+    "blow_time": 3,
+    "chill_time": 8
   }
 }

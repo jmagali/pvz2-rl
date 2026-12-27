@@ -104,6 +104,15 @@ def sap_fling_lies(game, patch):
     for zombie in game.zombies_between(patch.row, patch.col, patch.col + 1):
         game.slow(zombie, 2 * TICK_SECONDS)
 
+# Its storm blows away the whole lane as soon as it is planted. The chill only starts to wear off after that.
+def hurrikale_placed(game, plant, before):
+    stats = game.plant_types[plant.type]
+    for zombie in game.zombies_between(plant.row, -1, game.cols):
+        game.blow_back(zombie, stats["knockback"], stats["blow_time"])
+        game.chill(zombie, stats["chill_time"])
+    game.show("wind", 0, plant.row, game.cols, 1, stats["blow_time"])
+    game.lose(plant)
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
@@ -111,5 +120,6 @@ RULES = {
     "homingthistle": {"act": homing_thistle_act, "fly": homing_thistle_fly},
     "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look},
     "sweetpotato": {"act": sweet_potato_act},
-    "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies}
+    "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies},
+    "hurrikale": {"placed": hurrikale_placed}
 }

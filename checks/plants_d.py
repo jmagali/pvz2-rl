@@ -54,3 +54,6 @@ g=G(); i=N['sapfling']; g.cover('sap',2,4,i,7); run(g,6.9); a=len(g.ground); g.t
 z=B(2,4.9); g=G(z); put(g,2,0,'sapfling'); n=[]; [(run(g,.1),n.extend(p for p in g.projectiles if p not in n)) for _ in range(59)]; ok('sap-fling throws every 2.9 s',len(n)==3)
 
 z=B(2,3.); g=G(z); z.frozen=z.chilled=99; put(g,2,1,'firepeashooter'); run(g,1.1); ok('fire peashooter does 40 and melts ice',z.health==1250 and not z.frozen and not z.chilled); run(g,1.3); ok('fire peashooter shoots every 1.4 s',z.health==1210)
+
+a,b,c=B(2,1.),B(2,6.),B(1,3.); g=G(a,b,c); wall=put(g,2,0,'wallnut'); put(g,2,4,'hurrikale'); ok('hurrikale is used up at once',g.grid[2][4] is None); run(g,1.5); ok('hurrikale pushes gradually',abs(a.x-3.5)<1e-6 and not a.eating); run(g,1.5); ok(f'hurrikale: 5 tiles in 3 s, not off the lawn, only its lane ({a.x:.2f}, {b.x:.2f}, {c.x:.2f})',abs(a.x-6)<1e-6 and b.x==9 and abs(c.x-2.4)<1e-6 and a.chilled==80); run(g,8); ok('hurrikale: chilled for 8 s after that',abs(a.x-5.2)<1e-6 and not a.chilled); run(g,1); ok('hurrikale: then at full speed',abs(a.x-5)<1e-6)
+z=B(2,3.5); g=G(z); p=put(g,2,3,'wallnut'); run(g,1); h=p.health; put(g,2,8,'hurrikale'); run(g,.3); ok('hurrikale: zombies do not eat while they are blown away',h<4000 and p.health==h and not z.eating)
