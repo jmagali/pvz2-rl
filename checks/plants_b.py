@@ -110,3 +110,8 @@ for col in range(9):
     z=B(2,min(col+1.3,9)); g=new(z); p=put(g,2,col,'redstinger'); run(g,1.95); shots,damage,health=((2,30,300),(1,15,900),(0,0,1500))[col//3]
     ok(f'red stinger in column {col}: {shots} petals of {damage}, {health} health',lost(z)==[shots*damage] and p.health==p.max_health==health and g.look(p)==col//3)
 g=new(B(2,3)); ok('every 2 s',gaps(g,put(g,2,1,'redstinger'))=={2})
+
+stats('akee',175,5,300)
+zs=[B(2,x) for x in (3,4,6.5,7,8)]+[B(1,4)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); ok(f'a.k.e.e.: bounces three times, 10 weaker each time {lost(*zs)}',lost(*zs)==[60,50,40,30,0,0] and not g.projectiles)
+zs=[B(2,2.5),B(2,7.6)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); a=lost(*zs); zs=[B(2,2.5),B(2,7.4),B(2,7.4)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); ok(f'over at most 5 tiles {a} {lost(*zs)}',a==[60,0] and lost(*zs)==[60,50,40])
+g=new(B(2,4.5)); ok('every 2.9 s',gaps(g,put(g,2,1,'akee'))=={2.9})

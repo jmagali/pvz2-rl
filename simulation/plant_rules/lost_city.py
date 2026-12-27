@@ -17,6 +17,22 @@ def red_stinger_act(game, plant):
             petal.damage = stats["damage_by_place"][place]
         plant.timer = to_ticks(stats["attack_interval"])
 
+# Its seed bounces on to the next zombie in the lane, and gets weaker every time
+def akee_hit(game, projectile, zombie):
+    stats = game.plant_types[projectile.type]
+    if len(projectile.hit) > stats["bounces"]:
+        return
+    behind = [
+        other for other in game.zombies_between(zombie.row, zombie.x, zombie.x + stats["bounce_reach"])
+        if other.x >= zombie.x and other not in projectile.hit
+    ]
+    if behind:
+        projectile.targets = 1
+        projectile.damage -= stats["bounce_damage_lost"]
+        # The next arc goes from here to there
+        projectile.home, projectile.aim = projectile.x, min(other.x for other in behind)
+
 RULES = {
-    "redstinger": {"placed": red_stinger_placed, "act": red_stinger_act, "look": red_stinger_place}
+    "redstinger": {"placed": red_stinger_placed, "act": red_stinger_act, "look": red_stinger_place},
+    "akee": {"hit": akee_hit}
 }

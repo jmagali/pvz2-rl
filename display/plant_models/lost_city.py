@@ -1,6 +1,6 @@
 """Drawings of the plants from Lost City."""
 import pygame
-from display.plant_models.shared import draw_eyes, draw_stem
+from display.plant_models.shared import draw_ball, draw_eyes, draw_pult_arm, draw_stem
 
 # "place" is 0 on the left of the lawn, where it shoots most. It is half closed in the middle, and only a wall on the right.
 def draw_red_stinger(canvas, place=0):
@@ -19,8 +19,20 @@ def draw_red_stinger(canvas, place=0):
         pygame.draw.polygon(canvas, "#C9242C", [(98, 18), (72, 60), (72, 118), (98, 142), (124, 118), (124, 60)])
     draw_eyes(canvas, (84, 84, 14), (114, 84, 14), look=(1, 0))
 
+# An open fruit with its shiny black seeds, which it throws
+def draw_akee(canvas):
+    draw_pult_arm(canvas, "#2B2B33")
+    for x, y in ((86, 50), (142, 50), (114, 38)):
+        pygame.draw.circle(canvas, "#F6E3A1", (x, y + 8), 22)
+        pygame.draw.circle(canvas, "#2B2B33", (x, y), 15)
+    for x, y, radius in ((88, 118, 40), (142, 118, 40), (115, 136, 44)):
+        pygame.draw.circle(canvas, "#F06A35", (x, y), radius)
+    pygame.draw.ellipse(canvas, "#F9A06E", (62, 96, 16, 34))
+    draw_eyes(canvas, (98, 112, 16), (134, 112, 16), look=(1, 0))
+
 MODELS = {
-    "redstinger": draw_red_stinger
+    "redstinger": draw_red_stinger,
+    "akee": draw_akee
 }
 
 # A pointed petal, flying to the right
@@ -28,6 +40,10 @@ def draw_petal(canvas):
     pygame.draw.polygon(canvas, "#C9242C", [(188, 100), (110, 140), (24, 122), (12, 100), (24, 78), (110, 60)])
     pygame.draw.line(canvas, "#F58A84", (40, 100), (150, 100), 12)
 
+def draw_akee_seed(canvas):
+    draw_ball(canvas, "#3A3A46", "#FFFFFF")
+
 SHOTS = {
-    "redstinger": (draw_petal, 0.26, False)
+    "redstinger": (draw_petal, 0.26, False),
+    "akee": (draw_akee_seed, 0.26, False)
 }

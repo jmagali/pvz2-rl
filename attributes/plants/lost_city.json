@@ -11,5 +11,20 @@
     "health_by_place": [300, 900, 1500],
     "damage_by_place": [30, 15, 0],
     "projectiles_by_place": [2, 1, 0]
+  },
+  "akee": {
+    "display_name": "A.K.E.E.",
+    "sun_cost": 175,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 60,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "bounces": 3,
+    "bounce_reach": 5,
+    "bounce_damage_lost": 10
   }
 }
