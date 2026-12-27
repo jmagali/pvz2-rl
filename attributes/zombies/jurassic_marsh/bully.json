@@ -1,0 +1,8 @@
+{
+  "display_name": "Jurassic Bully",
+  "max_health": 1100,
+  "speed": "stiff",
+  "share": 7,
+  "from": 0.3,
+  "immune": ["push"]
+}
