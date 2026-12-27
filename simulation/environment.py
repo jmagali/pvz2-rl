@@ -14,7 +14,6 @@ TICKS_PER_STEP = TICKS_PER_SECOND // 2
 MAX_SUN = 1000
 MAX_ZOMBIE_HEALTH = 5400    # The strongest one, a Jurassic Gargantuar
 MAX_ZOMBIE_SPEED = 2        # In cells per second
-MAX_WAITING = 80            # Zombies of one type that still have to spawn
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
 MAX_WAVE_WAIT = 35          # Seconds until the next wave, the longest that random levels have
 
@@ -104,8 +103,9 @@ class training_environemnt(gym.Env):
             "mowers": box(self.rows),
             # 1 for each row that a cold wind is about to hit
             "windy_rows": box(self.rows),
-            # How many zombies of each type still have to spawn, which also helps to choose plants
-            "zombies_waiting": box(len(self.zombie_numbers)),
+            # 1 for each kind of zombie that comes in this level, which helps to choose plants. The game shows a person those too
+            # before the level starts, but not how many there will be.
+            "zombies_coming": box(len(self.zombie_numbers)),
             # What the bar below the lawn shows a person: how far the level is, how long the next wave takes to come, whether
             # that one has a flag, and how much further the bar has to go to the next flag. Without a next one, both waits are 1.
             "level_progress": box(1),
@@ -179,8 +179,8 @@ class training_environemnt(gym.Env):
         obs["choosing"][0] = game.status == CHOOSING
         obs["chosen"][game.chosen] = 1
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
-        for spawn in game.spawns[game.next_spawn:]:
-            obs["zombies_waiting"][self.zombie_numbers[spawn["zombie"]]] += 1 / MAX_WAITING
+        for spawn in game.spawns:
+            obs["zombies_coming"][self.zombie_numbers[spawn["zombie"]]] = 1
         # A person doesn't see the bar yet while choosing
         if game.status != CHOOSING:
             come, waves, progress = game.waves_come, game.waves, game.progress

@@ -23,4 +23,7 @@ ok('nothing of that for plain zombies',shown(look('modern_day','basic'))==set())
 a,b=look('modern_day','basic'),look('jurassic_marsh','jurassic_gargantuar'); ok('how strong they are',0<a['zombie_health_grid'][2,6]<.2 and b['zombie_health_grid'][2,6]==1)
 ok('and how fast',look('wild_west','chicken')['zombie_speed_grid'][2,6]==1 and abs(a['zombie_speed_grid'][2,6]-.1)<1e-6)
 o=look('neon_mixtape_tour','basic'); ok('which music is playing',o['jam'].sum()==1 and look('modern_day','basic')['jam'].sum()==0)
+e.reset(seed=5); g=e.game; coming=lambda: [n for n,i in e.zombie_numbers.items() if e.get_observations()['zombies_coming'][i]]
+before=coming(); ok('which kinds come, but not how many',set(before)=={s['zombie'] for s in g.spawns} and len(before)<len(g.spawns))
+g.next_spawn=len(g.spawns); ok('and that stays the same during the level, like in what a person remembers',coming()==before); g.choose(0); g.start(); o=look('neon_mixtape_tour','basic')
 ok('and the network gets all of it',to_layers(o).shape[1:]==(5,9) and np.isfinite(to_layers(o)).all())
