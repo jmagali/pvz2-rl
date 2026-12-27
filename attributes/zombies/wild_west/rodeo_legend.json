@@ -1,0 +1,8 @@
+{
+  "display_name": "Rodeo Legend Zombie",
+  "max_health": 1400,
+  "speed": "stiff",
+  "share": 1,
+  "from": 0.6,
+  "most": 1
+}
