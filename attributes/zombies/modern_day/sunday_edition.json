@@ -1,0 +1,9 @@
+{
+  "display_name": "Sunday Edition Zombie",
+  "max_health": 2290,
+  "speed": "hungry",
+  "share": 1,
+  "from": 0.6,
+  "damage_per_second": 300,
+  "most": 1
+}
