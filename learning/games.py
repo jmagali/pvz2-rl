@@ -21,6 +21,7 @@ def record_of(game):
     return {
         "won": game.status == WON,
         "cut": game.status == PLAYING,  # It took too long, so it was stopped
+        "world": game.world,
         "special": [name for name in SPECIAL if name in game.level],
         "zombies": len(game.spawns),
         "waves": len(game.waves),

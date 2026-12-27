@@ -127,7 +127,8 @@ def write_page(folder, runs, chosen, watching):
     data = {
         "runs": runs, "chosen": chosen, "reload": RELOAD_SECONDS if watching else 0, "folder": str(folder),
         "written": time.strftime("%Y-%m-%d %H:%M:%S"), "levels": len(PICK_SEEDS), "max_kl": MAX_KL,
-        "plants": {name: stats["display_name"] for name, stats in load_attributes("plants").items()}
+        "plants": {name: stats["display_name"] for name, stats in load_attributes("plants").items()},
+        "worlds": {name: stats["display_name"] for name, stats in load_attributes("worlds").items()}
     }
     # "</script>" inside a name would end the script early
     text = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
