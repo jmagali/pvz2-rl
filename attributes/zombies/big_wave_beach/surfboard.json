@@ -1,0 +1,8 @@
+{
+  "display_name": "Surfboard",
+  "max_health": 700,
+  "speed": "none",
+  "thing": true,
+  "counts": false,
+  "under_lobs": true
+}
