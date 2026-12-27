@@ -1,3 +1,28 @@
 """Drawings of the plants from Jurassic Marsh."""
+import pygame
+from display.plant_models.shared import draw_eyes
 
-MODELS = {}
+# A pod with bark on its back, between ferns
+def draw_primal_peashooter(canvas):
+    pygame.draw.rect(canvas, "#6B4A2B", (90, 104, 20, 76))
+    for side in (-1, 1):
+        for i in range(4):
+            pygame.draw.ellipse(canvas, "#4C7A3A", (100 + side * (16 + i * 17) - 11, 142 + i * 6, 22, 28))
+    pygame.draw.polygon(canvas, "#6FA08A", [(96, 48), (166, 60), (166, 100), (96, 118)])
+    pygame.draw.ellipse(canvas, "#3D5E50", (152, 52, 30, 56))
+    pygame.draw.ellipse(canvas, "#6FA08A", (38, 34, 104, 88))
+    for x, y in ((56, 40), (78, 24), (104, 22)):
+        pygame.draw.polygon(canvas, "#6B4A2B", [(x - 14, y + 16), (x + 14, y + 10), (x - 8, y - 12)])
+    draw_eyes(canvas, (82, 72, 15), (116, 72, 15), look=(1, 0))
+
+MODELS = {
+    "primalpeashooter": draw_primal_peashooter
+}
+
+def draw_stone_pea(canvas):
+    pygame.draw.polygon(canvas, "#7E9187", [(30, 60), (90, 14), (160, 36), (186, 110), (140, 180), (60, 176), (16, 120)])
+    pygame.draw.polygon(canvas, "#A9BAB0", [(50, 70), (92, 36), (120, 56), (80, 96)])
+
+SHOTS = {
+    "primalpeashooter": (draw_stone_pea, 0.24, True)
+}

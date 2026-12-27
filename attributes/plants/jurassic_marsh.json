@@ -1,1 +1,16 @@
-{}
+{
+  "primalpeashooter": {
+    "display_name": "Primal Peashooter",
+    "sun_cost": 175,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 50,
+    "attack_interval": 2.9,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "knockback": 1,
+    "knockback_chance": 0.5,
+    "stun_time": 0.5
+  }
+}

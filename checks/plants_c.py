@@ -47,3 +47,11 @@ g=eaten('wallnut',False); ok('nothing is remembered without the carrot',not g.gr
 g=eaten('wallnut'); g.chosen.append(number(g,'peashooter')); put(g,1,4,'peashooter'); a=dict(g.ground); g.remove(1,4); ok('not after something else was planted',not a and not g.fits(1,4,c))
 g=eaten('wallnut'); g.put(1,4,0); ok('or grew there',not g.ground)
 g=new(); g.chosen=[0,c]; put(g,1,4,'peashooter'); g.remove(1,4); ok('and not for plants that were dug up',not g.ground)
+
+stunned=pushed=0
+for s in range(100):
+    z=B(0,3); z.slowed=99; g=new(z,seed=s); put(g,0,2,'primalpeashooter'); x=z.x
+    while z.health==1290: x=z.x; g.tick()
+    pushed+=z.x>x+.9 and not z.stunned; stunned+=abs(z.x-x)<.03 and z.stunned==4; assert z.health==1240
+ok(f'primal peashooter: 50 damage, {stunned} stunned for 0.5 s and {pushed} pushed back 1 tile',stunned+pushed==100 and 35<pushed<65)
+z=B(0,3.5); g=new(z); put(g,0,2,'primalpeashooter'); g.tick(); run(g,2.8); a=len(g.projectiles); run(g,.1); ok('shoots every 2.9 s',a==0 and len(g.projectiles)==1)

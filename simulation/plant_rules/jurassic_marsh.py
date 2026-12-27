@@ -1,3 +1,13 @@
 """Special rules of the plants from Jurassic Marsh. See plant_rules/__init__.py."""
 
-RULES = {}
+# Its heavy peas either push the zombie back or stun it
+def primal_peashooter_hit(game, projectile, zombie):
+    stats = game.plant_types[projectile.type]
+    if game.rng.random() < stats["knockback_chance"]:
+        game.push_back(zombie, stats["knockback"])
+    else:
+        game.stun(zombie, stats["stun_time"])
+
+RULES = {
+    "primalpeashooter": {"hit": primal_peashooter_hit}
+}
