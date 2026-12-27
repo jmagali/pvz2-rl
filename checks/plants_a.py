@@ -252,3 +252,22 @@ g.tick()
 ok("Laser Bean: 40 at once to every zombie ahead in its lane, up to the edge", [lost(z) for z in ahead] == [40] * 4 and not g.projectiles and [e.kind for e in g.effects] == ["beam"])
 hits = hit_times(g, ahead[0], 6)
 ok(f"Laser Bean: every 2.8 s {hits}, and never the others", hits == [(2.8, 40), (5.6, 40)] and all(lost(z) == 0 for z in others))
+
+# ---- Citron ----
+near, far = still(0, 5), still(0, 6)
+near.health = far.health = 9000
+g = new(near, far)
+p = put(g, 0, 2, "citron")
+run(g, 9.4)
+ok("Citron: has to charge for 9.5 s after planting", not g.projectiles and g.look(p) == 1)
+run(g, 0.2)
+ok("Citron: then shoots", len(g.projectiles) == 1 and g.look(p) == 1)
+hits = hit_times(g, near, 25)
+ok(f"Citron: 800 to one zombie every 9.5 s {hits}", [hit for _, hit in hits] == [800] * 3 and gaps(hits) == [9.5, 9.5] and far.health == 9000)
+g = new(still(1, 5))
+p = put(g, 0, 2, "citron")
+run(g, 20)
+waits = not g.projectiles and g.look(p) == 0
+g.zombies.append(still(0, 7))
+g.tick()
+ok("Citron: keeps its shot until there is a zombie", waits and len(g.projectiles) == 1)
