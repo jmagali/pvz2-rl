@@ -1,0 +1,3 @@
+def check(ok,new):
+    lawn=new(); g=lawn.game; a,b=lawn.put(2,5,'peashooter'),lawn.put(2,4,'peashooter'); z=lawn.add('hunter',x=8.0); g.zombie_types['hunter']['speed']=0; lawn.run(3.5); f=a.frost; lawn.run(3); ok('three snowballs freeze the closest plant',f==2 and (2,5) in g.ice); lawn.run(10); ok('which protects the ones behind it',b.frost==0)
+    lawn=new(); g=lawn.game; a=lawn.put(2,5,'pepperpult'); y=lawn.put(1,5,'wintermelon'); z=lawn.add('hunter',x=6.5); w=lawn.add('hunter',row=1,x=6.5); g.stun(z,0); z.health=w.health=99999; lawn.run(5); ok('fire plants and Winter Melon do not mind',a.frost==y.frost==0)
