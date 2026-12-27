@@ -1,5 +1,7 @@
 # Plant notes (level 1, international, from plantsvszombies.wiki.gg)
 
+The plan the plants were built from. `attributes/plants/GUESSES.md` lists what is still a guess in the game.
+
 (G) marks a guess or an interpretation: the wiki does not state it. Everything else was read on the plant's wiki page.
 All plants: recharge 5 s and toughness 300 unless noted. Sun = cost. "Every n s" = attack interval. Where the wiki gives a range (2.85-3 s) use the middle, rounded to 0.1 s.
 No Plant Food, no upgrades, no flying zombies, no machines, no ice blocks in our game: ignore those parts.

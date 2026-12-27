@@ -67,7 +67,8 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - `attributes/plants/`: stats for the plants, in one file per world. `WORLDS` in `game.py` lists the worlds in order. A plant only lists what differs from `PLANT_DEFAULTS` in `game.py`, which also explains each value. New plants go at the end of their world's file. That changes the numbers of the plants in later worlds, so older models stop fitting. The stats come from plantsvszombies.wiki.gg (level 1). Everything that is a guess is listed in `GUESSES.md` in that folder: keep it up to date.
 - `attributes/zombies.json`: stats for the zombies. Health and speed come from plantsvszombies.wiki.gg. The damage they do while eating is a guess.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up, easy, and has no `waves`. Random levels are not in here.
-- `checks/`: small test scripts. `run_all.py` runs them all, and `docs/all_worlds/HANDOFF.md` describes the others.
+- `checks/`: small test scripts. `run_all.py` runs them all, apart from these: `each.py` also does a tiny training run (use a copy of the code, because it writes `models/`), `same_env.py` makes a fingerprint of 30 games to prove that a change has no effect, `simple_player.py` measures how hard the levels are, and `speed.py` measures training speed.
+- `docs/`: what the wiki says about the plants (`plants.md`) and about hard levels, graves and water (`levels.md`), so that it doesn't have to be looked up again.
 - `charts.py`: the command that draws the training runs. It reads the `.csv` and `.pt` files and writes `models/charts.html`, one page that needs no internet. How the page looks and what it calculates is in `display/charts_template.html`, in plain JavaScript without libraries. A run's colour and dashes come from the number in its name, so they stay the same when other runs are added or hidden.
 - `learning/progress.py`: the table with the progress of several runs (`RunsProgress`). `ppo.py` gives each of those runs the hidden option `--report`, so that it prints its news in a form this file can read. New numbers for the table go through `say` in `train`.
 - `display/watch.py`: the window of `ppo.py --watch` (`TrainingWindow`). It only looks at the games, and `ppo.py` calls it after every tick and between parts of the learning and testing. It draws the lawns with `draw_pieces` in `renderer.py`, like the normal window.
@@ -76,11 +77,11 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 
 ## How the environment is set up
 
-- The lawn is 5 rows by 9 columns. There are 16 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
+- The lawn is 5 rows by 9 columns. There are 77 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
 - A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. It can't bring plants with `manual`, which is only Coconut Cannon: a person fires it by clicking it, and the AI has no action for that.
 - About a quarter of the random levels are at night (`"night"` in the level, `NIGHT_SHARE` in `levels.py`). No sun falls from the sky then, and plants that make sun can only come if they belong to the night (`"night": true` in their stats, such as Sun-shroom). The AI sees whether it is night.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
-- An action is one number from 0 to 781. 0 waits. 1 to 765 go through every cell, with 17 choices each: remove the plant, or place plant number `choice - 1`. The last 16 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
+- An action is one number from 0 to 3587. 0 waits. 1 to 3510 go through every cell, with 78 choices each: remove the plant, or place plant number `choice - 1`. The last 77 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
 - `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `environment.py`), because some runs learned to dig up everything.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `environment.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
@@ -122,9 +123,9 @@ The details are in the `TODO` comments in `simulation/environment.py`. When one 
 4. **Later**
    - [x] Get actions from a trained model instead of random moves.
    - [x] Random levels, so the model learns the game in general and not one level.
-   - [x] The plants from Ancient Egypt, choosing 7 plants for each level, and lawn mowers.
-   - [x] The plants from Pirate Seas.
-   - [ ] Plant food, more plants, and letting the AI send off lawn mowers and fire the Coconut Cannon.
+   - [x] All plants from all worlds and the ones for gems, choosing 7 plants for each level, and lawn mowers. Left out: Magnifying Grass and Banana Launcher (a player has to aim them), and Blover, E.M.Peach, Tile Turnip and Hot Potato (they only work on things our game doesn't have). Plants for real money, seed packets and mints are left out too.
+   - [x] Waves with flags like in hard levels, and levels at night, with graves or with water.
+   - [ ] Plant food, special zombies and gargantuars, the "Low Tide!" ambush, and letting the AI send off lawn mowers and fire the Coconut Cannon.
 
 ## Training machine
 
