@@ -1,0 +1,8 @@
+{
+  "display_name": "Pirate Captain Zombie",
+  "max_health": 420,
+  "speed": "stiff",
+  "share": 3,
+  "from": 0.4,
+  "most": 2
+}

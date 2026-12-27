@@ -1,0 +1,7 @@
+{
+  "display_name": "Zombie Parrot",
+  "max_health": 300,
+  "speed": "flighty",
+  "flying": "high",
+  "immune": ["push", "lane"]
+}
