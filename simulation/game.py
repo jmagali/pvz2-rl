@@ -1269,7 +1269,7 @@ class Game:
         for zombie in [zombie for zombie in self.zombies if zombie.health <= 0]:
             self._drop_food(zombie)
             rule = self.zombie_types[zombie.name]["died"]
-            if rule:
+            if rule and not zombie.blown_away:
                 rule(self, zombie)
             for element in self.elements:
                 if element["died"]:

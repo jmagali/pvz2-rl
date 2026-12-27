@@ -152,6 +152,7 @@ class Zombie:
     flying: str | None = None       # "low" is over plants that zombies walk over anyway, "high" is over all but tall plants
     submerged: bool = False         # Straight shots go over it
     shielded: int = 0               # Ticks in which nothing can hurt it
+    blown_away: bool = False        # Whether it left the lawn, with everything that would come out of it when it dies
     immune: tuple = ()              # The same as "immune" in its stats, for what its rules can change
     flight: Flight | None = None    # While it is thrown through the air
     food: bool = False              # Whether it glows green and leaves plant food when it dies

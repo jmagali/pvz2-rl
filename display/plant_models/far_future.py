@@ -50,10 +50,20 @@ def draw_magnifying_grass(canvas, empty=0):
     pygame.draw.arc(canvas, "#FFFFFF", (72, 40, 68, 68), 1.8, 2.9, 7)
     draw_eyes(canvas, (92, 78, 15), (126, 78, 15), look=(1, 0))
 
+def draw_blover(canvas):
+    pygame.draw.line(canvas, LEAF, (100, 182), (100, 110), 12)
+    pygame.draw.ellipse(canvas, LEAF, (100, 160, 48, 18))
+    for x, y in ((62, 60), (138, 60), (58, 106), (142, 106)):
+        pygame.draw.circle(canvas, "#4FA83A", (x, y), 35)
+        pygame.draw.circle(canvas, "#7CCB55", (x, y), 24)
+    pygame.draw.circle(canvas, "#7CCB55", (100, 88), 42)
+    draw_eyes(canvas, (84, 84, 15), (116, 84, 15), look=(1, 0))
+
 MODELS = {
     "laserbean": draw_laser_bean,
     "citron": draw_citron,
     "infinut": draw_infi_nut,
+    "blover": draw_blover,
     "magnifyinggrass": draw_magnifying_grass
 }
 
