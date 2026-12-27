@@ -50,6 +50,7 @@ class Plant:
     made_sun: bool = False  # Whether it made sun in the latest tick
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
     since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
+    ready_at: int = 0   # The tick it can attack in again, for plants whose rules have to run in every tick
 
 @dataclass(eq=False)
 class Zombie:
@@ -65,6 +66,9 @@ class Zombie:
     # It walks and eats at half speed while one of these two is above 0. Fire only ends the chill.
     chilled: int = 0
     slowed: int = 0
+    # It is blown to the right while "blown" is above 0, and does nothing else. In its last tick it can move again.
+    blown: int = 0
+    wind: float = 0     # Cells per second
     poisoned: int = 0   # Ticks until the poison wears off
     poison: float = 0   # Damage the poison does per second
     contagious: bool = False    # Whether its poison goes on to the zombies around it when it dies
@@ -88,6 +92,9 @@ class Projectile:
     look: int = 0   # Which version of its drawing it shows, such as butter instead of corn
     returns: bool = False   # Whether it still has to turn around, like a boomerang
     hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+    # For projectiles that follow a zombie
+    target: Zombie | None = None
+    expires: int | None = None  # The tick it disappears in if it hasn't hit anything
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)

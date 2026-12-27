@@ -131,6 +131,9 @@ def draw_zombie(canvas, hat, pose, eating, look=None):
     elif hat == "buckethead":
         pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
 
+# How big a zombie is after it was shrunk, compared to normal
+SHRUNK = 0.62
+
 # How high lobbed projectiles fly, in cells
 LOB_HEIGHT = 0.9
 
@@ -383,6 +386,14 @@ def show_lightning(screen, box, size, strength):
     pygame.draw.lines(screen, "#3E7BD6", False, points, 7)
     pygame.draw.lines(screen, "#E8F6FF", False, points, 3)
 
+# White lines with a curl at the end that race to the right
+def show_wind(screen, box, size, strength):
+    for i in range(box.width // size):
+        x = box.left + (i * 0.62 + (1 - strength) * 2) % 1 * box.width
+        y = box.top + (0.3 + i % 3 * 0.24) * box.height
+        curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
+        pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
+
 # What Game.show can show. "strength" goes from 1 to 0 while it fades.
 EFFECTS = {
     "blast": show_blast,
@@ -391,7 +402,8 @@ EFFECTS = {
     "beam": show_beam,
     "shockwave": show_shockwave,
     "swipe": show_swipe,
-    "lightning": show_lightning
+    "lightning": show_lightning,
+    "wind": show_wind
 }
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
@@ -409,6 +421,9 @@ def projectile_x(projectile, progress):
     return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
 
 def zombie_x(game, zombie, progress):
+    if zombie.blown:
+        # The edge of the lawn stops it
+        return zombie.x - (zombie.wind * TICK_SECONDS * (1 - progress) if zombie.x < game.cols else 0)
     if zombie.eating or zombie.frozen or zombie.stunned:
         return zombie.x
     speed = game.zombie_types[zombie.name]["speed"]
@@ -457,25 +472,27 @@ def draw_zombies(screen, game, size, progress):
     for zombie in sorted(game.zombies + game.allies, key=lambda z: z.row):
         # Line the middle of the model up with the middle of the zombie's body
         centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
-        y = zombie.row * size
-        still = zombie.frozen or zombie.stunned
-        model = make_model(draw_zombie, size, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
+        # Zombies that were shrunk still stand at the bottom of their row
+        height = round(size * SHRUNK) if zombie.weakness > 1 else size
+        y = (zombie.row + 1) * size - height
+        still = zombie.frozen or zombie.stunned or zombie.blown
+        model = make_model(draw_zombie, height, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)
-        screen.blit(model, (centre_x - size // 2, y))
+        screen.blit(model, (centre_x - height // 2, y))
         if zombie.stunned and zombie.buttered:
-            butter = make_model(draw_butter, size // 2)
-            screen.blit(butter, butter.get_rect(center=(centre_x, y + size // 8)))
+            butter = make_model(draw_butter, height // 2)
+            screen.blit(butter, butter.get_rect(center=(centre_x, y + height // 8)))
         elif zombie.stunned:
             # Stars that circle around its head
             for i in range(3):
                 offset = pygame.Vector2(size * 0.24, 0).rotate(i * 120 + seconds * 200)
                 star = make_model(draw_star, size // 6)
-                screen.blit(star, star.get_rect(center=(centre_x + round(offset.x), y + size // 8 + round(offset.y / 3))))
+                screen.blit(star, star.get_rect(center=(centre_x + round(offset.x), y + height // 8 + round(offset.y / 3))))
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
-            draw_health_bar(screen, centre_x, y + size - 8, size // 2, fraction)
+            draw_health_bar(screen, centre_x, y + height - 8, size // 2, fraction)
 
 def draw_mowers(screen, game, size, progress):
     model = make_model(draw_mower, round(size * 0.53))

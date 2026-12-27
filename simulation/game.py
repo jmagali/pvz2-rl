@@ -367,6 +367,13 @@ class Game:
         zombie.x = min(zombie.x + cells, float(self.cols))
         zombie.eating = False
     
+    # The same, but spread over some seconds in which it can't walk or eat
+    def blow_back(self, zombie, cells, seconds):
+        # One tick more, so that the window can still tell in the last one that the wind moved it
+        zombie.blown = to_ticks(seconds) + 1
+        zombie.wind = cells / seconds
+        zombie.eating = False
+    
     def move_row(self, zombie, row):
         if zombie in self.in_row[zombie.row]:
             self.in_row[zombie.row].remove(zombie)
@@ -623,6 +630,12 @@ class Game:
             # Something else may have killed or charmed it in this tick
             if zombie.health <= 0 or zombie.charmed:
                 continue
+            
+            if zombie.blown:
+                zombie.blown -= 1
+                if zombie.blown:
+                    self.push_back(zombie, zombie.wind * TICK_SECONDS)
+                    continue
             
             # How much of a tick it can use for walking and eating
             time = TICK_SECONDS
