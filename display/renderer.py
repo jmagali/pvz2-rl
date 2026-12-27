@@ -17,7 +17,7 @@ TEXT_DARK = pygame.Color("#33220F")
 TEXT_FAINT = pygame.Color("#A08A62")
 
 # The bar to the left of the lawn, from top to bottom:
-# sun, seed packets, shovel, who is playing, time, speed buttons
+# sun, seed packets, who is playing, shovel, button to switch player, time, speed buttons
 SIDEBAR_WIDTH = 160
 # Between the bar and the lawn, where the lawn mowers wait
 MOWER_STRIP = 72
@@ -36,6 +36,21 @@ UPCOMING_HEIGHT = 120
 CHOICE_GAP = 6
 # Cards that are at least this wide have room for the name of the plant
 NAME_WIDTH = 130
+
+# Below the lawn, with the bar that shows how far the level is
+PROGRESS_STRIP = 48
+PROGRESS_WIDTH = 0.6        # As a share of the lawn
+PROGRESS_THICKNESS = 16
+PROGRESS_COLOUR = pygame.Color("#A8D63A")
+FLAG_COLOUR = pygame.Color("#D8362A")
+# How long a flag takes to go up when its wave comes, in seconds of game time
+FLAG_SECONDS = 0.5
+
+# The big messages about waves stay for this many seconds of real time, and fade out during the last part.
+# From this speed on there are none, because they would follow each other too quickly to read.
+MESSAGE_SECONDS = 2.5
+MESSAGE_FADE = 0.4
+MESSAGE_SPEED_LIMIT = 25
 
 # Stands for the shovel when a person picks it up instead of a plant
 SHOVEL = "shovel"
@@ -118,6 +133,18 @@ ZOMBIE_COLOURS = {
     "charmed": ("#E3A6E8", "#8B4A9C", "#5E3A86")
 }
 
+# A red flag with a brain on it. The zombie holds it behind its head, so that its face stays visible.
+def draw_flag(canvas, skin, swing):
+    pygame.draw.line(canvas, "#8A5624", (142, 136), (142, 12), 9)
+    # The loose end waves up and down
+    end = round(5 * swing)
+    pygame.draw.polygon(canvas, FLAG_COLOUR, [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
+    for x, y, radius in ((158, 34, 9), (169, 29, 10), (180, 35, 9), (169, 41, 9)):
+        pygame.draw.circle(canvas, "#F7B9C4", (x, y + end // 2), radius)
+    pygame.draw.line(canvas, "#C9657B", (169, 24 + end // 2), (169, 46 + end // 2), 3)
+    pygame.draw.line(canvas, skin, (118, 98), (142, 114), 13)
+    pygame.draw.circle(canvas, skin, (142, 114), 10)
+
 # Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
 def draw_zombie(canvas, hat, pose, eating, look=None):
     skin, suit, trousers = ZOMBIE_COLOURS[look or "normal"]
@@ -138,6 +165,12 @@ def draw_zombie(canvas, hat, pose, eating, look=None):
         pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
     elif hat == "buckethead":
         pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
+    elif hat == "flag":
+        draw_flag(canvas, skin, swing)
+
+def draw_zombie_head(canvas):
+    pygame.draw.circle(canvas, ZOMBIE_COLOURS["normal"][0], (100, 100), 84)
+    draw_eyes(canvas, (58, 104, 33), (128, 104, 33), look=(-1, 0))
 
 # How big a zombie is after it was shrunk, compared to normal
 SHRUNK = 0.62
@@ -172,6 +205,16 @@ def draw_text(screen, text, size, colour, **position):
     label = get_font(size).render(text, True, colour)
     screen.blit(label, label.get_rect(**position))
 
+# The big red letters of a message, with a black edge to read them over anything
+@lru_cache(maxsize=None)
+def message_label(text, edge=4):
+    letters, shape = (get_font(78).render(text, True, colour) for colour in (FLAG_COLOUR, BLACK))
+    label = pygame.Surface((letters.get_width() + 2 * edge, letters.get_height() + 2 * edge), pygame.SRCALPHA)
+    for angle in range(0, 360, 30):
+        label.blit(shape, pygame.Vector2(edge, edge) + pygame.Vector2(edge, 0).rotate(angle))
+    label.blit(letters, (edge, edge))
+    return label
+
 def draw_box(screen, colour, box):
     pygame.draw.rect(screen, colour, box)
     pygame.draw.rect(screen, BLACK, box, BOX_OUTLINE)
@@ -195,6 +238,42 @@ def draw_lawn(screen, rows, cols, size):
                 pygame.draw.rect(screen, LAWN_ONE, cell)
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
+
+def window_size(rows, cols, size):
+    return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
+
+def progress_bar(game, size):
+    bar = pygame.Rect(0, 0, round(game.cols * size * PROGRESS_WIDTH), PROGRESS_THICKNESS)
+    bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
+    return bar
+
+# Fills from right to left, the way the zombies walk. The notches are waves, and the flags are the waves that have one.
+def draw_progress(screen, game, size):
+    top = game.rows * size
+    pygame.draw.rect(screen, SIDEBAR_COLOUR, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, PROGRESS_STRIP))
+    pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, BOX_OUTLINE))
+    # The level hasn't started yet, and this is where the button to start it is
+    if game.status == CHOOSING:
+        return
+    
+    bar = progress_bar(game, size)
+    draw_box(screen, SLOT_COLOUR, bar.inflate(2 * BOX_OUTLINE, 2 * BOX_OUTLINE))
+    front = bar.right - round(bar.width * game.progress)
+    pygame.draw.rect(screen, PROGRESS_COLOUR, (front, bar.top, bar.right - front, bar.height))
+    places = [bar.right - round(bar.width * (i + 1) / len(game.waves)) for i in range(len(game.waves))]
+    for x in places[:-1]:
+        pygame.draw.line(screen, BLACK, (x, bar.bottom - 5), (x, bar.bottom - 1))
+    
+    for wave, x in zip(game.waves, places):
+        if wave["flag"]:
+            raised = min(max((game.seconds - wave["time"]) / FLAG_SECONDS, 0), 1)
+            y = bar.top - 4 - round(12 * raised)
+            pygame.draw.line(screen, BLACK, (x, y - 1), (x, bar.bottom), 3)
+            cloth = [(x + 1, y), (x + 23, y + 7), (x + 1, y + 14)]
+            pygame.draw.polygon(screen, FLAG_COLOUR, cloth)
+            pygame.draw.polygon(screen, BLACK, cloth, 2)
+    head = make_model(draw_zombie_head, 34)
+    screen.blit(head, head.get_rect(center=(front, bar.centery)))
 
 def speed_buttons(screen):
     width = (SIDEBAR_WIDTH - 16) // SPEEDS_PER_ROW
@@ -305,13 +384,28 @@ def format_time(seconds):
     minutes, seconds = divmod(int(seconds), 60)
     return f"{minutes}:{seconds:02}"
 
-def draw_sidebar(screen, game, controls, real_seconds):
+# Between the seed packets and the shovel
+def player_label(screen):
+    top = seed_packet(SEED_SLOTS - 1).bottom + 4
+    return pygame.Rect(8, top, SIDEBAR_WIDTH - 16, shovel_button(screen).top - 4 - top)
+
+# Who is playing, such as "run_003 (79% wins)". Long names get smaller letters.
+def draw_player(screen, name):
+    box = player_label(screen)
+    draw_text(screen, "Playing now", 20, CARD_COLOUR, midtop=(box.centerx, box.top + 6))
+    size = next((size for size in range(28, 12, -1) if get_font(size).size(name)[0] <= box.width), 12)
+    screen.set_clip(box)
+    draw_text(screen, name, size, TEXT_LIGHT, center=(box.centerx, box.bottom - 16))
+    screen.set_clip(None)
+
+def draw_sidebar(screen, game, controls, real_seconds, player_name):
     height = screen.get_height()
     pygame.draw.rect(screen, SIDEBAR_COLOUR, (0, 0, SIDEBAR_WIDTH, height))
     pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH - BOX_OUTLINE, 0, BOX_OUTLINE, height))
     draw_sun_at(screen, SUN_COUNTER, 52)
     draw_text(screen, str(game.sun), 38, TEXT_LIGHT, midleft=(70, SUN_COUNTER[1]))
     draw_seed_packets(screen, game, controls.selected)
+    draw_player(screen, player_name)
 
     if controls.playing:
         button = shovel_button(screen)
@@ -668,6 +762,15 @@ def draw_chooser(screen, game, playing):
     if hovered is not None:
         draw_hovered_choice(screen, game.plant_types[hovered]["display_name"], cards[hovered])
 
+# "message" is a text and when it appeared, in milliseconds of real time
+def draw_message(screen, game, size, message):
+    text, time = message
+    left = MESSAGE_SECONDS - (pygame.time.get_ticks() - time) / 1000
+    if left > 0:
+        label = message_label(text)
+        label.set_alpha(round(255 * min(left / MESSAGE_FADE, 1)))
+        screen.blit(label, label.get_rect(center=(LAWN_LEFT + game.cols * size // 2, game.rows * size // 2)))
+
 def draw_result(screen, game):
     shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     shade.fill((0, 0, 0, 140))
@@ -710,7 +813,7 @@ def draw_pieces(screen, game, size, progress):
     draw_zombies(screen, game, size, progress)
     draw_effects(screen, game, size)
 
-def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=()):
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None, player_name=""):
     # The game stops moving once it is over
     if game.status != PLAYING:
         progress = 1.0
@@ -718,11 +821,14 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_lawn(screen, game.rows, game.cols, size)
     draw_pieces(screen, game, size, progress)
     draw_removed(screen, size, removed)
-    draw_sidebar(screen, game, controls, real_seconds)
+    draw_progress(screen, game, size)
+    draw_sidebar(screen, game, controls, real_seconds, player_name)
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
         draw_suns(screen, game, size, progress)
         draw_popped_suns(screen, size, popped)
+        if message and controls.speed < MESSAGE_SPEED_LIMIT:
+            draw_message(screen, game, size, message)
     elif game.status == CHOOSING:
         draw_chooser(screen, game, controls.playing)
     else:

@@ -25,7 +25,7 @@ SIZE_CHANGE = 0.4
 # Share of coneheads and bucketheads at the start, halfway and at the end of a level. The rest is plain zombies.
 # With these, levels of more than 62 zombies have about the same mix as the hard ones on the wiki.
 # Our game doesn't have the special zombies of the real levels, so others with roughly the same health take their place:
-# a conehead for each special zombie (usually at least as strong as a conehead), a plain zombie for an imp or flag zombie,
+# a conehead for each special zombie (usually at least as strong as a conehead), a plain zombie for an imp,
 # a buckethead (1290) for a knight (1790), 2 bucketheads for a brickhead (2390) and 3 for a gargantuar (3600).
 EASY_CONEHEADS, HARD_CONEHEADS = (0, 0.25, 0.5), (0.4, 0.65, 0.6)
 EASY_BUCKETHEADS, HARD_BUCKETHEADS = (0, 0, 0.05), (0, 0.15, 0.27)
@@ -34,6 +34,9 @@ EASY_BUCKETHEADS, HARD_BUCKETHEADS = (0, 0, 0.05), (0, 0.15, 0.27)
 FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
 WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
+
+# Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
+FLAG_ZOMBIE = "flag"
 
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
@@ -66,7 +69,8 @@ def random_level(rng, zombie_types):
     hardness = rng.random() ** 0.5
     sizes, flag_waves = random_waves(rng, ZOMBIES[0] + (ZOMBIES[1] - ZOMBIES[0]) * hardness)
     # From weak to strong
-    plain, conehead, buckethead = sorted(zombie_types, key=lambda name: zombie_types[name]["max_health"])
+    others = [name for name in zombie_types if name != FLAG_ZOMBIE]
+    plain, conehead, buckethead = sorted(others, key=lambda name: zombie_types[name]["max_health"])
     
     waves, spawns = [], []
     time = rng.uniform(*FIRST_WAVE)
@@ -77,6 +81,10 @@ def random_level(rng, zombie_types):
         coneheads = share_at(progress, hardness, EASY_CONEHEADS, HARD_CONEHEADS)
         bucketheads = share_at(progress, hardness, EASY_BUCKETHEADS, HARD_BUCKETHEADS)
         
+        if i in flag_waves:
+            # Comes first: the others arrive at the same time at the earliest, and are listed after it
+            spawns.append({"time": waves[-1]["time"], "zombie": FLAG_ZOMBIE})
+            size -= 1
         for _ in range(size):
             pick = rng.random()
             # The first wave is always plain zombies, because there has been no time to prepare for others

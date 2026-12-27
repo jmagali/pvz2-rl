@@ -116,6 +116,8 @@ class Game:
             self.level = load_attributes("levels")[level]
         self.spawns = sorted(self.level["spawns"], key=lambda spawn: spawn["time"])
         self.next_spawn = 0
+        # In a level without waves, the times at which zombies come count as waves
+        self.waves = self.level.get("waves") or [{"time": time, "flag": False} for time in sorted({spawn["time"] for spawn in self.spawns})]
         
         self.ticks = 0
         self.status = CHOOSING
@@ -148,6 +150,21 @@ class Game:
     @property
     def plants(self):
         return [plant for row in self.grid for plant in row if plant is not None]
+    
+    # How many waves have come so far
+    @property
+    def waves_come(self):
+        return sum(self.ticks >= to_ticks(wave["time"]) for wave in self.waves)
+    
+    # How far the level is, from 0 to 1. Every wave is an equal part of it, and it is 1 once the last wave comes.
+    @property
+    def progress(self):
+        come = self.waves_come
+        if come == len(self.waves):
+            return 1.0
+        last = to_ticks(self.waves[come - 1]["time"]) if come else 0
+        coming = to_ticks(self.waves[come]["time"])
+        return (come + (self.ticks - last) / (coming - last)) / len(self.waves)
     
     # Health of every zombie that is still alive or has yet to spawn
     @property
