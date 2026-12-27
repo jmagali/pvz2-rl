@@ -14,9 +14,18 @@ def draw_puff_shroom(canvas):
     for x, y, radius in ((68, 114, 9), (102, 100, 10), (134, 114, 9)):
         pygame.draw.circle(canvas, "#DDBDF2", (x, y), radius)
 
+# The fumes come out of the pipe on its right side
+def draw_fume_shroom(canvas):
+    pygame.draw.polygon(canvas, "#7A3FA8", [(118, 122), (172, 104), (172, 156), (118, 148)])
+    pygame.draw.ellipse(canvas, "#D9BDF0", (160, 102, 26, 56))
+    draw_mushroom(canvas, "#7A3FA8", 0.95, look=(1, 0))
+    for x, y, radius in ((48, 82, 13), (92, 54, 16), (144, 72, 14)):
+        pygame.draw.circle(canvas, "#C79BE8", (x, y), radius)
+
 MODELS = {
     "sunshroom": draw_sun_shroom,
-    "puffshroom": draw_puff_shroom
+    "puffshroom": draw_puff_shroom,
+    "fumeshroom": draw_fume_shroom
 }
 
 def draw_spore(canvas):

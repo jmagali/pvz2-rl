@@ -30,3 +30,7 @@ z=B(0,6.05); g=new(z); p=put(g,0,2,'puffshroom'); run(g,1); a=len(g.projectiles)
 run(g,2.5); ok(f'20 damage a shot {lost(z)}',z.health<1290 and lost(z)[0]%20==0)
 z=B(0,6.2); g=new(z); p=put(g,0,2,'puffshroom'); g._sort_zombies(); g.shoot(p,0,2.5); run(g,3); ok('its spores end after 3 tiles',not g.projectiles and z.health==1290)
 g=new(); p=put(g,0,2,'puffshroom'); run(g,59.9); a=g.grid[0][2]; g.tick(); ok('it is gone after 60 s',a is p and g.grid[0][2] is None)
+
+stats('fumeshroom',125,5,300)
+zs=[B(0,x) for x in (1.3,1.5,3,4,6.9,7.1)]+[B(1,4)]; g=new(*zs); put(g,0,2,'fumeshroom'); g.tick(); a=lost(*zs); ok(f'fume-shroom: 40 to its own tile and 4 ahead, only its own lane {a}',a==[0,40,40,40,40,0,0])
+run(g,2.3); a=lost(*zs)[2]; g.tick(); ok('every 2.4 s',a==40 and lost(*zs)[2]==80)

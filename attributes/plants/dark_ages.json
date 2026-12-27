@@ -23,5 +23,18 @@
     "reach": 3,
     "life_time": 60,
     "night": true
+  },
+  "fumeshroom": {
+    "display_name": "Fume-shroom",
+    "sun_cost": 125,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 2.4,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [0, 0, 4],
+    "effect": "fumes",
+    "night": true
   }
 }
