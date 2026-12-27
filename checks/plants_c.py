@@ -77,3 +77,8 @@ def moon(*places):
 ok('moonflower alone: 25 sun',moon()==(0,25)); a=[moon(*[(0,c,'moonflower') for c in range(n)])[1] for n in (1,2,3)]+[moon(*[(0,c,'moonflower') for c in range(3)],(2,2,'moonflower'))[1]]; ok(f'25 more for each shadow plant around it, at most 100 {a}',a==[50,75,100,100])
 ok('other plants and plants further away do not count',moon((0,0,'peashooter'),(1,3,'moonflower'))[1]==25)
 g=new(B(4,8.9)); g.zombies[0].stunned=9999; g.level={**g.level,'sky_sun_amount':0}; put(g,1,1,'moonflower'); s=g.sun; run(g,34); ok('every 34 s',g.sun-s==25)
+
+zs=[B(1,4.5),B(1,5.9),B(1,6.1),B(0,4.5)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); p=put(g,1,4,'nightshade'); g.tick(); ok(f'nightshade: 200 to those right in front {lost(*zs)}',lost(*zs)==[200,200,0,0] and p.count==2)
+run(g,3.9); a=lost(*zs)[0]; g.tick(); b=lost(*zs)[0]; run(g,30); ok(f'three times, every 4 s ({a}, {b}, {lost(*zs)[0]})',(a,b,lost(*zs)[0],p.count,g.look(p))==(200,400,600,0,3) and not g.projectiles)
+z=B(1,8.5); z.stunned=9999; g=new(z); p=put(g,1,4,'nightshade'); run(g,2); a=p.count; put(g,2,3,'moonflower'); run(g,3.5); ok('with power it throws leaves for 100',a==3 and lost(z)==[100] and p.count==2)
+g=new(B(3,8)); g.zombies[0].stunned=9999; p=put(g,1,4,'nightshade'); p.count=0; run(g,10); a=p.count; put(g,2,3,'moonflower'); run(g,4.9); b=p.count; run(g,.2); c=p.count; run(g,30); ok(f'and one leaf grows back every 5 s ({a}, {b}, {c}, {p.count})',(a,b,c,p.count)==(0,0,1,3))

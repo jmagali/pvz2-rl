@@ -13,6 +13,27 @@ def draw_moonflower(canvas):
     pygame.draw.circle(canvas, "#3B4A8C", (106, 54), 11)
     draw_eyes(canvas, (84, 88, 14), (116, 88, 14))
 
+# "missing" is how many of its three leaves are used up
+def draw_nightshade(canvas, missing=0):
+    pygame.draw.line(canvas, "#4B3A66", (100, 182), (100, 104), 12)
+    for x, tip in ((100, (178, 122)), (100, (22, 122)), (104, (160, 158)))[:3 - missing]:
+        pygame.draw.polygon(canvas, "#7A5BA8", [(x, 160), ((x + tip[0]) // 2, tip[1] - 14), tip, ((x + tip[0]) // 2 + 6, tip[1] + 26)])
+    # A flower that hangs open, with a dark berry in the middle
+    for angle in range(-90, 270, 72):
+        petal = [pygame.Vector2(66, 0), pygame.Vector2(26, -24), pygame.Vector2(26, 24)]
+        pygame.draw.polygon(canvas, "#B9A2E0", [point.rotate(angle) + (100, 78) for point in petal])
+    pygame.draw.circle(canvas, "#33224F", (100, 78), 38)
+    draw_eyes(canvas, (84, 76, 14), (116, 76, 14), look=(1, 0))
+
 MODELS = {
-    "moonflower": draw_moonflower
+    "moonflower": draw_moonflower,
+    "nightshade": draw_nightshade
+}
+
+def draw_thrown_leaf(canvas):
+    pygame.draw.polygon(canvas, "#7A5BA8", [(12, 100), (70, 48), (188, 100), (70, 152)])
+    pygame.draw.line(canvas, "#B9A2E0", (30, 100), (160, 100), 10)
+
+SHOTS = {
+    "nightshade": (draw_thrown_leaf, 0.34, True)
 }

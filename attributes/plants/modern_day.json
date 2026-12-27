@@ -9,5 +9,22 @@
     "extra_sun": 25,
     "max_sun": 100,
     "night": true
+  },
+  "nightshade": {
+    "display_name": "Nightshade",
+    "sun_cost": 75,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 200,
+    "attack_interval": 4,
+    "projectile_speed": 1.5,
+    "range": "close",
+    "target": "zombies_in_front",
+    "area": [0, 0, 1],
+    "thrown_damage": 100,
+    "leaf_time": 5,
+    "count": 3,
+    "max_count": 3,
+    "night": true
   }
 }

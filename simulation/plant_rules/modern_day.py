@@ -1,4 +1,5 @@
 """Special rules of the plants from Modern Day. See plant_rules/__init__.py."""
+from simulation.pieces import to_ticks
 
 # They help each other: every one next to a Moonflower gives it more sun, and a Moonflower gives the others power
 SHADOW_PLANTS = ("moonflower", "nightshade", "shadowshroom", "dusklobber", "grimrose")
@@ -18,6 +19,38 @@ def moonflower_makes(game, plant):
     stats = game.plant_types[plant.type]
     return min(stats["sun_amount"] + stats["extra_sun"] * count_around(game, plant, SHADOW_PLANTS), stats["max_sun"])
 
+# Every attack costs a leaf. With power it can also throw them, and they grow back.
+def nightshade_act(game, plant):
+    stats = game.plant_types[plant.type]
+    power = has_power(game, plant)
+    if not power or plant.count == stats["max_count"]:
+        plant.since = game.ticks
+    # This isn't called while it recovers from an attack, so more time than one leaf needs can have passed
+    while plant.count < stats["max_count"] and game.ticks - plant.since >= to_ticks(stats["leaf_time"]):
+        plant.since += to_ticks(stats["leaf_time"])
+        plant.count += 1
+    if plant.count == 0:
+        return
+    
+    near = game.zombies_in_area(plant.row, plant.col, *stats["area"])
+    x = plant.col + 0.5
+    if near:
+        for zombie in near:
+            game.damage(zombie, stats["damage"])
+        game.show("swipe", x, plant.row, 1.5, 1, seconds=0.3)
+    elif power and game.zombies_between(plant.row, x, game.cols):
+        for leaf in game.shoot(plant, plant.row, x):
+            leaf.damage = stats["thrown_damage"]
+    else:
+        return
+    plant.count -= 1
+    plant.timer = to_ticks(stats["attack_interval"])
+
+# The number of leaves it has lost
+def nightshade_look(game, plant):
+    return game.plant_types[plant.type]["max_count"] - plant.count
+
 RULES = {
-    "moonflower": {"makes": moonflower_makes}
+    "moonflower": {"makes": moonflower_makes},
+    "nightshade": {"act": nightshade_act, "look": nightshade_look}
 }
