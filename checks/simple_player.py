@@ -32,7 +32,7 @@ def rule(e,plants,mow,seed):
 
 from simulation import levels
 levels.ZOMBIES=tuple(map(int,sys.argv[1:3]))
-if len(sys.argv)>3: levels.GRAVE_LEVELS=float(sys.argv[3])
+if len(sys.argv)>3: levels.NIGHT_GRAVES=levels.DAY_GRAVES=float(sys.argv[3])
 R=range(2_000_000,2_000_060)
 def used(g): return sum(x is None or x.moving for x in g.mowers)
 x=[]
@@ -44,4 +44,4 @@ for s in R:
     while True:
         o,_,t,u,_=e.step(m.pick_action(o,e.action_masks()))
         if t or u: w+=e.game.status==WON; break
-print(f'{sys.argv[1]:>3} to {sys.argv[2]:>3} zombies, graves in {levels.GRAVE_LEVELS:.0%} of the levels: simple player {x[:,0].mean():.0%} (mowers used {x[:,1].mean():.1f}), untrained model {w/len(R):.0%}, {x[:,2].mean():.0f} zombies on average',flush=True)
+print(f'{sys.argv[1]:>3} to {sys.argv[2]:>3} zombies, graves in {levels.DAY_GRAVES:.0%} of the dry levels: simple player {x[:,0].mean():.0%} (mowers used {x[:,1].mean():.1f}), untrained model {w/len(R):.0%}, {x[:,2].mean():.0f} zombies on average',flush=True)

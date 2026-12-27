@@ -48,17 +48,18 @@ LOW_TIDE, LOW_TIDE_WAVES, LOW_TIDE_CHANCE = 1, 3, 0.2
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
-# The share of levels that are at night. No sun falls from the sky then, and daytime plants that make sun stay at home.
+# The share of levels that are at night, like Dark Ages, the only world where it is night. No sun falls from the sky then, and daytime plants that make sun stay at home.
 NIGHT_SHARE = 0.25
 
-# Share of the levels with graves, how many those have at the start, and how many columns can have them, counted from the
+# Share of the levels with graves: at night (Dark Ages), and by day (Ancient Egypt) on levels without water. Then how many those have at the start, and how many columns can have them, counted from the
 # right. The wiki doesn't say which columns, so that is a guess.
-GRAVE_LEVELS = 0.25
+NIGHT_GRAVES = 0.6
+DAY_GRAVES = 0.2
 GRAVES = 3, 10
 GRAVE_COLUMNS = 6
-# In some of those levels more graves rise when certain waves come. The waves are a share of all waves, because in
+# In some of the levels at night more graves rise when certain waves come. The waves are a share of all waves, because in
 # Dark Ages 18 it happens at waves 6 and 13 of 16.
-RISING_LEVELS = 0.5
+RISING_LEVELS = 0.75
 RISING_WAVES = 6 / 16, 13 / 16
 RISING_GRAVES = 3, 6
 # In some levels with graves, the wave after each of those (7 and 14 of 16) is a "Necromancy!" ambush: this many of its
@@ -87,9 +88,9 @@ def random_waves(rng, zombies):
     return sizes, flag_waves
 
 # How many graves there are at the start, and when others rise. It also marks the zombies that come out of them.
-def random_graves(rng, waves, spawns):
+def random_graves(rng, waves, spawns, night):
     graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
-    if rng.random() < RISING_LEVELS:
+    if night and rng.random() < RISING_LEVELS:
         for share in RISING_WAVES:
             wave = waves[round(share * len(waves)) - 1]
             graves["rising"].append({"time": wave["time"], "graves": int(rng.integers(RISING_GRAVES[0], RISING_GRAVES[1] + 1))})
@@ -161,13 +162,14 @@ def random_level(rng, zombie_types):
         "waves": waves,
         "spawns": spawns
     }
-    # Only levels that have something special mention it
-    if rng.random() < NIGHT_SHARE:
+    # Only levels that have something special mention it. As in the real game, only graves can come together with the night,
+    # and graves and water are never in the same level.
+    night = rng.random() < NIGHT_SHARE
+    if night:
         level["night"] = True
         level["sky_sun_amount"] = 0
-    # Never both, because tombstones don't stand in the sea
-    if rng.random() < GRAVE_LEVELS:
-        level["graves"] = random_graves(rng, waves, spawns)
-    elif rng.random() < WATER_LEVELS / (1 - GRAVE_LEVELS):
+    elif rng.random() < WATER_LEVELS / (1 - NIGHT_SHARE):
         level["water"] = random_water(rng, len(waves))
+    if "water" not in level and rng.random() < (NIGHT_GRAVES if night else DAY_GRAVES):
+        level["graves"] = random_graves(rng, waves, spawns, night)
     return level

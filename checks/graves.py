@@ -59,7 +59,7 @@ zombies = load_attributes("zombies")
 made = [levels.random_level(np.random.default_rng(seed), zombies) for seed in range(2000)]
 with_graves = [level for level in made if "graves" in level]
 share = len(with_graves) / len(made)
-ok(f"{share:.1%} of the levels have graves", abs(share - levels.GRAVE_LEVELS) < 0.03)
+ok(f"{share:.1%} of the levels have graves", abs(share - levels.NIGHT_SHARE * levels.NIGHT_GRAVES - (1 - levels.NIGHT_SHARE - levels.WATER_LEVELS) * levels.DAY_GRAVES) < 0.03)
 ok("3 to 10 at the start", {level["graves"]["start"] for level in with_graves} == set(range(3, 11)))
 seeds = [seed for seed, level in enumerate(made) if "graves" in level][:60]
 starts = [Game(5, 9, np.random.default_rng(seed), "random") for seed in seeds]
@@ -73,7 +73,8 @@ ok("the same seed gives the same graves", all(
 # ---- Graves that rise during a level ----
 
 rising = [level for level in with_graves if level["graves"]["rising"]]
-ok(f"{len(rising) / len(with_graves):.0%} of those levels get more later", abs(len(rising) / len(with_graves) - levels.RISING_LEVELS) < 0.06)
+dark = [level for level in with_graves if "night" in level]
+ok(f"{len(rising) / len(dark):.0%} of those at night get more later, and none by day", all(level in dark for level in rising) and abs(len(rising) / len(dark) - levels.RISING_LEVELS) < 0.07)
 def rising_waves(level):
     return [[wave["time"] for wave in level["waves"]].index(rise["time"]) + 1 for rise in level["graves"]["rising"]]
 ok("twice, 3 to 6 at a time", all(len(level["graves"]["rising"]) == 2 for level in rising)
@@ -243,12 +244,12 @@ ok("no trouble when something else destroys the grave first", not game.graves an
 
 # ---- The AI ----
 
-levels.GRAVE_LEVELS = 0
+levels.NIGHT_GRAVES = levels.DAY_GRAVES = 0
 env = training_environemnt(level="random")
 env.reset(seed=0)
 ok("Grave Buster stays home without graves", not env.action_masks()[env.first_choose_action + buster] and not env.game.choose(buster))
 
-levels.GRAVE_LEVELS = 1
+levels.WATER_LEVELS, levels.NIGHT_GRAVES, levels.DAY_GRAVES = 0, 1, 1
 env = training_environemnt(level="random")
 for seed in range(3):
     obs = env.reset(seed=seed)[0]

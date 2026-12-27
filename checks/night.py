@@ -13,6 +13,8 @@ ok('night plants that make sun can come',{'sunshroom','moonflower'}<=brings(e))
 ok('and so can all other plants',{n for n in brings(day[0]) if not g.plant_types[N.index(n)]['needs']}-{n for n in brings(e)}=={'sunflower','twinsunflower','primalsunflower'})
 ok('a person can not bring them either',not g.choose(N.index('sunflower')) and g.choose(N.index('sunshroom')))
 ok('the AI sees that it is night',e.get_observations()['night'][0]==1 and day[0].get_observations()['night'][0]==0)
+ok('night never comes with water, but does with graves',not any('water' in e.game.level for e in night) and any('graves' in e.game.level for e in night) and not any('water' in e.game.level and 'graves' in e.game.level for e in envs))
+ok('graves only rise during the level at night',any(e.game.level['graves']['rising'] for e in night if 'graves' in e.game.level) and not any(e.game.level['graves']['rising'] for e in day if 'graves' in e.game.level))
 for person in (False,True):
     e=night[1+person]; g=e.game; g.auto_collect=not person; g.choose(N.index('wallnut')); g.start(); start=g.sun; [g.tick() for _ in range(300)]
     ok('no sun falls from the sky'+(' for a person' if person else ''),g.sun==start and not g.suns)
