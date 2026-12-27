@@ -22,6 +22,22 @@ WIND_WARNING = 2
 WIND_SECONDS = 1.5
 # How long something takes to come out of the ground, in seconds
 RISE_SECONDS = 1
+# How fast a storm carries zombies, in cells per second. The wiki only says "extremely fast", so this is a guess.
+STORM_SPEED = 2
+# How long an ambush is announced before it comes, in seconds. A guess.
+AMBUSH_WARNING = 2
+
+# The special tiles, which come from the files in elements. A tile can only be one of these. The AI has a layer for each of them,
+# so taking an element away doesn't change the shape of the network.
+#   plank, sea                      In Pirate Seas: a plank over the water, and the water without one
+#   rail, cart                      In Wild West: the track of a minecart, and the tile where the cart is now
+#   cross, triangle, square, plus   In Far Future: power tiles with these symbols
+#   up, down                        In Frostbite Caves: slider tiles, which send zombies to the row above or below
+#   flame, boulder                  In Lost City: traps. Gold tiles are a Patch, because Gold Leaf makes them too.
+#   portal                          In Modern Day: where a portal is open
+TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal"
+# Nothing can be planted on these
+CLOSED_TILES = "sea", "rail", "up", "down"
 
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
@@ -129,6 +145,7 @@ class Zombie:
     flight: Flight | None = None    # While it is thrown through the air
     food: bool = False              # Whether it glows green and leaves plant food when it dies
     summoned: bool = False          # Whether it wasn't on the list of the level, so that it doesn't count for the reward
+    storm: float | None = None      # A storm takes it along until it is here, over all plants. It can be hurt on the way.
     came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 @dataclass(eq=False)
@@ -217,6 +234,14 @@ class Patch:
     ticks: int | None       # Ticks until it is gone, or None if it stays
     blocks: bool = False    # Whether nothing can be planted on it
     timer: int = 0          # For its rules, such as the ticks until gold makes sun again
+
+# A special tile, such as a plank. It belongs to the lawn, and never goes away by itself.
+@dataclass(eq=False)
+class Tile:
+    kind: str       # One of TILES
+    row: int
+    col: int
+    ready_at: int = 0   # The tick it can do something again, for tiles that do something
 
 # Something that is only shown for a moment, such as an explosion. It has done its work already.
 @dataclass(eq=False)

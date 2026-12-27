@@ -8,6 +8,7 @@ from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MAX_PLANT_FOOD, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.world_themes import theme_of
+from display.element_models import ELEMENT_EFFECTS, ELEMENT_MODELS, TILE_MODELS
 from display.zombie_models import BLOCK_MODELS, SPELL_MODELS, ZOMBIE_EFFECTS, ZOMBIE_MODELS
 from display.zombie_models.shared import POSES, SKIN, Look, ordinary
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
@@ -591,6 +592,24 @@ def draw_sidebar(screen, game, controls, real_seconds, player_name):
             screen.blit(shade, button)
 
 # What lies on the tiles. A fallen plant is a faint grey copy of it.
+# A special tile covers the whole tile. It is only made once per size.
+@lru_cache(maxsize=None)
+def tile_model(kind, size):
+    canvas = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+    TILE_MODELS[kind](canvas)
+    return pygame.transform.smoothscale(canvas, (size, size))
+
+def draw_tiles(screen, game, size):
+    for (row, col), tile in game.tiles.items():
+        if tile.kind in TILE_MODELS:
+            screen.blit(tile_model(tile.kind, size), (LAWN_LEFT + col * size, row * size))
+
+# What the elements of this level draw themselves, either below ("draw") or over ("draw_over") the zombies
+def draw_elements(screen, game, size, progress, layer):
+    for name, model in ELEMENT_MODELS.items():
+        if name in game.level and hasattr(model, layer):
+            getattr(model, layer)(screen, game, size, progress, LAWN_LEFT)
+
 def draw_ground(screen, game, size):
     for patch in game.ground.values():
         name, corner = game.plant_names[patch.type], (LAWN_LEFT + patch.col * size, patch.row * size)
@@ -891,7 +910,7 @@ EFFECTS = {
     "spikes": show_spikes,
     "frost_flash": show_frost_flash,
     "storm_cloud": show_storm_cloud
-} | ZOMBIE_EFFECTS
+} | ZOMBIE_EFFECTS | ELEMENT_EFFECTS
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
 def draw_effects(screen, game, size):
@@ -1168,7 +1187,8 @@ def draw_chooser(screen, game, playing):
     title = "Choose your plants" if playing else "The AI is choosing its plants"
     if game.world in WORLD_NAMES:
         title = f"{WORLD_NAMES[game.world]}: {title[0].lower() if playing else title[0]}{title[1:]}"
-    special = [text for name, text in SPECIAL_LEVELS.items() if name in game.level]
+    texts = SPECIAL_LEVELS | {name: model.ABOUT for name, model in ELEMENT_MODELS.items() if hasattr(model, "ABOUT")}
+    special = [text for name, text in texts.items() if name in game.level]
     draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
     draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
     
@@ -1260,7 +1280,9 @@ def draw_pieces(screen, game, size, progress):
         draw_night(screen, game, size)
     if "wind" in game.level:
         screen.blit(snow_layer(game.rows, game.cols, size), (SIDEBAR_WIDTH, 0))
+    draw_tiles(screen, game, size)
     draw_ground(screen, game, size)
+    draw_elements(screen, game, size, progress, "draw")
     draw_graves(screen, game, size, progress)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
@@ -1269,6 +1291,7 @@ def draw_pieces(screen, game, size, progress):
     draw_projectiles(screen, game, size, progress, leaving=False)
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
+    draw_elements(screen, game, size, progress, "draw_over")
     draw_effects(screen, game, size)
     draw_wind_warning(screen, game, size, progress)
 

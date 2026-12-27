@@ -1,10 +1,11 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
 import math
 from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
+from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, FROST_STAGES, Field, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
-    Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
+    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    Obstacle, STORM_SPEED, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_food import FOOD_RULES
@@ -94,7 +95,7 @@ class Game:
         }
         
         if level == RANDOM_LEVEL or level in LEVEL_WORLDS:
-            self.level = random_level(rng, self.zombie_types, rows, level if level in LEVEL_WORLDS else world)
+            self.level = random_level(rng, self.zombie_types, rows, cols, level if level in LEVEL_WORLDS else world)
         else:
             self.level = load_attributes("levels")[level]
         # Some worlds have slightly different ordinary zombies
@@ -143,17 +144,25 @@ class Game:
         self.effects = []
         # What lies on the tiles, as {(kind, row, column): Patch}
         self.ground = {}
+        # The blocks around frozen plants, as {(row, column): Ice}. Also other things that hold a plant, see Ice in pieces.py.
+        self.ice = {}
+        # The special tiles, as {(row, column): Tile}
+        self.tiles = {}
         # As {(row, column): Grave}
         self.graves = {}
         # When more of them will rise
         self.rising_graves = []
+        # The special things of the world that this level has, see the folder elements
+        self.elements = [rules for name, rules in ELEMENTS.items() if name in self.level]
+        for element in self.elements:
+            if element["start"]:
+                element["start"](self)
         if "graves" in self.level:
             self.add_graves(self.level["graves"]["start"])
             self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
-        # The blocks around frozen plants, as {(row, column): Ice}, and the cold winds that have yet to come
-        # As {column: Field}
+        # The force fields, as {column: Field}
         self.fields = {}
-        self.ice = {}   # Also other things that hold a plant, see Ice in pieces.py
+        # The cold winds that have yet to come
         self.winds = sorted(self.level.get("wind", []), key=lambda wind: wind["time"])
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
@@ -195,6 +204,13 @@ class Game:
     @property
     def jam(self):
         return next((jam["jam"] for jam in reversed(self.level.get("jams", ())) if self.seconds >= jam["time"]), None)
+    
+    # The ambush that is being announced, or None
+    @property
+    def ambush(self):
+        return next((
+            ambush["kind"] for ambush in self.level.get("ambushes", ()) if ambush["time"] - AMBUSH_WARNING <= self.seconds < ambush["time"]
+        ), None)
     
     # How many waves have come so far
     @property
@@ -254,9 +270,14 @@ class Game:
     
     # Whether an ordinary plant can stand on this tile
     def is_free(self, row, col):
-        if self.grid[row][col] is not None or (row, col) in self.graves:
+        if self.grid[row][col] is not None or (row, col) in self.graves or self.tile_kind(row, col) in CLOSED_TILES:
             return False
         return not self.ground or not any(patch.blocks and (patch.row, patch.col) == (row, col) for patch in self.ground.values())
+    
+    # Which special tile this is, or None
+    def tile_kind(self, row, col):
+        tile = self.tiles.get((row, col)) if self.tiles else None
+        return tile.kind if tile else None
     
     def is_wet(self, col):
         return col >= self.cols - self.tide
@@ -274,16 +295,17 @@ class Game:
     
     # Whether this plant can go on this tile, apart from its sun and recharge
     def fits(self, row, col, plant_type):
-        if self.tide_line and not self.can_stand(row, col, plant_type):
+        if (self.tide_line or self.tiles) and not self.can_stand(row, col, plant_type):
             return False
         rule = self.plant_types[plant_type]["fits"]
         return rule(self, row, col) if rule else self.is_free(row, col)
 
-    # The same for every tile at once. The AI asks for this in every step, so it skips what only matters with water.
+    # The same for every tile at once. The AI asks for this in every step, so it skips what only matters with water
+    # or special tiles.
     def tiles_for(self, plant_type):
         rule = self.plant_types[plant_type]["fits"] or Game.is_free
         tiles = [[rule(self, row, col) for col in range(self.cols)] for row in range(self.rows)]
-        if self.tide_line:
+        if self.tide_line or self.tiles:
             tiles = [[free and self.can_stand(row, col, plant_type) for col, free in enumerate(line)] for row, line in enumerate(tiles)]
         return tiles
 
@@ -304,6 +326,9 @@ class Game:
         if stats["placed"]:
             self._sort_zombies()
             stats["placed"](self, plant, before)
+        for element in self.elements:
+            if element["placed"]:
+                element["placed"](self, plant)
         return True
     
     # Returns whether there was a plant to remove. No sun is refunded. The one on top goes first, and a Lily Pad last.
@@ -353,6 +378,9 @@ class Game:
         self.plant_food -= 1
         for plant in self.hungry(row, col):
             self.give_food(plant)
+            for element in self.elements:
+                if element["fed"]:
+                    element["fed"](self, plant)
         return True
     
     # Sends off the mower in this row. Returns whether there was one waiting.
@@ -832,6 +860,8 @@ class Game:
     # How fast it walks now, in cells per second, apart from the cold
     def speed_of(self, zombie):
         stats = self.zombie_types[zombie.name]
+        if zombie.storm is not None:
+            return STORM_SPEED
         speed = stats["speed"] if zombie.pace is None else zombie.pace
         if "jams" in self.level and not stats["deaf"]:
             speed *= JAM_SPEEDS[self.jam]
@@ -1031,12 +1061,17 @@ class Game:
         self._update_projectiles()
         self._update_zombies()
         self._update_allies()
+        for element in self.elements:
+            if element["tick"]:
+                element["tick"](self)
         self._update_mowers()
         
         # A mower clears its row once. After that, nothing stops the zombies there.
         if any(zombie.x < 0 and self.mowers[zombie.row] is None for zombie in self.zombies):
             self.status = LOST
-        elif self.next_spawn == len(self.spawns) and not any(self._counts(zombie) for zombie in self.zombies):
+        elif self.next_spawn == len(self.spawns) and not any(self._counts(zombie) for zombie in self.zombies) and not any(
+            element["pending"] and element["pending"](self) for element in self.elements
+        ):
             self.status = WON
     
     # Whether it has to be gone to win
@@ -1071,6 +1106,8 @@ class Game:
             if spawn.get("grave") and self.graves:
                 grave = list(self.graves.values())[self.rng.integers(len(self.graves))]
                 zombie.row, zombie.x, zombie.rising = grave.row, grave.x, to_ticks(RISE_SECONDS)
+            if "ambush" in spawn and ELEMENTS[spawn["ambush"]]["arrive"]:
+                ELEMENTS[spawn["ambush"]]["arrive"](self, zombie, spawn)
             self.next_spawn += 1
     
     def _sort_zombies(self):
@@ -1310,6 +1347,12 @@ class Game:
                     if stats["held"]:
                         stats["held"](self, zombie)
                     continue
+            
+            if zombie.storm is not None:
+                zombie.x = max(zombie.x - STORM_SPEED * TICK_SECONDS, zombie.storm)
+                if zombie.x <= zombie.storm or self.fields and self.field_at(zombie.x) is not None:
+                    zombie.storm = None
+                continue
             
             # How much of a tick it can use for walking and eating
             time = TICK_SECONDS

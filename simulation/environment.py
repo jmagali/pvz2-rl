@@ -6,7 +6,7 @@ import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
 from simulation.attributes import LEVEL_WORLDS, SHARED
 from simulation.levels import JAMS
-from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, to_ticks
+from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -83,6 +83,8 @@ class training_environemnt(gym.Env):
             "plant_boost_grid": box(self.rows, self.cols),
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
+            # Which special tile it is, in the order of TILES
+            "tile_grid": box(self.rows, self.cols, len(TILES)),
             "grave_health_grid": box(self.rows, self.cols),
             # How far plants are frozen, in stages up to 1 for one that is stuck in ice, and the health of that ice
             "plant_frost_grid": box(self.rows, self.cols),
@@ -116,6 +118,8 @@ class training_environemnt(gym.Env):
             "mowers": box(self.rows),
             # 1 for each row that a cold wind is about to hit
             "windy_rows": box(self.rows),
+            # Whether the game announces an ambush, which brings zombies to other places than the right edge
+            "ambush": box(1),
             # 1 for each kind of zombie that comes in this level, which helps to choose plants. The game shows a person those too
             # before the level starts, but not how many there will be.
             "zombies_coming": box(len(self.zombie_numbers)),
@@ -190,6 +194,7 @@ class training_environemnt(gym.Env):
         obs["night"][0] = "night" in game.level
         obs["cold"][0] = "wind" in game.level
         obs["windy_rows"][list(game.windy_rows)] = 1
+        obs["ambush"][0] = game.ambush is not None
         obs["choosing"][0] = game.status == CHOOSING
         obs["chosen"][game.chosen] = 1
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
@@ -224,6 +229,8 @@ class training_environemnt(gym.Env):
             obs["plant_boost_grid"][:, col] = np.maximum(obs["plant_boost_grid"][:, col], seen_health(field.health, field.most))
         for kind, row, col in game.ground:
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
+        for (row, col), tile in game.tiles.items():
+            obs["tile_grid"][row, col, TILES.index(tile.kind)] = 1
         for (row, col), grave in game.graves.items():
             obs["grave_health_grid"][row, col] = seen_health(grave.health, GRAVE_HEALTH)
         for (row, col), ice in game.ice.items():

@@ -8,6 +8,7 @@ time passes between waves, so all the times are guesses.
 import math
 import numpy as np
 from simulation.attributes import LEVEL_WORLDS, load_attributes
+from simulation.elements import ELEMENTS
 
 # Zombies in the easiest and hardest levels. Most levels are closer to the hardest.
 ZOMBIES = 30, 95
@@ -107,7 +108,7 @@ def random_waves(rng, zombies):
     return sizes, flag_waves
 
 # How many graves there are at the start, and when others rise. It also marks the zombies that come out of them.
-def random_graves(rng, waves, spawns):
+def random_graves(rng, waves, spawns, ambushes):
     graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
     if rng.random() < RISING_LEVELS:
         for share in RISING_WAVES:
@@ -116,6 +117,7 @@ def random_graves(rng, waves, spawns):
     if rng.random() < AMBUSH_LEVELS:
         for share in RISING_WAVES:
             start = waves[round(share * len(waves))]["time"]
+            ambushes.append({"time": start, "kind": "necromancy"})
             wave = [spawn for spawn in spawns if start <= spawn["time"] < start + WAVE_GAP[0]]
             # The last ones in the list, so that whoever leads a wave still walks in from the right
             for spawn in wave[-int(rng.integers(AMBUSH_ZOMBIES[0], AMBUSH_ZOMBIES[1] + 1)):]:
@@ -208,7 +210,7 @@ def random_wave(rng, zombie_types, shares, size):
 
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same
 # level. Without a world, it picks one. zombie_types are the stats from load_attributes("zombies").
-def random_level(rng, zombie_types, rows=5, world=None):
+def random_level(rng, zombie_types, rows=5, cols=9, world=None):
     if world is None:
         world = LEVEL_WORLDS[rng.integers(len(LEVEL_WORLDS))]
     features = load_attributes("worlds")[world]
@@ -247,13 +249,17 @@ def random_level(rng, zombie_types, rows=5, world=None):
         level["night"] = True
         level["sky_sun_amount"] = 0
     if rng.random() < features.get("graves", 0):
-        level["graves"] = random_graves(rng, waves, spawns)
+        level["graves"] = random_graves(rng, waves, spawns, level.setdefault("ambushes", []))
     if "water" in features:
         level["water"] = random_water(rng, len(waves))
     if "wind" in features:
         level["wind"] = random_winds(rng, waves, rows)
     if "jams" in features:
         level["jams"] = random_jams(rng, waves)
+    # The other special things of this world, as {name: in how many levels}
+    for name, chance in features.get("elements", {}).items():
+        if name in ELEMENTS and rng.random() < chance:
+            ELEMENTS[name]["make"](rng, level, rows, cols, zombie_types)
     # "food" is how often a wave has a glowing zombie, which leaves plant food. It is the average of all real levels of a world.
     for wave in waves:
         if rng.random() < features["food"]:

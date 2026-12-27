@@ -19,10 +19,11 @@ def to_layers(obs):
         "plant_frost_grid", "ice_health_grid"
     )]
     grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
+    grids += [grid for grid in obs["tile_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers", "windy_rows")]
     grids += [number for name in (
-        "sun", "plant_food", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_coming",
+        "sun", "plant_food", "sky_sun", "world", "jam", "night", "cold", "ambush", "choosing", "chosen", "seed_recharge", "zombies_coming",
         "level_progress", "next_wave_flag", "next_flag"
     ) for number in obs[name]]
     
