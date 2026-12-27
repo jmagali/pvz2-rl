@@ -17,3 +17,6 @@ a,b,c=B(2,3.5),B(2,4.7),B(2,5.7); g=G(a,b,c); put(g,2,4,'squash'); g.tick(); ok(
 a,b=B(2,4.2),B(2,4.9); g=G(a,b); put(g,2,4,'squash'); g.tick(); ok('squash hits everything on the tile',not g.zombies)
 a=B(2,6.05); g=G(a); p=put(g,2,4,'squash'); g.tick(); ok('squash waits for zombies further away',a.health==1290 and g.grid[2][4] is p); run(g,.5); ok('squash jumps as soon as one is close',not g.zombies)
 a,b=B(2,8.5),B(2,9.); g=G(a,b); put(g,2,8,'squash'); g.tick(); ok('squash in the last column works too',not g.zombies)
+
+zs=[B(2,.2),B(2,4.5),B(2,8.9),B(1,4.5),B(3,4.5)]; zs[1].frozen=zs[1].chilled=50; g=G(*zs); put(g,2,4,'jalapeno'); run(g,.9); a=lost(*zs); g.tick(); ok(f'jalapeno burns its whole lane after 1 s, and is used up {lost(*zs)}',a==[0]*5 and lost(*zs)==[1800,1800,1800,0,0] and g.grid[2][4] is None and g.zombies==zs[3:])
+z=B(2,8.5,h=5000); z.frozen=z.chilled=50; g=G(z); put(g,2,0,'jalapeno'); run(g,1); ok('jalapeno melts ice',not z.frozen and not z.chilled)

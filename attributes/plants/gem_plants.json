@@ -7,5 +7,19 @@
     "damage": 1800,
     "range": "close",
     "target": "all_zombies_in_cell"
+  },
+  "jalapeno": {
+    "display_name": "Jalapeno",
+    "sun_cost": 125,
+    "seed_recharge_time": 35,
+    "max_health": 300,
+    "damage": 1800,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [0, 9, 9],
+    "thaws": true,
+    "effect": "flames",
+    "fuse_time": 1,
+    "blocks_zombies": false
   }
 }

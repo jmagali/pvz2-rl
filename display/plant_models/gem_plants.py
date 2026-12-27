@@ -1,6 +1,6 @@
 """Drawings of the plants that cost gems."""
 import pygame
-from display.plant_models.shared import draw_eyes
+from display.plant_models.shared import LEAF, draw_eyes
 
 def draw_squash(canvas):
     pygame.draw.polygon(canvas, "#B9C43C", [(66, 58), (134, 58), (174, 146), (152, 182), (48, 182), (26, 146)])
@@ -15,6 +15,17 @@ def draw_squash(canvas):
     pygame.draw.line(canvas, "#55631C", (56, 78), (94, 92), 10)
     pygame.draw.line(canvas, "#55631C", (146, 78), (108, 92), 10)
 
+def draw_jalapeno(canvas):
+    pygame.draw.line(canvas, LEAF, (112, 42), (134, 20), 13)
+    pygame.draw.polygon(canvas, "#D8242C", [(66, 60), (146, 60), (146, 118), (120, 160), (72, 184), (46, 184), (62, 144)])
+    pygame.draw.circle(canvas, "#D8242C", (106, 70), 40)
+    pygame.draw.line(canvas, "#F0655C", (78, 122), (72, 152), 9)
+    pygame.draw.ellipse(canvas, "#3F8F35", (70, 26, 74, 32))
+    draw_eyes(canvas, (90, 86, 16), (126, 86, 16), look=(1, 0))
+    pygame.draw.line(canvas, "#7D1218", (70, 62), (102, 74), 8)
+    pygame.draw.line(canvas, "#7D1218", (144, 62), (114, 74), 8)
+
 MODELS = {
-    "squash": draw_squash
+    "squash": draw_squash,
+    "jalapeno": draw_jalapeno
 }
