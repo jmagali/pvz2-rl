@@ -1,0 +1,6 @@
+{
+  "display_name": "Tent",
+  "max_health": 700,
+  "speed": "none",
+  "thing": true
+}

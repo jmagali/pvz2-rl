@@ -1,0 +1,8 @@
+{
+  "display_name": "Backpack",
+  "max_health": 500,
+  "speed": "none",
+  "thing": true,
+  "counts": false,
+  "under_lobs": true
+}
