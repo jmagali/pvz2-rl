@@ -9,5 +9,19 @@
     "grow_times": [18, 72],
     "grown_sun_amounts": [50, 75],
     "night": true
+  },
+  "puffshroom": {
+    "display_name": "Puff-shroom",
+    "sun_cost": 0,
+    "seed_recharge_time": 5,
+    "max_health": 150,
+    "damage": 20,
+    "attack_interval": 1.4,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "reach": 3,
+    "life_time": 60,
+    "night": true
   }
 }

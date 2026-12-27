@@ -24,3 +24,9 @@ for i in range(1100):
     if g.sun>before: made.append((g.sun-before,round(g.seconds)))
 ok(f'sun-shroom: grows at 18 and 72 s of age, worth 25, 50 and 75 sun {seen}',seen=={(0,25):.1,(1,50):18,(2,75):72})
 ok(f'and makes sun every 34 s {made}',made==[(50,34),(50,68),(75,102)])
+
+stats('puffshroom',0,5,150)
+z=B(0,6.05); g=new(z); p=put(g,0,2,'puffshroom'); run(g,1); a=len(g.projectiles); z.x=5.9; run(g,1.4*5-.1); b=len(g.projectiles)+(1290-z.health)/20; ok(f'puff-shroom: reaches 3 tiles, and shoots every 1.4 s ({b:.0f} shots in 7 s)',a==0 and b==5)
+run(g,2.5); ok(f'20 damage a shot {lost(z)}',z.health<1290 and lost(z)[0]%20==0)
+z=B(0,6.2); g=new(z); p=put(g,0,2,'puffshroom'); g._sort_zombies(); g.shoot(p,0,2.5); run(g,3); ok('its spores end after 3 tiles',not g.projectiles and z.health==1290)
+g=new(); p=put(g,0,2,'puffshroom'); run(g,59.9); a=g.grid[0][2]; g.tick(); ok('it is gone after 60 s',a is p and g.grid[0][2] is None)

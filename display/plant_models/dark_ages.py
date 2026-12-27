@@ -1,6 +1,6 @@
 """Drawings of the plants from Dark Ages."""
 import pygame
-from display.plant_models.shared import draw_mushroom
+from display.plant_models.shared import draw_ball, draw_mushroom
 
 # "size" is how often it has grown
 def draw_sun_shroom(canvas, size=0):
@@ -9,6 +9,19 @@ def draw_sun_shroom(canvas, size=0):
     for x, y, radius in ((-48, 112, 13), (2, 132, 15), (50, 112, 13)):
         pygame.draw.circle(canvas, "#FFE98A", (100 + x * scale, 180 - y * scale), radius * scale)
 
+def draw_puff_shroom(canvas):
+    draw_mushroom(canvas, "#A66BD4", 0.62, look=(1, 0))
+    for x, y, radius in ((68, 114, 9), (102, 100, 10), (134, 114, 9)):
+        pygame.draw.circle(canvas, "#DDBDF2", (x, y), radius)
+
 MODELS = {
-    "sunshroom": draw_sun_shroom
+    "sunshroom": draw_sun_shroom,
+    "puffshroom": draw_puff_shroom
+}
+
+def draw_spore(canvas):
+    draw_ball(canvas, "#B77BE0", "#EBD5FA")
+
+SHOTS = {
+    "puffshroom": (draw_spore, 0.17, False)
 }
