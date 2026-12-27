@@ -85,7 +85,7 @@ Run from the main folder of the repo with the Python in `venv/`. Set `SDL_VIDEOD
 | `clicks.py`, `click3.py <folder>`, `hover.py` | Clicks, keys, the cannon and picking up sun. "started" in `clicks.py` is False now and then because of timing. |
 | `each.py "<label>"` | `check_env`, random games, the window and a tiny training run. Writes `models/` in the current folder, so run it from a copy of the code. |
 | `same_env.py <code folder> <output file>` | A fingerprint of 30 random games. Run it for two versions and compare, to prove that nothing changed. |
-| `simple_player.py <easiest> <hardest>` | How often a simple scripted player and an untrained model win. Sets `EASIEST` and `HARDEST` in `levels.py`, so it needs adapting after step 3. |
+| `simple_player.py <fewest> <most>` | How often a simple scripted player and an untrained model win on levels with this many zombies, such as `30 95`. Sets `ZOMBIES` in `levels.py`. 30 or more. |
 | `speed.py <threads>` | Training steps per second. |
 
 The rules scripts use plant numbers 0 to 7 (Peashooter to Twin Sunflower). Adding Potato Mine and Cabbage-pult to `players_house.json` shifts those, so switch them to names then.

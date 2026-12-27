@@ -1,45 +1,96 @@
-"""Makes up random levels, so that training does not repeat the same one."""
+"""Makes up random levels, so that training does not repeat the same one.
 
-# Zombie health that spawns per second, on average, in the easiest and hardest levels. level_1 is about 28.
-# With 8 plants and lawn mowers, an untrained model wins about 10% of these levels and a simple scripted player 93%.
-EASIEST, HARDEST = 20, 180
+Zombies come in waves, like in the real game. The numbers follow the wave tables of hard levels late in their
+world and a few easy ones, from plantsvszombies.wiki.gg. The wiki doesn't say how much time passes between
+waves, so all the times are guesses.
+"""
+import math
+import numpy as np
+
+# Zombies in the easiest and hardest levels. Most levels are closer to the hardest.
+ZOMBIES = 30, 95
+WAVES = 10, 20
+# How many zombies a wave has on average. This keeps a level with few zombies from having many waves, and the other way around.
+ZOMBIES_PER_WAVE = 3, 7.5
+# The last wave always has a flag, and the others are spread evenly
+MOST_FLAGS = 4
+WAVES_PER_FLAG = 3          # At least
+# How many times as big a wave with a flag is as the waves around it
+FLAG_SIZE = 2, 3
+# Size of the first wave compared to the ones late in the level. It grows evenly in between.
+FIRST_SIZE = 0.25
+# Waves without a flag are randomly smaller or bigger, by up to this share
+SIZE_CHANGE = 0.4
+
+# Share of coneheads and bucketheads at the start, halfway and at the end of a level. The rest is plain zombies.
+# With these, levels of more than 62 zombies have about the same mix as the hard ones on the wiki.
+# Our game doesn't have the special zombies of the real levels, so others with roughly the same health take their place:
+# a conehead for each special zombie (usually at least as strong as a conehead), a plain zombie for an imp or flag zombie,
+# a buckethead (1290) for a knight (1790), 2 bucketheads for a brickhead (2390) and 3 for a gargantuar (3600).
+EASY_CONEHEADS, HARD_CONEHEADS = (0, 0.25, 0.5), (0.4, 0.65, 0.6)
+EASY_BUCKETHEADS, HARD_BUCKETHEADS = (0, 0, 0.05), (0, 0.15, 0.27)
+
+# All times are in seconds, and guesses. The longest level has its last wave at 415 seconds.
+FIRST_WAVE = 20, 35         # When the first wave comes
+WAVE_GAP = 15, 20           # From one wave to the next
+WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
-# The first zombie always arrives between these times, in seconds
-FIRST_ZOMBIE = 20, 35
-# A zombie type can only appear once the level has lasted long enough to prepare for it:
-# this much health per second, so coneheads come after about 1 minute and bucketheads after about 2.
-HEALTH_PER_SECOND = 10
-# Share of the zombies that arrive together in the last seconds of the level
-FINAL_WAVE_SHARE = 0.3
-FINAL_WAVE_SECONDS = 10
 
-# Returns a level in the same format as levels.json. The same rng state always gives the same level.
-def random_level(rng, zombie_types):
-    first = rng.uniform(*FIRST_ZOMBIE)
-    length = rng.uniform(90, 240)
-    health_left = length * rng.uniform(EASIEST, HARDEST)
+# How many zombies each wave has, and which waves have a flag
+def random_waves(rng, zombies):
+    fewest = max(WAVES[0], math.ceil(zombies / ZOMBIES_PER_WAVE[1]))
+    most = min(WAVES[1], int(zombies / ZOMBIES_PER_WAVE[0]))
+    waves = int(rng.integers(fewest, most + 1))
+    flags = int(rng.integers(1, min(MOST_FLAGS, waves // WAVES_PER_FLAG) + 1))
+    # Counted from 0, so the last wave is waves - 1
+    flag_waves = {round(waves * i / flags) - 1 for i in range(1, flags + 1)}
     
-    spawns = []
-    while health_left > 0:
-        if not spawns:
-            time = first
-        elif rng.random() < FINAL_WAVE_SHARE:
-            time = rng.uniform(length - FINAL_WAVE_SECONDS, length)
-        else:
-            # The square root makes zombies more frequent as the level goes on
-            time = first + (length - first) * rng.random() ** 0.5
+    sizes = np.linspace(FIRST_SIZE, 1, waves)
+    for i in range(waves):
+        sizes[i] *= rng.uniform(*FLAG_SIZE) if i in flag_waves else rng.uniform(1 - SIZE_CHANGE, 1 + SIZE_CHANGE)
+    # Every wave has at least one zombie, so the total can end up slightly different
+    sizes = [max(round(size), 1) for size in sizes * zombies / sizes.sum()]
+    sizes[-1] = max(sizes[-1], max(sizes[:-1]) + 1)
+    return sizes, flag_waves
+
+# The share of a zombie type this far into the level, where 0 is the first wave and 1 the last
+def share_at(progress, hardness, easy, hard):
+    easy, hard = (np.interp(progress, (0, 0.5, 1), shares) for shares in (easy, hard))
+    return easy + (hard - easy) * hardness
+
+# Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
+def random_level(rng, zombie_types):
+    # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
+    hardness = rng.random() ** 0.5
+    sizes, flag_waves = random_waves(rng, ZOMBIES[0] + (ZOMBIES[1] - ZOMBIES[0]) * hardness)
+    # From weak to strong
+    plain, conehead, buckethead = sorted(zombie_types, key=lambda name: zombie_types[name]["max_health"])
+    
+    waves, spawns = [], []
+    time = rng.uniform(*FIRST_WAVE)
+    for i, size in enumerate(sizes):
+        waves.append({"time": round(time, 1), "flag": i in flag_waves})
         
-        # The weakest zombie can always appear
-        weakest = min(zombie_types, key=lambda name: zombie_types[name]["max_health"])
-        names = [name for name, stats in zombie_types.items() if name == weakest or stats["max_health"] <= time * HEALTH_PER_SECOND]
-        name = names[int(rng.integers(len(names)))]
-        spawns.append({"time": round(time, 1), "zombie": name})
-        health_left -= zombie_types[name]["max_health"]
+        progress = i / (len(sizes) - 1)
+        coneheads = share_at(progress, hardness, EASY_CONEHEADS, HARD_CONEHEADS)
+        bucketheads = share_at(progress, hardness, EASY_BUCKETHEADS, HARD_BUCKETHEADS)
+        
+        for _ in range(size):
+            pick = rng.random()
+            # The first wave is always plain zombies, because there has been no time to prepare for others
+            if i == 0 or pick >= coneheads + bucketheads:
+                name = plain
+            else:
+                name = buckethead if pick < bucketheads else conehead
+            spawns.append({"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name})
+        time += rng.uniform(*WAVE_GAP)
     
     return {
         "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
+        "waves": waves,
         "spawns": spawns
     }

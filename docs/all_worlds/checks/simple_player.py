@@ -6,7 +6,7 @@ def rule(e,plants,mow,seed):
     e.reset(seed=seed); g=e.game; [g.choose(i) for i in plants]; g.start()
     if not mow: g.mowers=[None]*5
     pea=[p for p in (4,3,0) if p in plants]
-    while g.status==PLAYING and g.ticks<12000:
+    while g.status==PLAYING and g.ticks<MAX_STEPS*TICKS_PER_STEP:
         if g.ticks%5==0:
             near=[min([z.x for z in g.zombies if z.row==r],default=99) for r in range(5)]; hp=[sum(z.health for z in g.zombies if z.row==r) for r in range(5)]
             dmg=lambda r:sum({0:1,3:2,4:1.5}.get(p.type,0) for p in g.grid[r] if p)
@@ -28,7 +28,7 @@ def rule(e,plants,mow,seed):
     return g.status==WON,sum(x is None for x in g.mowers)
 
 import levels
-levels.EASIEST,levels.HARDEST=map(int,sys.argv[1:3])
+levels.ZOMBIES=tuple(map(int,sys.argv[1:3]))
 R=range(2_000_000,2_000_060)
 def used(g): return sum(x is None or x.moving for x in g.mowers)
 x=[]
@@ -40,4 +40,4 @@ for s in R:
     while True:
         o,_,t,u,_=e.step(m.pick_action(o,e.action_masks()))
         if t or u: w+=e.game.status==WON; break
-print(f'{sys.argv[1]:>3} to {sys.argv[2]:>3} health/s: simple player {x[:,0].mean():.0%} (mowers used {x[:,1].mean():.1f}), untrained model {w/len(R):.0%}, zombies up to {x[:,2].max()}',flush=True)
+print(f'{sys.argv[1]:>3} to {sys.argv[2]:>3} zombies: simple player {x[:,0].mean():.0%} (mowers used {x[:,1].mean():.1f}), untrained model {w/len(R):.0%}, {x[:,2].mean():.0f} zombies on average',flush=True)

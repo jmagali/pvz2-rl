@@ -54,7 +54,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
 - `pieces.py`: the small classes on the lawn (`Plant`, `Zombie`, `Projectile` and so on) and the units, such as `to_ticks`.
 - `plant_rules/`: what plants do that their stats can't describe, in one file per world. `plant_rules/__init__.py` explains the moments at which `game.py` calls these rules, such as `act`, `hit` and `eaten`. A plant that only shoots or explodes needs no rules.
-- `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are. Every level starts with the same sun.
+- `levels.py`: makes up random levels (`random_level`) out of waves of zombies. The numbers at the top set how hard they are, and follow the wave tables of hard levels on plantsvszombies.wiki.gg. Every level starts with the same sun. Guesses: the time before the first wave, between waves and within one wave. Coneheads and bucketheads stand in for the special zombies and gargantuars of the real levels, which is our choice.
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
 - `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
@@ -63,7 +63,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
   - Ancient Egypt: the attack interval of Repeater.
   - Pirate Seas: the attack intervals of Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted.
 - `attributes/zombies.json`: stats for the zombies. Health and speed come from plantsvszombies.wiki.gg. The damage they do while eating is a guess.
-- `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up. Random levels are not in here.
+- `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up, easy, and has no `waves`. Random levels are not in here.
 
 `test.py` is in `.gitignore`, so changes to it are never committed.
 
@@ -82,6 +82,8 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `Game.tick()` moves the game by 0.1 seconds, and each step runs 5 ticks. `step` is split into `start_step`, the ticks and `finish_step`, so that `window.py` can draw between ticks.
 - The window draws up to 60 frames per second. `animate_tick` in `window.py` draws the in-between frames, which show positions between the last two ticks.
 - For the AI, the game adds sun by itself (`auto_collect` in `Game`). Its suns are only drawn: falling ones are timed to reach the counter when the sun is added, and the ones plants make pop out in real time, so that they can be seen at high speeds too. A person picks up each sun (`Sun` in `game.py`) by moving the mouse over it, which works as soon as it appears. It stays until it is picked up.
+- A random level has 10 to 20 waves with about 30 to 95 zombies in total, and 1 to 4 of the waves have a flag. Those are 2 to 3 times as big as the waves around them. The last wave always has a flag and is the largest. The first has only plain zombies.
+- `waves` in a level lists when each wave comes and whether it has a flag, such as `{"time": 25.3, "flag": false}`. It is optional: `level_1` has none, so use `level.get("waves", [])`. The zombies themselves are only in `spawns`, up to 5 seconds after the time of their wave.
 - A zombie picks a random row when it spawns, using the environment's seed. The level is lost when one walks past the left edge in a row without a lawn mower, and won when all have spawned and died.
 - Zombies can be frozen (ice, which fire melts), stunned (butter, gas or a blow), chilled or slowed (half speed, and fire only ends the chill), poisoned, or charmed (they move to `Game.allies` and fight on our side). Use the methods of `Game` for this, such as `chill` and `damage`, and never change `health` directly.
 - `Game.show` shows effects such as explosions and lightning. They are drawn by `EFFECTS` in `renderer.py` and do nothing in the game.
