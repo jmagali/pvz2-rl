@@ -67,3 +67,7 @@ g=new(B(1,5)); g.next_spawn=1; ready(g); g.place(1,0,number(g,'perfumeshroom'));
 
 g=new(B(4,8.9)); g.zombies[0].stunned=9999; g.level={**g.level,'sky_sun_amount':0}; p=put(g,0,0,'primalsunflower'); s=g.sun; run(g,33.9); a=g.sun-s; g.tick(); b=g.sun-s; run(g,34); ok(f'primal sunflower: 75 sun every 34 s ({a}, {b}, {g.sun-s})',(a,b,g.sun-s)==(0,75,150))
 g.auto_collect=False; run(g,34); ok('in full for a person too',sum(s.amount for s in g.suns if s.amount)==75)
+
+z=B(1,4.95); g=new(z); p=put(g,1,4,'primalpotatomine'); run(g,2); ok('primal potato mine can be eaten before it is armed',z.eating and p.health==100 and z.health==1290 and g.look(p)==1)
+zs=[B(1,4.4),B(0,3.1),B(2,5.9),B(1,6.2),B(3,4)]; [setattr(z,'stunned',52) for z in zs]; g=new(*zs); p=put(g,1,4,'primalpotatomine'); run(g,5.2); a=len(g.zombies); g.tick(); ok('explodes 5 s after planting: everything in 3x3, and is used up',a==5 and g.zombies==[zs[3],zs[4]] and g.grid[1][4] is None)
+z=B(1,4.95,'buckethead',3000); g=new(z); p=put(g,1,4,'primalpotatomine'); p.timer=0; g.tick(); ok('for 2400',z.health==600)

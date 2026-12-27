@@ -1,4 +1,5 @@
 """Special rules of the plants from Jurassic Marsh. See plant_rules/__init__.py."""
+from simulation.plant_rules.shared import explode_when_armed
 
 # Its heavy peas either push the zombie back or stun it
 def primal_peashooter_hit(game, projectile, zombie):
@@ -20,5 +21,6 @@ def perfume_shroom_hit(game, projectile, zombie):
 
 RULES = {
     "primalpeashooter": {"hit": primal_peashooter_hit},
-    "perfumeshroom": {"placed": perfume_shroom_placed, "hit": perfume_shroom_hit}
+    "perfumeshroom": {"placed": perfume_shroom_placed, "hit": perfume_shroom_hit},
+    "primalpotatomine": {"stepped_on": explode_when_armed}
 }

@@ -45,11 +45,26 @@ def draw_primal_sunflower(canvas):
     pygame.draw.circle(canvas, "#5B3A22", middle, 38)
     draw_eyes(canvas, (84, 76, 14), (116, 76, 14))
 
+# "asleep" is 1 until it is armed, while it is still mostly below the ground
+def draw_primal_potato_mine(canvas, asleep=0):
+    if asleep:
+        pygame.draw.polygon(canvas, "#7FD0C0", [(100, 96), (114, 132), (86, 132)])
+        pygame.draw.ellipse(canvas, "#B98A4E", (62, 122, 76, 56))
+    else:
+        for x, tip in ((60, (40, 50)), (100, (100, 24)), (140, (160, 50))):
+            pygame.draw.polygon(canvas, "#7FD0C0", [(x - 18, 96), (x + 18, 96), tip])
+        pygame.draw.ellipse(canvas, "#B98A4E", (26, 76, 148, 100))
+        for x, y in ((50, 142), (148, 134), (100, 92)):
+            pygame.draw.circle(canvas, "#8F6430", (x, y), 7)
+        draw_eyes(canvas, (78, 120, 18), (122, 120, 18))
+    pygame.draw.ellipse(canvas, "#6A4526", (20, 152, 160, 34))
+
 MODELS = {
     "primalpeashooter": draw_primal_peashooter,
     "primalwallnut": draw_primal_wallnut,
     "perfumeshroom": draw_perfume_shroom,
-    "primalsunflower": draw_primal_sunflower
+    "primalsunflower": draw_primal_sunflower,
+    "primalpotatomine": draw_primal_potato_mine
 }
 
 def draw_stone_pea(canvas):
