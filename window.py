@@ -3,7 +3,7 @@ import pygame
 import renderer
 from controls import Controls
 from game import PLAYING
-from pieces import TICKS_PER_SECOND
+from pieces import TICKS_PER_SECOND, sun_pieces
 from train import TICKS_PER_STEP
 
 # Most frames the window draws per second of real time
@@ -30,6 +30,8 @@ class Window:
         self.env.game.auto_collect = not self.controls.playing
         # When the AI last removed a plant from each cell, so the window can point it out
         self.removed = {}
+        # The suns that plants just made for the AI, to show them popping out
+        self.popped = []
         # Real time spent watching this level, to compare with the game time. Stops when the level is over.
         self.real_seconds = 0.0
         self.clock.tick()
@@ -45,16 +47,26 @@ class Window:
         
         for _ in range(TICKS_PER_STEP):
             self.env.game.tick()
+            self.note_suns()
             if self.animate_tick():
                 # The rest of this step belonged to the previous game
                 self.new_game()
                 return
         self.env.finish_step()
     
+    # Remembers when plants made sun for the AI. A person's suns are pieces in the game already.
+    def note_suns(self):
+        game, now = self.env.game, pygame.time.get_ticks()
+        self.popped = [sun for sun in self.popped if now - sun[3] < 3000]
+        if game.auto_collect and game.status == PLAYING:
+            for plant in game.plants:
+                if plant.made_sun:
+                    self.popped += [(plant, i, amount, now) for i, amount in enumerate(sun_pieces(game.sun_from(plant)))]
+    
     # Draws the in-between frames that lead up to the latest tick. Returns True when a new game should start.
     def animate_tick(self):
         while self.tick_progress < 1:
-            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress)
+            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress, self.popped)
             milliseconds = self.clock.tick(WINDOW_FPS)
             if self.env.game.status == PLAYING:
                 self.real_seconds += milliseconds / 1000

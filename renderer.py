@@ -4,7 +4,7 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from game import CHOOSING, PLAYING, SEED_SLOTS, WON
-from pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, sun_pieces, to_ticks
+from pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -47,8 +47,8 @@ SPEEDS_PER_ROW = 4
 CYCLE_SECONDS = 0.8
 POSES = 16
 
-# How long a sun lies still before it is collected for the AI, in seconds of game time
-SUN_REST = 0.6
+# How long a sun lies still before it is collected for the AI, in seconds
+SUN_REST = 0.8
 # How close to the middle of a sun the mouse has to be to pick it up, in cells
 SUN_REACH = 0.35
 
@@ -680,13 +680,25 @@ def draw_mowers(screen, game, size, progress):
 def sun_size(amount, size):
     return size // 2 if amount >= NORMAL_SUN else size // 3
 
-def draw_sun_at(screen, centre, size):
+# A soft light around a sun, so that it stands out from the yellow of a Sunflower
+@lru_cache(maxsize=None)
+def sun_glow(size):
+    glow = pygame.Surface((size, size), pygame.SRCALPHA)
+    for i in range(12):
+        pygame.draw.circle(glow, (255, 250, 200, 14 + i * 12), (size // 2, size // 2), round(size / 2 * (1 - i / 14)))
+    return glow
+
+def draw_sun_at(screen, centre, size, glow=False):
+    centre = (round(centre[0]), round(centre[1]))
+    if glow:
+        light = sun_glow(round(size * 1.7))
+        screen.blit(light, light.get_rect(center=centre))
     model = make_model(draw_sun, size)
-    screen.blit(model, model.get_rect(center=(round(centre[0]), round(centre[1]))))
+    screen.blit(model, model.get_rect(center=centre))
 
 # Moves a sun from where it appears, to where it lands, then to the counter.
 # "left" is the seconds until the game adds this sun, and "hop" is how high it jumps on the way.
-def draw_moving_sun(screen, start, landing, left, travel_time, hop, width):
+def draw_moving_sun(screen, start, landing, left, travel_time, hop, width, glow=False):
     start, landing = pygame.Vector2(start), pygame.Vector2(landing)
     if left < SUN_FLY:
         position = landing.lerp(SUN_COUNTER, 1 - left / SUN_FLY)
@@ -696,7 +708,7 @@ def draw_moving_sun(screen, start, landing, left, travel_time, hop, width):
             return
         position = start.lerp(landing, progress)
         position.y -= hop * 4 * progress * (1 - progress)
-    draw_sun_at(screen, position, width)
+    draw_sun_at(screen, position, width, glow)
 
 # Returns the sun on the lawn at this position that can be picked up, or None
 def sun_at(game, size, position):
@@ -715,10 +727,10 @@ def draw_lawn_suns(screen, game, size, progress):
         if sun.flying is not None:
             left = (sun.flying + 1 - progress) * TICK_SECONDS
             position = position.lerp(SUN_COUNTER, min(max(1 - left / SUN_FLY, 0), 1))
-        draw_sun_at(screen, position, sun_size(sun.amount, size))
+        draw_sun_at(screen, position, sun_size(sun.amount, size), glow=True)
 
-# The suns that are collected for the AI. The timers in the game already say when the next ones are due,
-# so the animations are worked out from them, and end when the game adds the sun to the counter.
+# The suns that fall from the sky for the AI. The game already knows when the next one is due, so the animation is worked
+# out from that, and ends when the game adds the sun to the counter.
 def draw_suns(screen, game, size, progress):
     if not game.auto_collect:
         draw_lawn_suns(screen, game, size, progress)
@@ -735,17 +747,17 @@ def draw_suns(screen, game, size, progress):
     x = LAWN_LEFT + (cell.randrange(game.cols) + 0.5) * size
     y = (cell.randrange(game.rows) + 0.5) * size
     draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size // 2)
-    
-    for plant in game.plants:
-        stats = game.plant_types[plant.type]
-        if stats["sun_amount"]:
-            # The timer has already restarted if the sun was added in this tick
-            left = 0 if plant.made_sun else plant.timer
-            x, y = LAWN_LEFT + plant.col * size, plant.row * size
-            start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
-            for i, piece in enumerate(sun_pieces(game.sun_from(plant))):
-                landing_here = (landing[0] - i * size * 0.5, landing[1])
-                draw_moving_sun(screen, start, landing_here, left * TICK_SECONDS + extra, SUN_POP, size * SUN_HOP, sun_size(piece, size))
+
+# The suns that plants made for the AI: a list of (plant, sun number, amount, when). This uses real time instead of game
+# time, because at higher speeds they would be gone before anyone sees them.
+def draw_popped_suns(screen, size, popped):
+    now = pygame.time.get_ticks()
+    for plant, i, amount, time in popped:
+        left = SUN_POP + SUN_REST + SUN_FLY - (now - time) / 1000
+        if left > 0:
+            x, y = LAWN_LEFT + (plant.col + 0.5) * size, (plant.row + 0.4) * size
+            landing = (x + (0.25 - i * 0.5) * size, y + 0.35 * size)
+            draw_moving_sun(screen, (x, y), landing, left, SUN_POP, size * 0.6, sun_size(amount, size), glow=True)
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):
@@ -810,7 +822,7 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
-def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0):
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=()):
     # The game stops moving once it is over
     if game.status != PLAYING:
         progress = 1.0
@@ -828,6 +840,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
         draw_suns(screen, game, size, progress)
+        draw_popped_suns(screen, size, popped)
     elif game.status == CHOOSING:
         draw_chooser(screen, game, controls.playing)
     else:
