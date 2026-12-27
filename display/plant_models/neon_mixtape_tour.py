@@ -37,8 +37,20 @@ def draw_thyme_warp(canvas):
     pygame.draw.circle(canvas, "#C9A3E0", (100, 26), 13)
     draw_eyes(canvas, (80, 124, 14), (120, 124, 14))
 
+def draw_garlic(canvas):
+    pygame.draw.polygon(canvas, "#DCE3B4", [(86, 70), (90, 16), (112, 22), (114, 70)])
+    pygame.draw.ellipse(canvas, "#F3EEE2", (24, 74, 90, 104))
+    pygame.draw.ellipse(canvas, "#F3EEE2", (86, 74, 90, 104))
+    pygame.draw.ellipse(canvas, "#FFFBF1", (58, 54, 84, 128))
+    for box in ((40, 88, 40, 84), (120, 88, 40, 84)):
+        pygame.draw.arc(canvas, "#C39BC9", box, 1.7 if box[0] < 100 else -1.4, 4.5 if box[0] < 100 else 1.4, 5)
+    for x in range(66, 140, 17):
+        pygame.draw.line(canvas, "#A98F6A", (x, 180), (x + (x - 100) // 8, 188), 5)
+    draw_eyes(canvas, (82, 116, 16), (118, 116, 16))
+
 MODELS = {
     "phatbeet": draw_phat_beet,
     "celerystalker": draw_celery_stalker,
-    "thymewarp": draw_thyme_warp
+    "thymewarp": draw_thyme_warp,
+    "garlic": draw_garlic
 }

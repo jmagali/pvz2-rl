@@ -26,3 +26,10 @@ zs=[B(1,3.0),B(1,2.9),B(1,4.6),B(0,4)]; [setattr(z,'stunned',9999) for z in zs];
 
 zs=[B(0,2,'basic',40),B(1,5,'conehead',100),B(2,3,'buckethead',700),B(4,8.5,'buckethead',1290)]; g=new(*zs); ready(g); g.place(2,4,number(g,'thymewarp'))
 ok(f'thyme warp sends all zombies back and heals only their bodies {[z.health for z in zs]}',[z.health for z in zs]==[190,190,700,1290] and all(z.x==9 for z in zs)); ok('and is used up',g.grid[2][4] is None and g.recharge[number(g,'thymewarp')]==900)
+
+rows=[]
+for s in range(40):
+    zs=[B(2,4.9),B(2,4.8),B(2,4.7)]; g=new(*zs,seed=s); p=put(g,2,4,'garlic'); g.tick(); rows+=[z.row for z in zs]
+    if s==0: a=[z.x for z in zs]; ok('garlic: every zombie bites once, is stunned and changes lanes',p.health==570 and all(z.row!=2 and z.stunned==10 and not z.eating for z in zs) and all(z in g.in_row[z.row] for z in zs) and len(g.zombies)==3); run(g,1); b=[z.x for z in zs]; g.tick(); ok('for 1 s',a==b and all(z.x<x for z,x in zip(zs,b)))
+ok(f'both lanes are as likely: {rows.count(1)} up, {rows.count(3)} down',set(rows)=={1,3} and 35<rows.count(1)<85)
+z=B(0,4.9); g=new(z); put(g,0,4,'garlic'); g.tick(); ok('from the top lane there is only one way',z.row==1)

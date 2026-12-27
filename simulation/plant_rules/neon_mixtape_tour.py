@@ -48,8 +48,15 @@ def thyme_warp_placed(game, plant, before):
     game.show("shockwave", 0, 0, game.cols, game.rows)
     game.lose(plant)
 
+# One bite is enough to send a zombie to a lane next to this one
+def garlic_bitten(game, plant, zombie):
+    game.stun(zombie, game.plant_types[plant.type]["stun_time"])
+    lanes = [row for row in game.rows_near(plant.row, 1) if row != plant.row]
+    game.move_row(zombie, lanes[int(game.rng.integers(len(lanes)))])
+
 RULES = {
     "phatbeet": {"act": phat_beet_act},
     "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look},
-    "thymewarp": {"placed": thyme_warp_placed}
+    "thymewarp": {"placed": thyme_warp_placed},
+    "garlic": {"bitten": garlic_bitten}
 }

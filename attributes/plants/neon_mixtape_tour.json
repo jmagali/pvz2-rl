@@ -31,5 +31,12 @@
     "max_health": 300,
     "body_health": 190,
     "single_use": true
+  },
+  "garlic": {
+    "display_name": "Garlic",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 600,
+    "stun_time": 1
   }
 }
