@@ -378,6 +378,14 @@ def show_lightning(screen, box, size, strength):
     pygame.draw.lines(screen, "#3E7BD6", False, points, 7)
     pygame.draw.lines(screen, "#E8F6FF", False, points, 3)
 
+# White lines with a curl at the end that race to the right
+def show_wind(screen, box, size, strength):
+    for i in range(box.width // size):
+        x = box.left + (i * 0.62 + (1 - strength) * 2) % 1 * box.width
+        y = box.top + (0.3 + i % 3 * 0.24) * box.height
+        curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
+        pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
+
 # What Game.show can show. "strength" goes from 1 to 0 while it fades.
 EFFECTS = {
     "blast": show_blast,
@@ -385,7 +393,8 @@ EFFECTS = {
     "gas": show_gas,
     "beam": show_beam,
     "shockwave": show_shockwave,
-    "lightning": show_lightning
+    "lightning": show_lightning,
+    "wind": show_wind
 }
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
@@ -403,6 +412,9 @@ def projectile_x(projectile, progress):
     return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
 
 def zombie_x(game, zombie, progress):
+    if zombie.blown:
+        # The edge of the lawn stops it
+        return zombie.x - (zombie.wind * TICK_SECONDS * (1 - progress) if zombie.x < game.cols else 0)
     if zombie.eating or zombie.frozen or zombie.stunned:
         return zombie.x
     speed = game.zombie_types[zombie.name]["speed"]
@@ -452,7 +464,7 @@ def draw_zombies(screen, game, size, progress):
         # Line the middle of the model up with the middle of the zombie's body
         centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
         y = zombie.row * size
-        still = zombie.frozen or zombie.stunned
+        still = zombie.frozen or zombie.stunned or zombie.blown
         model = make_model(draw_zombie, size, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)

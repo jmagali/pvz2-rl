@@ -64,6 +64,9 @@ class Zombie:
     # It walks and eats at half speed while one of these two is above 0. Fire only ends the chill.
     chilled: int = 0
     slowed: int = 0
+    # It is blown to the right while "blown" is above 0, and does nothing else. In its last tick it can move again.
+    blown: int = 0
+    wind: float = 0     # Cells per second
     poisoned: int = 0   # Ticks until the poison wears off
     poison: float = 0   # Damage the poison does per second
     weakness: float = 1 # How many times the normal damage it takes
