@@ -26,5 +26,30 @@
     "rush_damage": 150,
     "rush_speed": 3,
     "swims": true
+  },
+  "lilypad": {
+    "display_name": "Lily Pad",
+    "sun_cost": 25,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "needs": "water",
+    "swims": true,
+    "on_pad": false,
+    "carries": true,
+    "single_use": true
+  },
+  "tanglekelp": {
+    "display_name": "Tangle Kelp",
+    "sun_cost": 25,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "close",
+    "target": "first_zombie_that_touches_it",
+    "needs": "water",
+    "night": false,
+    "swims": true,
+    "on_land": false,
+    "on_pad": false,
+    "single_use": true
   }
 }

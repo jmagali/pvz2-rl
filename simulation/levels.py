@@ -35,6 +35,16 @@ FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
 WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 
+# Share of the levels that have water, like Big Wave Beach, and how many columns from the right it can reach there
+WATER_LEVELS = 0.25
+TIDE_LINE = 4, 7
+# In some of them the tide never moves, like on the first day there. In the others it can change with every wave, from
+# TIDE columns up to the tide line. Now and then it is low for a few waves. These numbers follow day 30.
+STEADY_WATER = 0.25
+TIDE = 3
+TIDE_STAYS = 0.3            # How often the next wave leaves the tide as it is
+LOW_TIDE, LOW_TIDE_WAVES, LOW_TIDE_CHANCE = 1, 3, 0.2
+
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
@@ -97,6 +107,20 @@ def share_at(progress, hardness, easy, hard):
     easy, hard = (np.interp(progress, (0, 0.5, 1), shares) for shares in (easy, hard))
     return easy + (hard - easy) * hardness
 
+# "tides" has how many columns are under water from each wave on. The first one also counts before that wave.
+def random_water(rng, waves):
+    line = int(rng.integers(TIDE_LINE[0], TIDE_LINE[1] + 1))
+    tides = [line]
+    moves = rng.random() >= STEADY_WATER
+    while len(tides) < waves:
+        if not moves or rng.random() < TIDE_STAYS:
+            tides.append(tides[-1])
+        elif tides[-1] != LOW_TIDE and rng.random() < LOW_TIDE_CHANCE:
+            tides += [LOW_TIDE] * LOW_TIDE_WAVES
+        else:
+            tides.append(int(rng.choice([tide for tide in range(TIDE, line + 1) if tide != tides[-1]])))
+    return {"tide_line": line, "tides": tides[:waves]}
+
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
 # Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
 def random_level(rng, zombie_types):
@@ -141,6 +165,9 @@ def random_level(rng, zombie_types):
     if rng.random() < NIGHT_SHARE:
         level["night"] = True
         level["sky_sun_amount"] = 0
+    # Never both, because tombstones don't stand in the sea
     if rng.random() < GRAVE_LEVELS:
         level["graves"] = random_graves(rng, waves, spawns)
+    elif rng.random() < WATER_LEVELS / (1 - GRAVE_LEVELS):
+        level["water"] = random_water(rng, len(waves))
     return level

@@ -18,13 +18,23 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Citron: has to load for 9.5 s after planting.
 - Infi-nut: back to full health at once after 15 s without damage.
 
+## Water
+- Zombies walk through water as fast as on land, and lawn mowers drive through it.
+- How often the tide changes follows the only level whose numbers are known, day 30. We assume that its numbers are the columns under water.
+- Before the first wave, the tide is the same as in that wave. After that it changes at the time of a wave, all at once.
+- Plants that the water takes don't count as eaten, so Intensive Carrot can't bring them back.
+- Lily Pad: zombies can only eat it while nothing stands on it. Intensive Carrot can't bring it back.
+- Tangle Kelp: a zombie touches it once its front is on the same tile.
+- Water washes away sap and lava, so Sap-fling does nothing there. Gold tiles stay, and Gold Leaf can also go on a Lily Pad. The plant on that pad then gives sun, but the pad alone doesn't.
+- Spore-shroom doesn't spread to water, only to dry tiles and Lily Pads. Intensive Carrot only brings a plant back in water if that plant can swim.
+
 ## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City
 - Sun-shroom: its first sun comes 34 s after planting. It has grown by then, so it never makes its smallest sun of 25.
 - Puff-shroom: shoots every 1.4 s.
 - Sun Bean: sun drops for every 25 damage. A second bean on the same zombie adds nothing.
 - Magnet-shroom: reaches 2 rows up and down and 3 tiles to each side, and takes the closest bucket.
 - Bowling Bulb: its three bulbs always go in turn. Each hits up to 3 zombies, always further to the right.
-- Guacodile: runs at 3 tiles a second, and bites each zombie once.
+- Guacodile: runs at 3 tiles a second, and bites each zombie once. In water it still does that, and on a Lily Pad it also shoots.
 - Chard Guard: waits at least 1 s between throws, and reacts to zombies within 1 tile.
 - Stunion: goes off when a zombie is within half a tile.
 - Rotobaga: shoots every 1.4 s.

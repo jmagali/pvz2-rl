@@ -140,6 +140,8 @@ class Sun:
 
 # What can lie on a tile, next to a plant
 GROUND = ("gold", "sap", "lava", "fallen")
+# Water washes these away
+LIQUIDS = ("sap", "lava")
 
 # Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot.
 @dataclass(eq=False)

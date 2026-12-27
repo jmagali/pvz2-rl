@@ -60,7 +60,8 @@ def spore_shroom_hit(game, projectile, zombie):
     if zombie.health <= 0 and game.fits(zombie.row, col, projectile.type):
         game.put(zombie.row, col, projectile.type)
 
-# Only goes where a plant was eaten that could stand there again
+# Only goes where a plant was eaten that could stand there again. It counts as a plant that swims, because it changes into
+# the other plant at once, and only that one has to suit the water.
 def intensive_carrot_fits(game, row, col):
     fallen = game.ground.get(("fallen", row, col))
     return fallen is not None and game.fits(row, col, fallen.type)

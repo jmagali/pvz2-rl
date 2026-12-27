@@ -34,6 +34,13 @@ def bowling_bulb_hit(game, projectile, zombie):
 def bowling_bulb_look(game, plant):
     return (plant.count - 2) % 3 + 1 if plant.timer > 0 else 0
 
+# Its shots are the same as those of any other shooter, but in the water it can only bite
+def guacodile_act(game, plant):
+    x = plant.col + 0.5
+    if not game.is_swimming(plant) and game.zombies_between(plant.row, x, game.cols):
+        game.shoot(plant, plant.row, x)
+        plant.timer = to_ticks(game.plant_types[plant.type]["attack_interval"])
+
 # Rushes down its lane at the first bite, and hurts every zombie it passes. It is out of reach again before it could bite
 # the same zombie a second time, so an ordinary projectile that never runs out of targets does all of this.
 def guacodile_bitten(game, plant, zombie):
@@ -46,7 +53,23 @@ def guacodile_bitten(game, plant, zombie):
     rush.targets = 1000
     rush.look = 1
 
+# On water, and on the sand that the water can reach
+def lily_pad_fits(game, row, col):
+    return col >= game.cols - game.tide_line and game.is_free(row, col)
+
+def lily_pad_look(game, plant):
+    return int(game.grid[plant.row][plant.col] is not None)
+
+# Pulls the zombie under water, however strong it is
+def tangle_kelp_stepped_on(game, plant, zombie):
+    game.damage(zombie, zombie.health)
+    game.show("splash", plant.col, plant.row, 1, 1)
+    game.lose(plant)
+    return True
+
 RULES = {
     "bowlingbulb": {"act": bowling_bulb_act, "hit": bowling_bulb_hit, "look": bowling_bulb_look},
-    "guacodile": {"bitten": guacodile_bitten}
+    "guacodile": {"act": guacodile_act, "bitten": guacodile_bitten},
+    "lilypad": {"fits": lily_pad_fits, "look": lily_pad_look},
+    "tanglekelp": {"stepped_on": tangle_kelp_stepped_on}
 }

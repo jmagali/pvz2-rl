@@ -5,8 +5,8 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, Grave, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN, SUN_FALL, SUN_FLY, SUN_HOP,
-    SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
+    BLAST_SECONDS, Effect, Grave, LIQUIDS, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
 
@@ -54,6 +54,9 @@ PLANT_DEFAULTS = {
     "max_count": 1,         # The most it can have
     "needs": None,          # "graves" or "water" for plants that can only be brought to levels with those
     "swims": False,         # Whether it can stand in water without a Lily Pad
+    "on_land": True,        # Whether it can stand on dry tiles
+    "on_pad": True,         # Whether it can stand on a Lily Pad
+    "carries": False,       # Whether other plants can stand on it, like on a Lily Pad
     "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True
 }
@@ -133,6 +136,8 @@ class Game:
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
         self.grid = [[None] * cols for _ in range(rows)]
+        # Lily Pads lie below the other plants, so a tile can have both
+        self.pads = [[None] * cols for _ in range(rows)]
         self.zombies = []
         # The same zombies for each row, which saves looking through all of them for every plant and projectile
         self.in_row = [[] for _ in range(rows)]
@@ -151,6 +156,11 @@ class Game:
             self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
+        # How many columns from the right are under water now, and how many the water can reach. Most levels have none.
+        water = self.level.get("water", {"tides": [0], "tide_line": 0})
+        self.tide, self.tide_line = water["tides"][0], water["tide_line"]
+        # What the tide still has to change to, as (tick, columns)
+        self.next_tides = [(to_ticks(wave["time"]), tide) for wave, tide in zip(self.waves, water["tides"])][1:]
     
     @property
     def seconds(self):
@@ -159,6 +169,10 @@ class Game:
     @property
     def plants(self):
         return [plant for row in self.grid for plant in row if plant is not None]
+    
+    @property
+    def lily_pads(self):
+        return [pad for row in self.pads for pad in row if pad is not None]
     
     # How many waves have come so far
     @property
@@ -221,14 +235,34 @@ class Game:
             return False
         return not self.ground or not any(patch.blocks and (patch.row, patch.col) == (row, col) for patch in self.ground.values())
     
+    def is_wet(self, col):
+        return col >= self.cols - self.tide
+    
+    # Whether it is in the water itself, without a Lily Pad
+    def is_swimming(self, plant):
+        return self.is_wet(plant.col) and self.pads[plant.row][plant.col] is None
+    
+    # Whether this plant can stand on what is there: a Lily Pad, water or dry ground
+    def can_stand(self, row, col, plant_type):
+        stats = self.plant_types[plant_type]
+        if self.pads[row][col] is not None:
+            return stats["on_pad"]
+        return stats["swims"] if self.is_wet(col) else stats["on_land"]
+    
     # Whether this plant can go on this tile, apart from its sun and recharge
     def fits(self, row, col, plant_type):
+        if self.tide_line and not self.can_stand(row, col, plant_type):
+            return False
         rule = self.plant_types[plant_type]["fits"]
         return rule(self, row, col) if rule else self.is_free(row, col)
 
-    # The same for every tile at once
+    # The same for every tile at once. The AI asks for this in every step, so it skips what only matters with water.
     def tiles_for(self, plant_type):
-        return [[self.fits(row, col, plant_type) for col in range(self.cols)] for row in range(self.rows)]
+        rule = self.plant_types[plant_type]["fits"] or Game.is_free
+        tiles = [[rule(self, row, col) for col in range(self.cols)] for row in range(self.rows)]
+        if self.tide_line:
+            tiles = [[free and self.can_stand(row, col, plant_type) for col, free in enumerate(line)] for row, line in enumerate(tiles)]
+        return tiles
 
     def can_place(self, row, col, plant_type):
         return self.status == PLAYING and self.is_ready(plant_type) and self.fits(row, col, plant_type)
@@ -248,12 +282,13 @@ class Game:
             stats["placed"](self, plant, before)
         return True
     
-    # Returns whether there was a plant to remove. No sun is refunded.
+    # Returns whether there was a plant to remove. No sun is refunded. A Lily Pad only goes when nothing stands on it.
     def remove(self, row, col):
-        if self.status != PLAYING or self.grid[row][col] is None:
+        plant = self.grid[row][col] or self.pads[row][col]
+        if self.status != PLAYING or plant is None:
             return False
         
-        self.grid[row][col] = None
+        self.lose(plant)
         return True
     
     # Picks up a sun from the lawn. It counts right away, and then flies to the counter.
@@ -293,6 +328,9 @@ class Game:
         # Shooters are ready immediately. Sun producers, bombs and mines have to wait first.
         timer = to_ticks(stats["sun_interval"] or stats["fuse_time"] or stats["arm_time"] or 0)
         plant = Plant(plant_type, row, col, stats["max_health"], timer, stats["max_health"], self.ticks, stats["count"])
+        if stats["carries"]:
+            self.pads[row][col] = plant
+            return plant
         self.grid[row][col] = plant
         # The plant that fell here can't come back anymore
         if self.ground and not stats["revives"]:
@@ -301,13 +339,15 @@ class Game:
     
     # Takes away a plant that was eaten or used up
     def lose(self, plant):
-        if self.grid[plant.row][plant.col] is plant:
-            self.grid[plant.row][plant.col] = None
+        for layer in (self.grid, self.pads):
+            if layer[plant.row][plant.col] is plant:
+                layer[plant.row][plant.col] = None
     
-    # Covers a tile with something from GROUND, for some seconds or for good
+    # Covers a tile with something from GROUND, for some seconds or for good. Sap and lava don't last in water.
     def cover(self, kind, row, col, plant_type, seconds=None, blocks=False):
         patch = Patch(kind, row, col, plant_type, None if seconds is None else to_ticks(seconds), blocks)
-        self.ground[kind, row, col] = patch
+        if kind not in LIQUIDS or not self.is_wet(col):
+            self.ground[kind, row, col] = patch
         return patch
     
     def has_patch(self, kind, row, col):
@@ -531,7 +571,10 @@ class Game:
         
         self.ticks += 1
         self.new_suns = []
-        self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
+        # Only plants that were brought along can be recharging, and going through all the others takes time
+        for plant_type in self.chosen:
+            if self.recharge[plant_type] > 0:
+                self.recharge[plant_type] -= 1
         
         if self.level["sky_sun_amount"] and self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             if self.auto_collect:
@@ -553,6 +596,8 @@ class Game:
         
         while self.rising_graves and self.ticks >= to_ticks(self.rising_graves[0]["time"]):
             self.add_graves(self.rising_graves.pop(0)["graves"])
+        if self.next_tides and self.ticks >= self.next_tides[0][0]:
+            self._move_tide(self.next_tides.pop(0)[1])
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
@@ -567,6 +612,19 @@ class Game:
             self.status = LOST
         elif self.next_spawn == len(self.spawns) and not self.zombies:
             self.status = WON
+    
+    # The water takes along the plants that can't stand where they are anymore. Zombies didn't eat them, so nothing else happens.
+    def _move_tide(self, tide):
+        if tide == self.tide:
+            return
+        self.tide = tide
+        for plant in self.plants:
+            if not self.can_stand(plant.row, plant.col, plant.type):
+                self.lose(plant)
+                self.show("splash", plant.col, plant.row, 1, 1)
+        for kind, row, col in list(self.ground):
+            if kind in LIQUIDS and self.is_wet(col):
+                del self.ground[kind, row, col]
     
     def _spawn_zombies(self):
         while self.next_spawn < len(self.spawns):
@@ -739,6 +797,8 @@ class Game:
             self.show_area(stats["effect"] or "blast", target.row, col, 1, 1, 1)
     
     def _update_zombies(self):
+        # From here to the right edge of the lawn there is water
+        shore = self.cols - self.tide
         for zombie in self.zombies:
             if zombie.poisoned:
                 zombie.poisoned -= 1
@@ -774,6 +834,9 @@ class Game:
                 continue
             
             plant = self.grid[zombie.row][int(zombie.x)] if 0 <= zombie.x < self.cols else None
+            # They can only eat a Lily Pad while it floats and nothing stands on it
+            if plant is None and shore <= zombie.x < self.cols:
+                plant = self.pads[zombie.row][int(zombie.x)]
             if plant is not None:
                 rules = self.plant_types[plant.type]
                 if rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
@@ -794,7 +857,7 @@ class Game:
         if rules["bitten"]:
             rules["bitten"](self, plant, zombie)
         # Being bitten may have used it up already
-        if plant.health <= 0 and self.grid[plant.row][plant.col] is plant:
+        if plant.health <= 0 and plant in (self.grid[plant.row][plant.col], self.pads[plant.row][plant.col]):
             self.lose(plant)
             if not rules["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
                 self.cover("fallen", plant.row, plant.col, plant.type)

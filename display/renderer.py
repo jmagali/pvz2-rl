@@ -10,6 +10,9 @@ from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, dra
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
+SAND_COLOURS = "#D9BE84", "#CDB075"
+WATER_COLOURS = "#3E9BCB", "#3590C0"
+WAVE_COLOUR = pygame.Color("#CFEFFA")
 # Lies over the lawn at night, below the plants and zombies. The last number is how dark it is, out of 255.
 NIGHT_COLOUR = (22, 24, 78, 150)
 SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
@@ -68,6 +71,13 @@ SPEEDS_PER_ROW = 4
 # One full walking or chewing movement takes this many seconds, split into this many poses
 CYCLE_SECONDS = 0.8
 POSES = 16
+
+# How long a wave on the water takes to move back and forth, in seconds
+WAVE_SECONDS = 3
+# How long the water takes to come in or go out, in seconds of game time
+TIDE_SECONDS = 1.5
+# How deep zombies are in the water, in cells
+WATER_DEPTH = 0.2
 
 # How long a sun lies still before it is collected for the AI, in seconds
 SUN_REST = 0.8
@@ -260,6 +270,50 @@ def draw_lawn(screen, rows, cols, size):
                 pygame.draw.rect(screen, LAWN_ONE, cell)
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
+
+# How far the water has come, in columns from the right. Water that comes in reaches its place at the time of the wave,
+# which is when plants are lost, and water that goes out leaves after it.
+def shoreline(game, progress):
+    if not game.tide_line:
+        return 0
+    now, tides = game.seconds - (1 - progress) * TICK_SECONDS, game.level["water"]["tides"]
+    shore = tides[0]
+    for wave, before, after in zip(game.waves[1:], tides, tides[1:]):
+        start = wave["time"] - (TIDE_SECONDS if after > before else 0)
+        if now > start:
+            shore = before + (after - before) * min((now - start) / TIDE_SECONDS, 1)
+    return shore
+
+# One tile of water with two small waves, which move with the pose. The sand below shines through a bit.
+@lru_cache(maxsize=None)
+def water_tile(size, colour, pose):
+    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile.fill((*pygame.Color(colour)[:3], 225))
+    for x, y in ((0.12, 0.3), (0.5, 0.74)):
+        x += 0.06 * math.sin(2 * math.pi * (pose / POSES + y))
+        for i in range(2):
+            pygame.draw.arc(tile, WAVE_COLOUR, ((x + i * 0.16) * size, y * size, 0.18 * size, 0.12 * size), math.pi, 2 * math.pi, max(size // 45, 1))
+    return tile
+
+# The wet sand that the tide can reach, and the water where it is now
+def draw_water(screen, game, size, progress):
+    if not game.tide_line:
+        return
+    for row in range(game.rows):
+        for col in range(game.cols - game.tide_line, game.cols):
+            pygame.draw.rect(screen, SAND_COLOURS[(row + col) % 2], (LAWN_LEFT + col * size, row * size, size, size))
+    
+    pose = int((game.seconds - (1 - progress) * TICK_SECONDS) / WAVE_SECONDS * POSES) % POSES
+    shore = LAWN_LEFT + round((game.cols - shoreline(game, progress)) * size)
+    edge = LAWN_LEFT + game.cols * size
+    for row in range(game.rows):
+        # From the right edge, up to the tile that is only partly under water
+        for left in range(edge - size, shore - size, -size):
+            col = (left - LAWN_LEFT) // size
+            tile = water_tile(size, WATER_COLOURS[(row + col) % 2], pose)
+            hidden = max(shore - left, 0)
+            screen.blit(tile, (left + hidden, row * size), (hidden, 0, size, size))
+    pygame.draw.rect(screen, WAVE_COLOUR, (shore, 0, max(size // 20, 1), game.rows * size))
 
 def window_size(rows, cols, size):
     return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
@@ -494,11 +548,14 @@ def draw_graves(screen, game, size, progress):
             screen.blit(model, (x, y + gone), (0, gone, size, size - gone))
 
 def draw_plants(screen, game, size):
-    for plant in game.plants:
+    # Lily Pads lie below the plants that stand on them
+    for plant in game.lily_pads + game.plants:
         x, y = LAWN_LEFT + plant.col * size, plant.row * size
         look = game.look(plant)
         details = (look,) if look else ()
         screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
+        if game.is_swimming(plant):
+            pygame.draw.arc(screen, WAVE_COLOUR, (x + size * 0.14, y + size * 0.82, size * 0.72, size * 0.14), math.pi, 2 * math.pi, max(size // 40, 1))
         
         fraction = plant.health / plant.max_health
         if fraction < 1:
@@ -560,6 +617,19 @@ def show_wind(screen, box, size, strength):
         curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
         pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
 
+# A ring of drops that fly up, where water took a plant or a zombie
+def show_splash(screen, box, size, strength):
+    done = 1 - strength
+    middle = pygame.Vector2(box.centerx, box.top + box.height * 0.72)
+    ring = pygame.Rect(0, 0, round(size * (0.4 + 0.5 * done)), round(size * (0.14 + 0.14 * done)))
+    ring.center = middle
+    pygame.draw.ellipse(screen, WAVE_COLOUR, ring, 3)
+    for i in range(7):
+        side = (i - 3) / 3
+        drop = middle + pygame.Vector2(side * size * 0.45 * done, -4 * done * (1 - done) * size * (0.65 - 0.3 * abs(side)))
+        pygame.draw.circle(screen, WAVE_COLOUR, drop, size * 0.06)
+        pygame.draw.circle(screen, WATER_COLOURS[0], drop, size * 0.035)
+
 # What Game.show can show. "strength" goes from 1 to 0 while it fades.
 EFFECTS = {
     "blast": show_blast,
@@ -570,7 +640,8 @@ EFFECTS = {
     "shockwave": show_shockwave,
     "swipe": show_swipe,
     "lightning": show_lightning,
-    "wind": show_wind
+    "wind": show_wind,
+    "splash": show_splash
 }
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
@@ -647,7 +718,17 @@ def draw_zombies(screen, game, size, progress):
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)
         risen = 1 - (zombie.rising + 1 - progress) * TICK_SECONDS / RISE_SECONDS if zombie.rising else 1
-        draw_rising(screen, model, (centre_x - height // 2, y), risen)
+        # In water it stands deeper, and its legs can't be seen. It walks in and out of it slowly.
+        under = min(max((centre_x - LAWN_LEFT) / size - game.cols + shoreline(game, progress), 0) * 2, 1)
+        if under:
+            deep = round(WATER_DEPTH * height * under)
+            y += deep
+            screen.blit(model, (centre_x - height // 2, y), (0, 0, height, round(height * 0.92) - deep))
+            ripple = pygame.Rect(0, 0, round(height * 0.62), round(height * 0.12))
+            ripple.center = (centre_x, y - deep + round(height * 0.92))
+            pygame.draw.arc(screen, WAVE_COLOUR, ripple, math.pi, 2 * math.pi, max(size // 40, 1))
+        else:
+            draw_rising(screen, model, (centre_x - height // 2, y), risen)
         if zombie.stunned and zombie.buttered:
             butter = make_model(draw_butter, height // 2)
             screen.blit(butter, butter.get_rect(center=(centre_x, y + height // 8)))
@@ -660,7 +741,7 @@ def draw_zombies(screen, game, size, progress):
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
-            draw_health_bar(screen, centre_x, y + height - 8, size // 2, fraction)
+            draw_health_bar(screen, centre_x, (zombie.row + 1) * size - 8, size // 2, fraction)
 
 def draw_mowers(screen, game, size, progress):
     model = make_model(draw_mower, round(size * 0.53))
@@ -798,7 +879,8 @@ def draw_upcoming_zombies(screen, game, space):
 # What makes a level special, as {name in the level: text for the plant chooser}
 SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
-    "graves": "Graves stop straight shots. Grave Buster removes them."
+    "graves": "Graves stop straight shots. Grave Buster removes them.",
+    "water": "Water: it comes and goes, and most plants need a Lily Pad there."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
@@ -877,6 +959,7 @@ def draw_night(screen, game, size):
 
 # Everything on the lawn, from bottom to top. The window with all training games uses this too.
 def draw_pieces(screen, game, size, progress):
+    draw_water(screen, game, size, progress)
     if "night" in game.level:
         draw_night(screen, game, size)
     draw_ground(screen, game, size)

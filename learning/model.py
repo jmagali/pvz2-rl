@@ -14,7 +14,7 @@ def to_layers(obs):
     rows, cols, kinds = plants.shape
     grids = [obs[name] for name in (
         "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "zombie_health_grid", "zombie_eating_grid",
-        "zombie_held_grid", "zombie_slowed_grid", "ally_health_grid", "grave_health_grid"
+        "zombie_held_grid", "zombie_slowed_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid"
     )]
     grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell

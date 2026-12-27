@@ -67,6 +67,9 @@ class training_environemnt(gym.Env):
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
             "grave_health_grid": box(self.rows, self.cols),
+            # Tiles that are under water now, and all the tiles that the tide can reach
+            "water_grid": box(self.rows, self.cols),
+            "tide_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
@@ -112,12 +115,16 @@ class training_environemnt(gym.Env):
         allowed = np.zeros((self.rows, self.cols, self.choices), dtype=bool)
         if game.status == PLAYING:
             if AI_CAN_DIG:
-                allowed[:, :, 0] = [[plant is not None for plant in row] for row in game.grid]
+                allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
             # Most plants can go on the same tiles, so those are only worked out once
-            free = [[game.is_free(row, col) for col in range(self.cols)] for row in range(self.rows)]
+            tiles = {}
             for plant in game.chosen:
                 if game.is_ready(plant):
-                    allowed[:, :, plant + 1] = game.tiles_for(plant) if game.plant_types[plant]["fits"] else free
+                    stats = game.plant_types[plant]
+                    kind = stats["fits"], stats["swims"], stats["on_land"], stats["on_pad"]
+                    if kind not in tiles:
+                        tiles[kind] = game.tiles_for(plant)
+                    allowed[:, :, plant + 1] = tiles[kind]
         
         choose = np.zeros(self.number_of_plants, dtype=bool)
         if game.status == CHOOSING:
@@ -151,7 +158,8 @@ class training_environemnt(gym.Env):
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         
-        for plant in game.plants:
+        # A tile can have a Lily Pad with a plant on it. The other grids are then about the plant, because it comes last.
+        for plant in game.lily_pads + game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
@@ -163,6 +171,8 @@ class training_environemnt(gym.Env):
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
         for (row, col), grave in game.graves.items():
             obs["grave_health_grid"][row, col] = grave.health / GRAVE_HEALTH
+        obs["water_grid"][:, self.cols - game.tide:] = 1
+        obs["tide_grid"][:, self.cols - game.tide_line:] = 1
         
         obs["zombie_front"][:] = 1
         for zombie in game.zombies:
