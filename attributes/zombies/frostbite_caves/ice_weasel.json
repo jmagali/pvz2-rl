@@ -1,0 +1,6 @@
+{
+  "display_name": "Ice Weasel",
+  "max_health": 40,
+  "speed": 1.8,
+  "immune": ["freeze"]
+}
