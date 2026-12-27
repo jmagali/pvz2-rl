@@ -101,12 +101,6 @@
         "wave": 0,
         "plants": { "homingthistle": [43, 6], "iceberglettuce": [34, 5], "lilypad": [22, null] }
       }
-    ],
-    [
-      {
-        "wave": 0,
-        "plants": { "wallnut": [27, 5], "lilypad": [6, null] }
-      }
     ]
   ],
   "frostbite_caves": [
@@ -254,16 +248,6 @@
     ]
   ],
   "neon_mixtape_tour": [
-    [
-      {
-        "wave": 0,
-        "plants": { "stallia": [20, null] }
-      },
-      {
-        "wave": 4,
-        "plants": { "chardguard": [16, null], "stallia": [16, null] }
-      }
-    ],
     [
       {
         "wave": 0,

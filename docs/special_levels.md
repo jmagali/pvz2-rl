@@ -5,7 +5,7 @@
 In the real game, breaking a rule loses the level. Where a limit can only be broken by planting (few plants, little sun), our game doesn't allow that planting instead (G).
 
 ## Special Delivery (`conveyor`, 30 levels)
-- No sun and nothing to choose. A conveyor belt brings plants, and which ones changes with the waves. 24 levels have a table with how common each plant is and how many of it there can be. Plants on the lawn count for that, and "none more come until one is removed". They are in `attributes/challenges/conveyor.json`. Where the wiki only lists the plants, they are equally common (G).
+- No sun and nothing to choose. A conveyor belt brings plants, and which ones changes with the waves. 24 levels have a table with how common each plant is and how many of it there can be. Plants on the lawn count for that, and "none more come until one is removed". They are in `attributes/challenges/conveyor.json`. Where the wiki only lists the plants, they are equally common (G). Left out: levels whose only attacker is a plant that our game or the AI doesn't have, because nobody could win them.
 - (G): a plant every 9 seconds, 2 at the start, and room for 7 on the belt. Planting at random wins about 1 in 10 of our levels with this. Plants on the belt count for the limit too.
 
 ## Save Our Seeds (`endangered`, 26 levels)
@@ -21,7 +21,7 @@ In the real game, breaking a rule loses the level. Where a limit can only be bro
 - (G): plants that are used up at once, such as Cherry Bomb, wait until the zombies come. Seeds are ready at that moment. Zombies carry 30% as much plant food as usual ("Only selected levels" have any). No more than 3 plant food can be kept, like elsewhere in our game.
 
 ## Locked and Loaded (`locked`, 29 levels)
-- All plants are given, or most of them and the player adds 2 (about 6 levels). The sets are in `attributes/challenges/locked.json`. Only sets with at least 3 plants of our game are used, and plants we don't have are left out. Modern Day gets the sets of other worlds (G).
+- All plants are given, or most of them and the player adds 2 (about 6 levels). The sets are in `attributes/challenges/locked.json`. Only sets with at least 3 plants of our game that can hurt zombies are used, and plants we don't have are left out. Modern Day gets the sets of other worlds (G).
 
 ## Smaller objectives
 - `mold` (13): nothing can be planted on Dave's mold colonies. Mostly the two columns next to the house, also one or three. Left out: Far Future - Day 34, which has a pattern of tiles.
