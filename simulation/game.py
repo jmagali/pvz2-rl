@@ -517,7 +517,10 @@ class Game:
         
         self.ticks += 1
         self.new_suns = []
-        self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
+        # Only plants that were brought along can be recharging, and going through all the others takes time
+        for plant_type in self.chosen:
+            if self.recharge[plant_type] > 0:
+                self.recharge[plant_type] -= 1
         
         if self.level["sky_sun_amount"] and self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             if self.auto_collect:
