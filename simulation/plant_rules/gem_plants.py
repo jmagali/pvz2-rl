@@ -16,6 +16,13 @@ def squash_act(game, plant):
 
 # The zombie that ate it changes sides. Its body is healthy again, but armour that it lost stays gone.
 def hypno_shroom_eaten(game, plant, zombie):
+    # With plant food, it also becomes the Gargantuar of its world
+    giant = next((name for name, stats in game.zombie_types.items() if stats["world"] == game.world and stats["smash"] and "gargantuar" in name), None)
+    if plant.boosted and giant and not game.resists(zombie, "charm"):
+        game.turn_into(zombie, giant)
+        zombie.stage = 9    # It has no imp to throw anymore
+        game.charm(zombie)
+        return
     zombie.health = max(zombie.health, game.zombie_types["basic"]["max_health"])
     game.charm(zombie)
 
@@ -120,17 +127,27 @@ def lava_guava_stepped_on(game, plant, zombie):
     return True
 
 def lava_guava_lies(game, patch):
+    stats = game.plant_types[patch.type]
     for zombie in game.zombies_between(patch.row, patch.col, patch.col + 1):
-        game.damage(zombie, game.plant_types[patch.type]["lava_damage"] * TICK_SECONDS)
+        # The burning ground from plant food can't reach what flies
+        if patch.kind != "fissure":
+            game.damage(zombie, stats["lava_damage"] * TICK_SECONDS)
+        elif not zombie.flying and int(zombie.x) == patch.col:
+            game.damage(zombie, stats["plant_food"]["damage_per_second"] * TICK_SECONDS)
 
-# Shrinks the zombies around it for good, except the ones that can't move right now
-def shrinking_violet_stepped_on(game, plant, zombie):
+# Shrinks zombies for good, except the ones that can't move right now
+def shrink(game, plant, zombies):
     stats = game.plant_types[plant.type]
-    for other in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
+    for other in zombies:
         if not other.frozen and not other.stunned and not game.resists(other, "shrink"):
             other.weakness = stats["shrunk_weakness"]
             other.bite = stats["shrunk_bite"]
             game.stun(other, stats["shrink_time"])
+
+# Goes for the zombies around it
+def shrinking_violet_stepped_on(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    shrink(game, plant, game.zombies_in_area(plant.row, plant.col, *stats["area"]))
     game.show_area("shockwave", plant.row, plant.col, *stats["area"])
     game.lose(plant)
     return True
@@ -140,7 +157,7 @@ def electric_currant_act(game, plant):
     if game.ticks >= plant.ready_at:
         targets = game.zombies_in_area(plant.row, plant.col, *stats["area"])
         for zombie in targets:
-            game.damage(zombie, stats["damage"])
+            game.damage(zombie, stats["plant_food"]["damage"] if plant.boosted else stats["damage"])
             game.push_back(zombie, stats["knockback"])
         if targets:
             plant.ready_at = game.ticks + to_ticks(stats["attack_interval"])
@@ -152,23 +169,25 @@ def electric_currant_act(game, plant):
 # The fences to the next Electric Currant to its right and to the next one below it. Together that covers all pairs.
 # One in ice doesn't count, so the fence goes on to the next.
 def electric_fences(game, plant, stats):
-    targets = []
+    def reach(other, zombies):
+        # A fence with plant food on one of its ends is stronger
+        damage = stats["plant_food"]["damage"] if plant.boosted or other.boosted else stats["fence_damage"]
+        for zombie in zombies:
+            game.damage(zombie, damage)
     for col in range(plant.col + 1, game.cols):
         other = game.grid[plant.row][col]
         if other is not None and other.type == plant.type and not game.is_frozen(other):
             if col > plant.col + 1:
-                targets += game.zombies_between(plant.row, plant.col + 1, col)
+                reach(other, game.zombies_between(plant.row, plant.col + 1, col))
             game.show("lightning", plant.col + 0.5, plant.row + 0.5, col - plant.col, 0, stats["fence_interval"])
             break
     for row in range(plant.row + 1, game.rows):
         other = game.grid[row][plant.col]
         if other is not None and other.type == plant.type and not game.is_frozen(other):
             for between in range(plant.row + 1, row):
-                targets += game.zombies_between(between, plant.col, plant.col + 1)
+                reach(other, game.zombies_between(between, plant.col, plant.col + 1))
             game.show("lightning", plant.col + 0.5, plant.row + 0.5, 0, row - plant.row, stats["fence_interval"])
             break
-    for zombie in targets:
-        game.damage(zombie, stats["fence_damage"])
 
 # Its count is the stage it is in, from 1 to 3
 def kiwibeast_act(game, plant):
@@ -181,15 +200,19 @@ def kiwibeast_act(game, plant):
         game.show_area("shockwave", plant.row, plant.col, *stage["area"])
         plant.timer = to_ticks(stats["attack_interval"])
 
+# Throws back the zombies that are eating it
+def kiwibeast_push(game, plant):
+    for other in game.zombies_between(plant.row, plant.col, plant.col + 1):
+        if other.eating:
+            game.push_back(other, game.plant_types[plant.type]["knockback"])
+
 # Grows once it has lost enough health, which throws back the zombies that are eating it
 def kiwibeast_bitten(game, plant, zombie):
     stats = game.plant_types[plant.type]
     lost = plant.max_health - plant.health
     if plant.count < len(stats["stages"]) and lost >= stats["stages"][plant.count]["health_lost"]:
         plant.count += 1
-        for other in game.zombies_between(plant.row, plant.col, plant.col + 1):
-            if other.eating:
-                game.push_back(other, stats["knockback"])
+        kiwibeast_push(game, plant)
 
 def kiwibeast_look(game, plant):
     return plant.count - 1
