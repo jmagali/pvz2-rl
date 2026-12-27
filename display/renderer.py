@@ -32,9 +32,9 @@ CARD_TOP = 68
 CARD_HEIGHT = 50
 CARD_GAP = 4
 
-# Room above and below the cards to choose plants from, for the title and for the upcoming zombies
+# Above and below the cards to choose plants from: the title, and the bar with the upcoming zombies
 TITLE_HEIGHT = 70
-UPCOMING_HEIGHT = 120
+UPCOMING_HEIGHT = 112
 CHOICE_GAP = 6
 # Cards that are at least this wide have room for the name of the plant
 NAME_WIDTH = 130
@@ -326,7 +326,7 @@ def choice_text_height(width):
 def choice_cards(screen, game):
     plants = [plant for plant in range(len(game.plant_types)) if game.allows(plant)]
     count = len(plants)
-    area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT)
+    area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT - 8)
     
     # How large the cards can be with this many in a row. They are never taller than the picture and the text need.
     def card_size(per_row):
@@ -352,7 +352,7 @@ def choice_at(screen, game, position):
     return None
 
 def start_button(screen):
-    button = pygame.Rect(0, 0, 260, 64)
+    button = pygame.Rect(0, 0, 240, 64)
     button.midright = (screen.get_width() - 24, screen.get_height() - UPCOMING_HEIGHT // 2)
     return button
 
@@ -738,16 +738,21 @@ def draw_hovered_choice(screen, name, card):
     draw_box(screen, TEXT_LIGHT, label)
     draw_text(screen, name, 28, TEXT_DARK, center=label.center)
 
-# How many zombies of each type are coming, on one line around this point
-def draw_upcoming_zombies(screen, game, centre):
+# How many zombies of each type are coming, in the middle of this space
+def draw_upcoming_zombies(screen, game, space):
     counts = Counter(spawn["zombie"] for spawn in game.spawns)
     names = [name for name in game.zombie_types if counts[name]]
-    left, y = centre[0] - (210 + 160 * len(names)) // 2, centre[1]
-    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(left, y))
-    for i, name in enumerate(names):
-        model = make_model(draw_zombie, 100, name, 0, False, False)
-        screen.blit(model, model.get_rect(midleft=(left + 210 + i * 160, y)))
-        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(left + 306 + i * 160, y))
+    # Smaller and closer together if there are many types
+    step = min(160, (space.width - 220) // len(names))
+    size = min(100, step - 60)
+    x = space.centerx - (210 + step * len(names)) // 2
+    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(x, space.centery))
+    x += 210
+    for name in names:
+        model = make_model(draw_zombie, size, name, 0, False, False)
+        screen.blit(model, model.get_rect(midleft=(x, space.centery)))
+        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + size - 4, space.centery))
+        x += step
 
 # What makes a level special, as {name in the level: text for the plant chooser}
 SPECIAL_LEVELS = {
@@ -765,13 +770,15 @@ def draw_chooser(screen, game, playing):
     draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
     draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
     
-    button = start_button(screen)
+    bar = pygame.Rect(LAWN_LEFT, screen.get_height() - UPCOMING_HEIGHT, screen.get_width() - LAWN_LEFT, UPCOMING_HEIGHT)
+    draw_box(screen, SIDEBAR_COLOUR, bar)
     if playing:
+        button = start_button(screen)
         draw_box(screen, SUN_COLOUR if game.chosen else SLOT_COLOUR, button)
         draw_text(screen, "Start the level", 36, TEXT_DARK if game.chosen else TEXT_FAINT, center=button.center)
-        # The zombies use the space that is left next to the button
-        middle = (LAWN_LEFT + button.left) // 2
-    draw_upcoming_zombies(screen, game, (middle, button.centery))
+        # The zombies use what is left of the bar
+        bar.width = button.left - bar.left
+    draw_upcoming_zombies(screen, game, bar)
     
     cards = choice_cards(screen, game)
     for plant_type, card in cards.items():
