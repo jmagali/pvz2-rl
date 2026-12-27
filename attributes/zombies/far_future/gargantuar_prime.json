@@ -1,0 +1,12 @@
+{
+  "display_name": "Gargantuar Prime",
+  "max_health": 3600,
+  "speed": "stiff",
+  "share": 2,
+  "from": 0.7,
+  "damage_per_second": 1500,
+  "smash": 1500,
+  "most": 2,
+  "smash_time": 0.75,
+  "immune": ["poison"]
+}
