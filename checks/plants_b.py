@@ -64,3 +64,11 @@ hits=0
 for s in range(200):
     r=np.random.default_rng(s); zs=[B(int(r.integers(1,4)),float(r.uniform(3,8.5)),still=False) for _ in range(3)]; zs[0].row,zs[0].x=2,3.; zs[1].row=1; zs[2].row=2; zs[1].x,zs[2].x=sorted((zs[1].x,zs[2].x)); g=new(*zs); p=put(g,2,1,'bowlingbulb'); g.tick(); p.timer=9999; run(g,6); hits+=lost(*zs)==[40,40,40]
 ok(f'walking zombies are hit too ({hits} of 200 times all three)',hits==200)
+
+stats('guacodile',125,5,300)
+z=B(2,3); g=new(z); put(g,2,1,'guacodile'); shots=0
+for i in range(90):
+    before=len(g.projectiles)+lost(z)[0]/20; g.tick(); shots+=len(g.projectiles)+lost(z)[0]/20-before
+ok(f'guacodile: a shot of 20 every 1.8 s ({shots:.0f} in 9 s)',near(shots,5) and lost(z)[0]%20==0)
+z,near_by,far,passed,other=B(2,4.5,still=False),B(2,4.3),B(2,8),B(2,2),B(1,6); g=new(z,near_by,far,passed,other); p=put(g,2,4,'guacodile'); p.timer=9999; g.tick(); a=g.grid[2][4]; run(g,3); ok(f'one bite and it rushes down the lane, 150 to each it passes {lost(z,near_by,far,passed,other)}',a is None and lost(z,near_by,far,passed,other)==[150,150,150,0,0] and not g.projectiles)
+g=new(B(2,4.5,still=False)); p=put(g,2,4,'guacodile'); p.timer=9999; g.tick(); x=g.projectiles[0].x; run(g,1); ok('at 3 cells a second',near(g.projectiles[0].x-x,3))

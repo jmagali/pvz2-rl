@@ -12,5 +12,19 @@
     "bounces": 2,
     "count": 1,
     "max_count": 3
+  },
+  "guacodile": {
+    "display_name": "Guacodile",
+    "sun_cost": 125,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 20,
+    "attack_interval": 1.8,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "rush_damage": 150,
+    "rush_speed": 3,
+    "swims": true
   }
 }

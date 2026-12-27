@@ -34,6 +34,19 @@ def bowling_bulb_hit(game, projectile, zombie):
 def bowling_bulb_look(game, plant):
     return (plant.count - 2) % 3 + 1 if plant.timer > 0 else 0
 
+# Rushes down its lane at the first bite, and hurts every zombie it passes. It is out of reach again before it could bite
+# the same zombie a second time, so an ordinary projectile that never runs out of targets does all of this.
+def guacodile_bitten(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    game.lose(plant)
+    # From the back of its tile, so that it also hits a zombie that stands on it
+    rush = game.shoot(plant, plant.row, plant.col)[0]
+    rush.damage, rush.speed = stats["rush_damage"], stats["rush_speed"]
+    # More than any level has
+    rush.targets = 1000
+    rush.look = 1
+
 RULES = {
-    "bowlingbulb": {"act": bowling_bulb_act, "hit": bowling_bulb_hit, "look": bowling_bulb_look}
+    "bowlingbulb": {"act": bowling_bulb_act, "hit": bowling_bulb_hit, "look": bowling_bulb_look},
+    "guacodile": {"bitten": guacodile_bitten}
 }
