@@ -62,7 +62,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
   - All worlds: projectile speeds.
   - Ancient Egypt: the attack interval of Repeater.
   - Pirate Seas: the attack intervals of Threepeater and Spikerock, Cherry Bomb's fuse, and that Coconut Cannon is loaded when planted.
-- `attributes/zombies.json`: stats for the zombies. Placeholder values, not checked against a wiki.
+- `attributes/zombies.json`: stats for the zombies. Health and speed come from plantsvszombies.wiki.gg. The damage they do while eating is a guess.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up. Random levels are not in here.
 
 `test.py` is in `.gitignore`, so changes to it are never committed.
