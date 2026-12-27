@@ -115,3 +115,6 @@ stats('akee',175,5,300)
 zs=[B(2,x) for x in (3,4,6.5,7,8)]+[B(1,4)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); ok(f'a.k.e.e.: bounces three times, 10 weaker each time {lost(*zs)}',lost(*zs)==[60,50,40,30,0,0] and not g.projectiles)
 zs=[B(2,2.5),B(2,7.6)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); a=lost(*zs); zs=[B(2,2.5),B(2,7.4),B(2,7.4)]; g=new(*zs); p=put(g,2,1,'akee'); g.tick(); p.timer=9999; run(g,4); ok(f'over at most 5 tiles {a} {lost(*zs)}',a==[60,0] and lost(*zs)==[60,50,40])
 g=new(B(2,4.5)); ok('every 2.9 s',gaps(g,put(g,2,1,'akee'))=={2.9})
+
+stats('endurian',100,15,3000)
+a,b,c=B(2,4.9,still=False),B(2,4.5,still=False),B(2,6); g=new(a,b,c); p=put(g,2,4,'endurian'); run(g,5); ok(f'endurian: 20 a second to each zombie that eats it {lost(a,b,c)}',lost(a,b,c)==[100,100,0] and near(p.health,2000))

@@ -1,5 +1,5 @@
 """Special rules of the plants from Lost City. See plant_rules/__init__.py."""
-from simulation.pieces import to_ticks
+from simulation.pieces import TICK_SECONDS, to_ticks
 
 # Which third of the lawn it stands in: 0 on the left, 1 in the middle and 2 on the right
 def red_stinger_place(game, plant):
@@ -32,7 +32,12 @@ def akee_hit(game, projectile, zombie):
         # The next arc goes from here to there
         projectile.home, projectile.aim = projectile.x, min(other.x for other in behind)
 
+# Its spikes hurt every zombie for as long as it eats. The damage is per second.
+def endurian_bitten(game, plant, zombie):
+    game.damage(zombie, game.plant_types[plant.type]["damage_when_bitten"] * TICK_SECONDS)
+
 RULES = {
     "redstinger": {"placed": red_stinger_placed, "act": red_stinger_act, "look": red_stinger_place},
-    "akee": {"hit": akee_hit}
+    "akee": {"hit": akee_hit},
+    "endurian": {"bitten": endurian_bitten}
 }

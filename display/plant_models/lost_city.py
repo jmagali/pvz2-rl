@@ -30,9 +30,22 @@ def draw_akee(canvas):
     pygame.draw.ellipse(canvas, "#F9A06E", (62, 96, 16, 34))
     draw_eyes(canvas, (98, 112, 16), (134, 112, 16), look=(1, 0))
 
+def draw_endurian(canvas):
+    middle = pygame.Vector2(100, 108)
+    for i in range(14):
+        out = pygame.Vector2(1, 0).rotate(i * 360 / 14)
+        side = out.rotate(90) * 15
+        pygame.draw.polygon(canvas, "#E0D25A", [middle + out * 54 + side, middle + out * 88, middle + out * 54 - side])
+    pygame.draw.line(canvas, "#6B4A2A", (100, 48), (106, 16), 13)
+    pygame.draw.circle(canvas, "#9DB540", middle, 64)
+    for x, y in ((62, 84), (100, 66), (138, 84), (60, 134), (100, 150), (140, 134)):
+        pygame.draw.polygon(canvas, "#E0D25A", [(x - 10, y + 8), (x + 10, y + 8), (x, y - 12)])
+    draw_eyes(canvas, (82, 108, 16), (118, 108, 16), look=(1, 0))
+
 MODELS = {
     "redstinger": draw_red_stinger,
-    "akee": draw_akee
+    "akee": draw_akee,
+    "endurian": draw_endurian
 }
 
 # A pointed petal, flying to the right

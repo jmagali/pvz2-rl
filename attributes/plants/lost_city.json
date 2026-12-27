@@ -26,5 +26,12 @@
     "bounces": 3,
     "bounce_reach": 5,
     "bounce_damage_lost": 10
+  },
+  "endurian": {
+    "display_name": "Endurian",
+    "sun_cost": 100,
+    "seed_recharge_time": 15,
+    "max_health": 3000,
+    "damage_when_bitten": 20
   }
 }
