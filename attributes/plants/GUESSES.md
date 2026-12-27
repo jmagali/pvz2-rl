@@ -75,3 +75,23 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Shrinking Violet: standing still for 2 s works like a stun.
 - Electric Currant: every burst pushes zombies back half a tile. The fence only reaches the tiles in between, at any distance.
 - Kiwibeast: at each growth, only zombies that eat it at that moment are pushed back.
+
+## Plant food
+The numbers come from the plants' pages on the wiki, see `docs/plant_food.md`. These are guesses:
+- Nothing can hurt a plant while its effect lasts, or stop it. The wiki only says so for Spikeweed.
+- A plant in ice, under an octopus or turned into a sheep can't be fed.
+- Plant food that a zombie leaves is picked up at once, also for a person.
+- How long most effects take, when the wiki gives only the total damage: Repeater 3 s, Bloomerang 3.2 s, Bonk Choy 2.5 s, Red Stinger 3 s, and 1 to 2 s for the ones that shoot a few big things.
+- Zombies are pulled in by Spikeweed and Spikerock, and pushed back by Fume-shroom, at 2 cells per second.
+- What is thrown at a zombie always hits it, 0.8 s later.
+- Fume-shroom reaches its whole row, and Magnet-shroom only its usual area.
+- Homing Thistle shoots 10 needles. The wiki gives a number only for the Chinese version.
+- Rotobaga shoots 15 in all, not 15 in each direction.
+- Tangle Kelp only takes zombies that are in the water, and does 1800 damage to Gargantuars.
+- Guacodile throws zombies back 1 tile, and its two copies do as much damage as when it rushes itself.
+- Endurian's bigger spikes do twice the damage, and Red Stinger slows for 3 s.
+- Citron and Coconut Cannon have to load again after it. The ball of Citron and the coconut roll at 4 cells per second.
+- Hypno-shroom's Gargantuar has no imp to throw.
+- Infi-nut's force field stands on the right edge of its tile, and stays when the plant is gone.
+- The burning ground of Lava Guava only does damage. That it also warms plants in Frostbite Caves is left out.
+- Some shots, such as those of Peashooter, also come when there is no zombie.
