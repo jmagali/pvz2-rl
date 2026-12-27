@@ -57,9 +57,9 @@ NIGHT_GRAVES = 0.6
 DAY_GRAVES = 0.2
 GRAVES = 3, 10
 GRAVE_COLUMNS = 6
-# In some of the levels at night more graves rise when certain waves come. The waves are a share of all waves, because in
+# In some of those levels more graves rise when certain waves come. The waves are a share of all waves, because in
 # Dark Ages 18 it happens at waves 6 and 13 of 16.
-RISING_LEVELS = 0.75
+RISING_LEVELS = 0.5
 RISING_WAVES = 6 / 16, 13 / 16
 RISING_GRAVES = 3, 6
 # In some levels with graves, the wave after each of those (7 and 14 of 16) is a "Necromancy!" ambush: this many of its
@@ -88,9 +88,9 @@ def random_waves(rng, zombies):
     return sizes, flag_waves
 
 # How many graves there are at the start, and when others rise. It also marks the zombies that come out of them.
-def random_graves(rng, waves, spawns, night):
+def random_graves(rng, waves, spawns):
     graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
-    if night and rng.random() < RISING_LEVELS:
+    if rng.random() < RISING_LEVELS:
         for share in RISING_WAVES:
             wave = waves[round(share * len(waves)) - 1]
             graves["rising"].append({"time": wave["time"], "graves": int(rng.integers(RISING_GRAVES[0], RISING_GRAVES[1] + 1))})
@@ -171,5 +171,5 @@ def random_level(rng, zombie_types):
     elif rng.random() < WATER_LEVELS / (1 - NIGHT_SHARE):
         level["water"] = random_water(rng, len(waves))
     if "water" not in level and rng.random() < (NIGHT_GRAVES if night else DAY_GRAVES):
-        level["graves"] = random_graves(rng, waves, spawns, night)
+        level["graves"] = random_graves(rng, waves, spawns)
     return level

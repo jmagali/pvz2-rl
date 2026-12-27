@@ -73,8 +73,7 @@ ok("the same seed gives the same graves", all(
 # ---- Graves that rise during a level ----
 
 rising = [level for level in with_graves if level["graves"]["rising"]]
-dark = [level for level in with_graves if "night" in level]
-ok(f"{len(rising) / len(dark):.0%} of those at night get more later, and none by day", all(level in dark for level in rising) and abs(len(rising) / len(dark) - levels.RISING_LEVELS) < 0.07)
+ok(f"{len(rising) / len(with_graves):.0%} of those levels get more later, by day and at night", abs(len(rising) / len(with_graves) - levels.RISING_LEVELS) < 0.06 and {"night" in level for level in rising} == {True, False})
 def rising_waves(level):
     return [[wave["time"] for wave in level["waves"]].index(rise["time"]) + 1 for rise in level["graves"]["rising"]]
 ok("twice, 3 to 6 at a time", all(len(level["graves"]["rising"]) == 2 for level in rising)
