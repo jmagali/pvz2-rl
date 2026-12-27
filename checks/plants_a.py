@@ -271,3 +271,30 @@ waits = not g.projectiles and g.look(p) == 0
 g.zombies.append(still(0, 7))
 g.tick()
 ok("Citron: keeps its shot until there is a zombie", waits and len(g.projectiles) == 1)
+
+# ---- Infi-nut ----
+z = walking(0, 4.9)
+g = new(z)
+p = put(g, 0, 4, "infinut")
+run(g, 5)
+ok("Infi-nut: loses health like any plant, and shows it", p.max_health == 2000 and p.health == 1500 and g.look(p) == 1)
+z.x = 8.9
+run(g, 14.9)
+early = p.health
+run(g, 0.1)
+ok("Infi-nut: whole again after 15 s without damage", early == 1500 and p.health == 2000 and g.look(p) == 0)
+z.x = 4.9
+run(g, 1)
+z.x = 8.9
+run(g, 10)
+z.x = 4.9
+run(g, 1)
+z.x = 8.9
+run(g, 14.9)
+early = p.health
+run(g, 0.1)
+ok("Infi-nut: every bite starts the 15 s again", early == 1800 and p.health == 2000)
+g = new(walking(0, 4.9))
+p = put(g, 0, 4, "infinut")
+run(g, 20.1)
+ok("Infi-nut: can still be eaten in 20 s", g.grid[0][4] is None)

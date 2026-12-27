@@ -22,5 +22,12 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "arm_time": 9.5
+  },
+  "infinut": {
+    "display_name": "Infi-nut",
+    "sun_cost": 75,
+    "seed_recharge_time": 15,
+    "max_health": 2000,
+    "heal_time": 15
   }
 }

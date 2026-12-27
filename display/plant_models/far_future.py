@@ -29,9 +29,21 @@ def draw_citron(canvas, empty=0):
         pygame.draw.circle(canvas, "#D9FBFF", (154, 82), 14)
     draw_eyes(canvas, (64, 90, 16), (100, 90, 16), look=(1, 0))
 
+# A nut made of light, which gets paler while it is "damaged"
+def draw_infi_nut(canvas, damaged=0):
+    pygame.draw.polygon(canvas, "#59636E", [(44, 184), (58, 160), (142, 160), (156, 184)])
+    pygame.draw.ellipse(canvas, "#8FF2FF", (60, 152, 80, 18))
+    pygame.draw.ellipse(canvas, "#A9D9E8" if damaged else "#35B5E0", (46, 16, 108, 142))
+    pygame.draw.ellipse(canvas, "#C9ECF5" if damaged else "#7ADCF5", (60, 30, 42, 84))
+    for y in range(36, 150, 20):
+        half = 50 * (1 - ((y - 87) / 71) ** 2) ** 0.5
+        pygame.draw.line(canvas, "#8CC3D6" if damaged else "#1F8FC0", (100 - half, y), (100 + half, y), 3)
+    draw_eyes(canvas, (80, 78, 17), (120, 78, 17))
+
 MODELS = {
     "laserbean": draw_laser_bean,
-    "citron": draw_citron
+    "citron": draw_citron,
+    "infinut": draw_infi_nut
 }
 
 def draw_plasma(canvas):
