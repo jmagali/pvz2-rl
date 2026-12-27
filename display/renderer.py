@@ -110,6 +110,18 @@ ZOMBIE_COLOURS = {
     "charmed": ("#E3A6E8", "#8B4A9C", "#5E3A86")
 }
 
+# A red flag with a brain on it. The zombie holds it behind its head, so that its face stays visible.
+def draw_flag(canvas, skin, swing):
+    pygame.draw.line(canvas, "#8A5624", (142, 136), (142, 12), 9)
+    # The loose end waves up and down
+    end = round(5 * swing)
+    pygame.draw.polygon(canvas, "#D8362A", [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
+    for x, y, radius in ((158, 34, 9), (169, 29, 10), (180, 35, 9), (169, 41, 9)):
+        pygame.draw.circle(canvas, "#F7B9C4", (x, y + end // 2), radius)
+    pygame.draw.line(canvas, "#C9657B", (169, 24 + end // 2), (169, 46 + end // 2), 3)
+    pygame.draw.line(canvas, skin, (118, 98), (142, 114), 13)
+    pygame.draw.circle(canvas, skin, (142, 114), 10)
+
 # Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
 def draw_zombie(canvas, hat, pose, eating, look=None):
     skin, suit, trousers = ZOMBIE_COLOURS[look or "normal"]
@@ -130,6 +142,8 @@ def draw_zombie(canvas, hat, pose, eating, look=None):
         pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
     elif hat == "buckethead":
         pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
+    elif hat == "flag":
+        draw_flag(canvas, skin, swing)
 
 # How high lobbed projectiles fly, in cells
 LOB_HEIGHT = 0.9

@@ -16,5 +16,11 @@
     "max_health": 1290,
     "speed": 0.2,
     "damage_per_second": 100
+  },
+  "flag": {
+    "display_name": "Flag Zombie",
+    "max_health": 190,
+    "speed": 0.2,
+    "damage_per_second": 100
   }
 }
