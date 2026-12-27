@@ -3,11 +3,14 @@ import pygame
 from display import renderer
 from display.controls import Controls
 from simulation.game import PLAYING
-from simulation.pieces import TICKS_PER_SECOND, sun_pieces
+from simulation.pieces import TICKS_PER_SECOND, sun_pieces, to_ticks
 from simulation.environment import TICKS_PER_STEP
 
 # Most frames the window draws per second of real time
 WINDOW_FPS = 60
+
+# How long before a wave with a flag the window warns for it, in seconds of game time
+WARNING_SECONDS = 4
 
 class Window:
     def __init__(self, env, size=128):
@@ -32,6 +35,8 @@ class Window:
         self.removed = {}
         # The suns that plants just made for the AI, to show them popping out
         self.popped = []
+        # The latest message about a wave, and when it appeared
+        self.message = None
         # Real time spent watching this level, to compare with the game time. Stops when the level is over.
         self.real_seconds = 0.0
         self.clock.tick()
@@ -48,6 +53,7 @@ class Window:
         for _ in range(TICKS_PER_STEP):
             self.env.game.tick()
             self.note_suns()
+            self.note_waves()
             if self.animate_tick():
                 # The rest of this step belonged to the previous game
                 self.new_game()
@@ -63,10 +69,20 @@ class Window:
                 if plant.made_sun:
                     self.popped += [(plant, i, amount, now) for i, amount in enumerate(sun_pieces(game.sun_from(plant)))]
     
+    # Picks the message for this moment, if there is one. In a level without waves there is nothing to announce.
+    def note_waves(self):
+        game, waves = self.env.game, self.env.game.level.get("waves")
+        if not waves or game.status != PLAYING or self.controls.speed >= renderer.MESSAGE_SPEED_LIMIT:
+            return
+        if game.ticks == to_ticks(waves[-1]["time"]):
+            self.message = ("Final wave!", pygame.time.get_ticks())
+        elif any(wave["flag"] and game.ticks == to_ticks(wave["time"] - WARNING_SECONDS) for wave in waves):
+            self.message = ("A huge wave of zombies is approaching!", pygame.time.get_ticks())
+    
     # Draws the in-between frames that lead up to the latest tick. Returns True when a new game should start.
     def animate_tick(self):
         while self.tick_progress < 1:
-            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress, self.popped)
+            renderer.human_renderer(self.screen, self.env.game, self.size, self.controls, self.removed, self.real_seconds, self.tick_progress, self.popped, self.message)
             milliseconds = self.clock.tick(WINDOW_FPS)
             if self.env.game.status == PLAYING:
                 self.real_seconds += milliseconds / 1000

@@ -38,6 +38,12 @@ FLAG_COLOUR = pygame.Color("#D8362A")
 # How long a flag takes to go up when its wave comes, in seconds of game time
 FLAG_SECONDS = 0.5
 
+# The big messages about waves stay for this many seconds of real time, and fade out during the last part.
+# From this speed on there are none, because they would follow each other too quickly to read.
+MESSAGE_SECONDS = 2.5
+MESSAGE_FADE = 0.4
+MESSAGE_SPEED_LIMIT = 25
+
 # Stands for the shovel when a person picks it up instead of a plant
 SHOVEL = "shovel"
 
@@ -187,6 +193,16 @@ def get_font(size):
 def draw_text(screen, text, size, colour, **position):
     label = get_font(size).render(text, True, colour)
     screen.blit(label, label.get_rect(**position))
+
+# The big red letters of a message, with a black edge to read them over anything
+@lru_cache(maxsize=None)
+def message_label(text, edge=4):
+    letters, shape = (get_font(78).render(text, True, colour) for colour in (FLAG_COLOUR, BLACK))
+    label = pygame.Surface((letters.get_width() + 2 * edge, letters.get_height() + 2 * edge), pygame.SRCALPHA)
+    for angle in range(0, 360, 30):
+        label.blit(shape, pygame.Vector2(edge, edge) + pygame.Vector2(edge, 0).rotate(angle))
+    label.blit(letters, (edge, edge))
+    return label
 
 def draw_box(screen, colour, box):
     pygame.draw.rect(screen, colour, box)
@@ -656,6 +672,15 @@ def draw_chooser(screen, game, playing):
         draw_box(screen, SUN_COLOUR if game.chosen else SLOT_COLOUR, button)
         draw_text(screen, "Start the level", 36, TEXT_DARK, center=button.center)
 
+# "message" is a text and when it appeared, in milliseconds of real time
+def draw_message(screen, game, size, message):
+    text, time = message
+    left = MESSAGE_SECONDS - (pygame.time.get_ticks() - time) / 1000
+    if left > 0:
+        label = message_label(text)
+        label.set_alpha(round(255 * min(left / MESSAGE_FADE, 1)))
+        screen.blit(label, label.get_rect(center=(LAWN_LEFT + game.cols * size // 2, game.rows * size // 2)))
+
 def draw_result(screen, game):
     shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     shade.fill((0, 0, 0, 140))
@@ -687,7 +712,7 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
-def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=()):
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None):
     # The game stops moving once it is over
     if game.status != PLAYING:
         progress = 1.0
@@ -708,6 +733,8 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
         draw_selected(screen, game, size, controls.selected)
         draw_suns(screen, game, size, progress)
         draw_popped_suns(screen, size, popped)
+        if message and controls.speed < MESSAGE_SPEED_LIMIT:
+            draw_message(screen, game, size, message)
     elif game.status == CHOOSING:
         draw_chooser(screen, game, controls.playing)
     else:
