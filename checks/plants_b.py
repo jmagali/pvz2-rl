@@ -34,3 +34,8 @@ g=new(); p=put(g,0,2,'puffshroom'); run(g,59.9); a=g.grid[0][2]; g.tick(); ok('i
 stats('fumeshroom',125,5,300)
 zs=[B(0,x) for x in (1.3,1.5,3,4,6.9,7.1)]+[B(1,4)]; g=new(*zs); put(g,0,2,'fumeshroom'); g.tick(); a=lost(*zs); ok(f'fume-shroom: 40 to its own tile and 4 ahead, only its own lane {a}',a==[0,40,40,40,40,0,0])
 run(g,2.3); a=lost(*zs)[2]; g.tick(); ok('every 2.4 s',a==40 and lost(*zs)[2]==80)
+
+z=B(1,4); g=new(z); g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,20); a=g.sun-s; g.damage(z,20); b=g.sun-s; g.damage(z,60); ok(f'zombies can drop sun for damage, in steps of 5 {a,b,g.sun-s}',(a,b,g.sun-s)==(0,5,20))
+g.fill_with_sun(z,.2,300); z.health=9999; [g.damage(z,20) for _ in range(200)]; ok('at most 300, also when it is filled again',g.sun-s==300)
+z=B(1,4,'basic',50); g=new(z); g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,1800); g.damage(z,1800); ok('damage beyond its health gives nothing',g.sun-s==10)
+z=B(1,4); g=new(z); g.auto_collect=False; g.fill_with_sun(z,.2,300); s=g.sun; g.damage(z,150); ok('for a person it lies on the lawn',g.sun==s and [q.amount for q in g.suns]==[30] and near(g.suns[0].start[0],4.3))
