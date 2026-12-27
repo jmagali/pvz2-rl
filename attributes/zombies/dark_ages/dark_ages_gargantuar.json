@@ -1,0 +1,10 @@
+{
+  "display_name": "Dark Ages Gargantuar",
+  "max_health": 3600,
+  "speed": "hungry",
+  "share": 1,
+  "from": 0.7,
+  "damage_per_second": 1500,
+  "smash": 1500,
+  "most": 2
+}
