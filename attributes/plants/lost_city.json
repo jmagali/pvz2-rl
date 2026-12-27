@@ -10,7 +10,8 @@
     "target": "first_zombie_in_lane",
     "health_by_place": [300, 900, 1500],
     "damage_by_place": [30, 15, 0],
-    "projectiles_by_place": [2, 1, 0]
+    "projectiles_by_place": [2, 1, 0],
+    "plant_food": { "damage": 690, "seconds": 3, "slow_time": 3 }
   },
   "akee": {
     "display_name": "A.K.E.E.",
@@ -25,14 +26,16 @@
     "lobbed": true,
     "bounces": 3,
     "bounce_reach": 5,
-    "bounce_damage_lost": 10
+    "bounce_damage_lost": 10,
+    "plant_food": { "damage": 450, "bounce_damage_lost": 50 }
   },
   "endurian": {
     "display_name": "Endurian",
     "sun_cost": 100,
     "seed_recharge_time": 15,
     "max_health": 3000,
-    "damage_when_bitten": 20
+    "damage_when_bitten": 20,
+    "plant_food": { "armor": 6000, "damage_when_bitten": 40 }
   },
   "stallia": {
     "display_name": "Stallia",
@@ -44,7 +47,8 @@
     "area": [1, 1, 1],
     "slow_time": 12,
     "blocks_zombies": false,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "slow_time": 18 }
   },
   "goldleaf": {
     "display_name": "Gold Leaf",

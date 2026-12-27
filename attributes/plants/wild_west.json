@@ -10,7 +10,8 @@
     "projectiles": 1,
     "projectiles_back": 2,
     "range": "lane",
-    "target": "first_zombie_in_lane"
+    "target": "first_zombie_in_lane",
+    "plant_food": { "ahead": { "shots": 60, "seconds": 2 }, "behind": { "shots": 90, "seconds": 3, "pause": 1, "giant_damage": 600 } }
   },
   "chilibean": {
     "display_name": "Chili Bean",
@@ -21,7 +22,8 @@
     "target": "zombie_that_bites_it",
     "area": [1, 1, 1],
     "stun_time": 7.5,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "copies": 3 }
   },
   "peapod": {
     "display_name": "Pea Pod",
@@ -33,7 +35,8 @@
     "projectile_speed": 1.5,
     "range": "lane",
     "target": "first_zombie_in_lane",
-    "max_count": 5
+    "max_count": 5,
+    "plant_food": { "shots": 5, "damage": 400, "seconds": 2 }
   },
   "lightningreed": {
     "display_name": "Lightning Reed",
@@ -46,7 +49,8 @@
     "target": "closest_zombie_in_three_lanes",
     "rows_each_side": 1,
     "max_targets": 3,
-    "arc_reach": 2
+    "arc_reach": 2,
+    "plant_food": { "damage_per_second": 160, "seconds": 15 }
   },
   "melonpult": {
     "display_name": "Melon-pult",
@@ -60,14 +64,16 @@
     "target": "first_zombie_in_lane",
     "lobbed": true,
     "splash_damage": 40,
-    "effect": "shockwave"
+    "effect": "shockwave",
+    "plant_food": { "volleys": 4, "damage": 200, "splash": 20 }
   },
   "tallnut": {
     "tall": true,
     "display_name": "Tall-nut",
     "sun_cost": 125,
     "seed_recharge_time": 20,
-    "max_health": 8000
+    "max_health": 8000,
+    "plant_food": { "armor": 12000 }
   },
   "wintermelon": {
     "display_name": "Winter Melon",
@@ -82,6 +88,7 @@
     "lobbed": true,
     "splash_damage": 40,
     "chill_time": 10,
-    "effect": "shockwave"
+    "effect": "shockwave",
+    "plant_food": { "volleys": 4, "damage": 200, "splash": 20, "chill_time": 10 }
   }
 }

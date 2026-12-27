@@ -9,7 +9,8 @@
     "range": "area",
     "target": "all_zombies_in_lane",
     "area": [0, 0, 9],
-    "effect": "beam"
+    "effect": "beam",
+    "plant_food": { "damage": 1800, "seconds": 1 }
   },
   "citron": {
     "display_name": "Citron",
@@ -21,13 +22,15 @@
     "projectile_speed": 1.5,
     "range": "lane",
     "target": "first_zombie_in_lane",
-    "arm_time": 9.5
+    "arm_time": 9.5,
+    "plant_food": { "damage": 2500, "seconds": 1, "speed": 4, "stops_at": ["robo_cone", "mecha_football", "disco_tron"] }
   },
   "infinut": {
     "display_name": "Infi-nut",
     "sun_cost": 75,
     "seed_recharge_time": 15,
     "max_health": 2000,
-    "heal_time": 15
+    "heal_time": 15,
+    "plant_food": { "field_health": 10000, "field_blows": 7 }
   }
 }

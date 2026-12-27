@@ -6,7 +6,7 @@ import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
 from simulation.attributes import LEVEL_WORLDS, SHARED
 from simulation.levels import JAMS
-from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, TICKS_PER_SECOND, to_ticks
+from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -61,14 +61,15 @@ class training_environemnt(gym.Env):
         waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0]
         self.zombie_numbers = {name: i for i, name in enumerate(waves_have)}
         
-        # TODO: Later, add plant food (max 10?) to the observations
-        # TODO: Later, add placing plant food and releasing lawn mowers to the actions, and firing the Coconut Cannon
+        # TODO: Later, add releasing lawn mowers to the actions, and firing the Coconut Cannon
         
         def box(*shape):
             return spaces.Box(low=0.0, high=1.0, shape=shape, dtype=np.float32)
         
         self.observation_space = spaces.Dict({
             "sun": box(1),
+            # How much plant food there is, as a share of the most
+            "plant_food": box(1),
             # Both have one number for each plant that exists, whether it was brought along or not
             "chosen": box(self.number_of_plants),
             "seed_recharge": box(self.number_of_plants),
@@ -78,6 +79,8 @@ class training_environemnt(gym.Env):
             "plant_asleep_grid": box(self.rows, self.cols),
             # How many of their heads, leaves or charges plants have, for plants with more than one
             "plant_count_grid": box(self.rows, self.cols),
+            # Whether plant food made it stronger, and roughly how much is left of the armor it gave
+            "plant_boost_grid": box(self.rows, self.cols),
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
             "grave_health_grid": box(self.rows, self.cols),
@@ -103,6 +106,8 @@ class training_environemnt(gym.Env):
             "zombie_guard_grid": box(self.rows, self.cols),
             "zombie_crush_grid": box(self.rows, self.cols),
             "zombie_thing_grid": box(self.rows, self.cols),
+            # Zombies that leave plant food when they die
+            "zombie_food_grid": box(self.rows, self.cols),
             # Total health of the zombies that fight on our side
             "ally_health_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
@@ -129,14 +134,15 @@ class training_environemnt(gym.Env):
             "choosing": box(1)
         })
         
-        # 0 waits. After that, each cell has one action to remove its plant, then one for each plant to place.
+        # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, and one for plant food.
         # The last ones each choose a plant to bring, and only work before the level starts.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
-        self.choices = self.number_of_plants + 1
+        self.choices = self.number_of_plants + 2
         self.first_choose_action = 1 + self.rows * self.cols * self.choices
         self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants)
     
-    # Turns an action into (row, column, choice). Choice 0 removes, and 1 or more places plant number choice - 1.
+    # Turns an action into (row, column, choice). Choice 0 removes, the last one gives plant food, and the others place plant
+    # number choice - 1.
     def decode_action(self, action):
         cell, choice = divmod(int(action) - 1, self.choices)
         row, col = divmod(cell, self.cols)
@@ -149,6 +155,8 @@ class training_environemnt(gym.Env):
         if game.status == PLAYING:
             if AI_CAN_DIG:
                 allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
+            if game.plant_food:
+                allowed[:, :, -1] = [[game.can_feed(row, col) for col in range(self.cols)] for row in range(self.rows)]
             # Most plants can go on the same tiles, so those are only worked out once
             tiles = {}
             for plant in game.chosen:
@@ -173,6 +181,7 @@ class training_environemnt(gym.Env):
         obs = {name: np.zeros(space.shape, dtype=np.float32) for name, space in self.observation_space.items()}
         
         obs["sun"][0] = game.sun / MAX_SUN
+        obs["plant_food"][0] = game.plant_food / MAX_PLANT_FOOD
         obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
         if game.world in LEVEL_WORLDS:
             obs["world"][LEVEL_WORLDS.index(game.world)] = 1
@@ -202,10 +211,17 @@ class training_environemnt(gym.Env):
             obs["plant_health_grid"][plant.row, plant.col] = seen_health(plant.health, plant.max_health)
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
             obs["plant_frost_grid"][plant.row, plant.col] = 1 if game.is_frozen(plant) else plant.frost / FROST_STAGES
+            if plant.fed or plant.boosted:
+                obs["plant_boost_grid"][plant.row, plant.col] = 1
+            elif plant.armor:
+                obs["plant_boost_grid"][plant.row, plant.col] = seen_health(plant.armor, game.plant_types[plant.type]["plant_food"]["armor"])
             most = game.plant_types[plant.type]["max_count"]
             if most > 1:
                 obs["plant_count_grid"][plant.row, plant.col] = plant.count / most
         
+        # A force field covers the whole column that it is in front of
+        for col, field in game.fields.items():
+            obs["plant_boost_grid"][:, col] = np.maximum(obs["plant_boost_grid"][:, col], seen_health(field.health, field.most))
         for kind, row, col in game.ground:
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
         for (row, col), grave in game.graves.items():
@@ -222,7 +238,7 @@ class training_environemnt(gym.Env):
             obs["zombie_health_grid"][zombie.row, col] += seen_health(zombie.health, stats["max_health"]) * stats["max_health"] / MAX_ZOMBIE_HEALTH
             speeds[zombie.row, col] = max(speeds[zombie.row, col], game.speed_of(zombie) / MAX_ZOMBIE_SPEED)
             for name, has_it in (
-                ("flying", zombie.flying or zombie.flight), ("submerged", zombie.submerged), ("thing", stats["thing"]),
+                ("flying", zombie.flying or zombie.flight), ("submerged", zombie.submerged), ("thing", stats["thing"]), ("food", zombie.food),
                 ("guard", stats["struck"] or stats["covers"] or zombie.shielded), ("crush", stats["smash"] or stats["meets"] or zombie.load)
             ):
                 if has_it:
@@ -281,7 +297,9 @@ class training_environemnt(gym.Env):
                     self.game.start()
         elif action != WAIT:
             row, col, choice = self.decode_action(action)
-            if choice > 0:
+            if choice == self.choices - 1:
+                self.game.feed(row, col)
+            elif choice > 0:
                 self.game.place(row, col, choice - 1)
             else:
                 self.game.remove(row, col)

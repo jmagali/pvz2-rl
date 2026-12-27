@@ -7,7 +7,8 @@
     "damage": 1800,
     "range": "close",
     "target": "all_zombies_in_cell",
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "jumps": 2, "jump_time": 0.8 }
   },
   "jalapeno": {
     "display_name": "Jalapeno",
@@ -32,7 +33,8 @@
     "range": "contact",
     "target": "zombie_that_eats_it",
     "night": true,
-    "single_use": true
+    "single_use": true,
+    "plant_food": {}
   },
   "peanut": {
     "display_name": "Pea-nut",
@@ -44,7 +46,8 @@
     "projectile_speed": 1.5,
     "range": "lane",
     "target": "first_zombie_in_lane",
-    "cracks_after": 2000
+    "cracks_after": 2000,
+    "plant_food": { "shots": 60, "seconds": 2, "armor": 4000 }
   },
   "homingthistle": {
     "display_name": "Homing Thistle",
@@ -56,7 +59,8 @@
     "projectile_speed": 3,
     "range": "lawn",
     "target": "zombie_closest_to_house",
-    "homing_time": 5
+    "homing_time": 5,
+    "plant_food": { "shots": 10, "damage": 240, "seconds": 2 }
   },
   "ghostpepper": {
     "display_name": "Ghost Pepper",
@@ -73,7 +77,8 @@
     "explosion_damage": 450,
     "explosion_area": [1, 1, 1],
     "swims": true,
-    "blocks_zombies": false
+    "blocks_zombies": false,
+    "plant_food": { "damage": 1120, "seconds": 3.5, "area": [1, 1, 2] }
   },
   "sweetpotato": {
     "display_name": "Sweet Potato",
@@ -81,7 +86,8 @@
     "seed_recharge_time": 20,
     "max_health": 4000,
     "range": "close",
-    "target": "zombies_in_lanes_next_to_it"
+    "target": "zombies_in_lanes_next_to_it",
+    "plant_food": { "area": [1, 0, 3] }
   },
   "sapfling": {
     "display_name": "Sap-fling",
@@ -94,7 +100,8 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "lobbed": true,
-    "sap_time": 7
+    "sap_time": 7,
+    "plant_food": { "puddles": 20, "sap_time": 15 }
   },
   "firepeashooter": {
     "display_name": "Fire Peashooter",
@@ -108,7 +115,8 @@
     "target": "first_zombie_in_lane",
     "thaws": true,
     "fire": true,
-    "warm_interval": 6
+    "warm_interval": 6,
+    "plant_food": { "hits": 8, "damage": 225, "seconds": 3 }
   },
   "hurrikale": {
     "display_name": "Hurrikale",
@@ -133,7 +141,8 @@
     "fire": true,
     "lava_damage": 20,
     "lava_time": 12,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "damage_per_second": 75, "seconds": 12 }
   },
   "shrinkingviolet": {
     "display_name": "Shrinking Violet",
@@ -146,7 +155,8 @@
     "shrink_time": 2,
     "shrunk_weakness": 2,
     "shrunk_bite": 0.5,
-    "single_use": true
+    "single_use": true,
+    "plant_food": {}
   },
   "electriccurrant": {
     "display_name": "Electric Currant",
@@ -160,7 +170,8 @@
     "area": [0, 0, 0],
     "knockback": 0.5,
     "fence_damage": 40,
-    "fence_interval": 1
+    "fence_interval": 1,
+    "plant_food": { "damage": 80 }
   },
   "kiwibeast": {
     "display_name": "Kiwibeast",
@@ -176,6 +187,7 @@
       {"health_lost": 0, "damage": 40, "area": [0, 0, 0]},
       {"health_lost": 300, "damage": 50, "area": [1, 1, 1]},
       {"health_lost": 1000, "damage": 70, "area": [2, 2, 2]}
-    ]
+    ],
+    "plant_food": { "waves": 3, "damage": 350, "seconds": 1.5 }
   }
 }

@@ -1,6 +1,6 @@
 import pygame
 from display import renderer
-from simulation.game import CHOOSING, LOST, WON
+from simulation.game import CHOOSING, LOST, PLAYING, WON
 
 # What the person at the window has chosen. None of this is seen by the AI.
 class Controls:
@@ -9,7 +9,7 @@ class Controls:
         self.speed = 1
         # True when a person plays instead of the AI
         self.playing = False
-        # The plant number that was picked up, renderer.SHOVEL, or None
+        # The plant number that was picked up, renderer.SHOVEL, renderer.FOOD, or None
         self.selected = None
 
     # Reacts to a key or a click. Returns True when a new game should start.
@@ -22,6 +22,8 @@ class Controls:
             elif event.key == pygame.K_r:
                 self.selected = None
                 return True
+            elif event.key == pygame.K_f:
+                self.select_food(game)
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
         elif event.type == pygame.MOUSEMOTION:
@@ -67,6 +69,8 @@ class Controls:
             game.release_mower(row)
         elif cell is not None:
             self.use_selected(game, *cell)
+        elif renderer.food_box(game, size).collidepoint(position):
+            self.select_food(game)
         elif renderer.shovel_button(screen).collidepoint(position):
             self.select(renderer.SHOVEL)
         else:
@@ -90,6 +94,11 @@ class Controls:
     def select(self, choice):
         self.selected = None if self.selected == choice else choice
 
+    # Picks up plant food, if there is any
+    def select_food(self, game):
+        if self.playing and game.status == PLAYING and game.plant_food:
+            self.select(renderer.FOOD)
+
     # Follows the same rules as the AI. The choice is kept when the move isn't allowed.
     def use_selected(self, game, row, col):
         if self.selected is None:
@@ -98,6 +107,8 @@ class Controls:
             return
         elif self.selected == renderer.SHOVEL:
             done = game.remove(row, col)
+        elif self.selected == renderer.FOOD:
+            done = game.feed(row, col)
         else:
             done = game.place(row, col, self.selected)
 

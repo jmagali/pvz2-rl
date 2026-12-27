@@ -13,16 +13,16 @@ def to_layers(obs):
     plants = obs["plant_position_grid"]
     rows, cols, kinds = plants.shape
     grids = [obs[name] for name in (
-        "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "zombie_health_grid", "zombie_eating_grid",
+        "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "plant_boost_grid", "zombie_health_grid", "zombie_eating_grid",
         "zombie_held_grid", "zombie_slowed_grid", "zombie_speed_grid", "zombie_flying_grid", "zombie_submerged_grid",
-        "zombie_guard_grid", "zombie_crush_grid", "zombie_thing_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
+        "zombie_guard_grid", "zombie_crush_grid", "zombie_thing_grid", "zombie_food_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
         "plant_frost_grid", "ice_health_grid"
     )]
     grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers", "windy_rows")]
     grids += [number for name in (
-        "sun", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_coming",
+        "sun", "plant_food", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_coming",
         "level_progress", "next_wave_flag", "next_flag"
     ) for number in obs[name]]
     
@@ -48,8 +48,8 @@ class PlantModel(nn.Module):
         # Scores the choices for one cell from: the cell (64), its row (128) and the whole lawn (128)
         self.cell_scores = nn.Sequential(nn.Conv2d(320, 64, 1), nn.ReLU(), nn.Conv2d(64, choices, 1))
         self.wait_score = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
-        # Scores bringing each plant, before the level starts. Choice 0 of a cell is removing, so it isn't a plant.
-        self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - 1))
+        # Scores bringing each plant, before the level starts. A cell also has choices for removing and for plant food, which aren't plants.
+        self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - 2))
         self.value = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
         
         # Start with almost equal scores for every move, apart from the head start for waiting

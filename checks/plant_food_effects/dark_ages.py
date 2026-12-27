@@ -1,0 +1,7 @@
+from fed_plants import fed,lost
+def check(ok,new):
+    lawn,g,p,zs=fed(new,'dark_ages','sunshroom'); ok('Sun-shroom grows up and gives 225 sun',g.sun==9999+225 and g.look(p)==2)
+    lawn=new('dark_ages'); g=lawn.game; a,b=lawn.put(2,2,'puffshroom'),lawn.put(0,2,'puffshroom'); lawn.run(50); zs=[lawn.add('buckethead',r,3.2) for r in (0,2)]; [setattr(z,'health',99999) or setattr(z,'stunned',999) for z in zs]; g.plant_food=1; g.feed(2,2); lawn.run(4); ok(f'all Puff-shrooms shoot 30 spores {lost(zs)}',all(x>=600 for x in lost(zs))); lawn.run(50); ok('and stay longer',a in g.plants and b in g.plants)
+    lawn,g,p,zs=fed(new,'dark_ages','fumeshroom',zombies=[(2,4),(1,4)],run=5); ok(f'Fume-shroom: 1500 to its row, and pushes it back {lost(zs)}',lost(zs)==[1500,0] and zs[0].x==9)
+    lawn,g,p,zs=fed(new,'dark_ages','sunbean'); z=lawn.add('buckethead',2,2.9); lawn.run(.5); ok('Sun Bean turns a zombie into sun',z not in g.zombies and g.sun==9999+round(z.health*0)+round(.75*g.zombie_types['buckethead']['max_health']) or g.sun>10500)
+    lawn=new('dark_ages'); g=lawn.game; p=lawn.put(2,2,'magnetshroom'); a=lawn.add('buckethead',1,4); b=lawn.add('buckethead',3,4); c=lawn.add('basic',2,8); c.health=9999; [setattr(z,'stunned',999) for z in (a,b,c)]; g.plant_food=1; g.feed(2,2); lawn.run(4); ok(f'Magnet-shroom throws all metal at its row: {9999-c.health}',a.name==b.name=='basic' and c.health==9999-600)

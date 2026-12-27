@@ -11,7 +11,8 @@
     "target": "first_zombie_in_lane",
     "bounces": 2,
     "count": 1,
-    "max_count": 3
+    "max_count": 3,
+    "plant_food": { "shots": 3, "damage": 600, "seconds": 1.5 }
   },
   "guacodile": {
     "display_name": "Guacodile",
@@ -25,7 +26,8 @@
     "target": "first_zombie_in_lane",
     "rush_damage": 150,
     "rush_speed": 3,
-    "swims": true
+    "swims": true,
+    "plant_food": { "copies": 2, "damage": 150, "speed": 3, "knockback": 1 }
   },
   "lilypad": {
     "display_name": "Lily Pad",
@@ -36,7 +38,8 @@
     "swims": true,
     "on_pad": false,
     "carries": true,
-    "single_use": true
+    "single_use": true,
+    "plant_food": {}
   },
   "tanglekelp": {
     "display_name": "Tangle Kelp",
@@ -50,6 +53,7 @@
     "swims": true,
     "on_land": false,
     "on_pad": false,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "zombies": 5, "damage": 1800 }
   }
 }

@@ -20,7 +20,7 @@ def act(game, zombie, time):
         return False
     plant = next((
         plant for plant in reversed(game.grid[zombie.row])
-        if plant is not None and plant.col <= zombie.x and not game.is_frozen(plant) and game.plant_types[plant.type]["blocks_zombies"]
+        if plant is not None and plant.col <= zombie.x and not plant.fed and not game.is_frozen(plant) and game.plant_types[plant.type]["blocks_zombies"]
     ), None)
     if plant is not None:
         game.ice[plant.row, plant.col] = Octopus(plant.row, plant.col)
