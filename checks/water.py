@@ -74,6 +74,13 @@ run(g,.2); ok('kills only the first one, whatever its health, and is used up',g.
 g=T(); p=put(g,0,7,'tanglekelp'); q=put(g,0,8,'tanglekelp'); run(g,19.9); a=len(g.plants); g.tick(); ok('it disappears when the water leaves its tile',a==2 and g.plants==[q])
 ok('it costs 25 and recharges in 20 s',[g.plant_types[N['tanglekelp']][k] for k in ('sun_cost','seed_recharge_time')]==[25,20])
 
+# Guacodile
+def shots(g,s): seen=set(); [(g.tick(),seen.update(g.projectiles)) for _ in range(round(s*10))]; return len(seen)
+def guac(col,pad=False,x=8.5): z=B(0,x,h=9999); g=G(z); pad and g.put(0,7,N['lilypad']); return g,z,put(g,0,col,'guacodile')
+a,b,c=[shots(guac(*q)[0],3.7) for q in ((5,),(6,),(7,True))]; ok(f'Guacodile shoots every 1.8 s on land and on a Lily Pad, but not in water {a,b,c}',(a,b,c)==(3,0,3))
+g=T(); p=put(g,0,4,'guacodile'); z=B(0,8.9,h=9999); z.stunned=999; g.zombies=[z]; a=shots(g,9.9); g.projectiles=[]; b=shots(g,10); c=shots(g,3.7); ok(f'it stops when the water comes in, and goes on when it is gone {a,b,c}',a==6 and b==0 and c==3 and g.grid[0][4] is p)
+a,b,c=B(0,7.9),B(0,8.5),B(1,7.9); g=G(a,b,c); put(g,0,7,'guacodile'); run(g,2); ok(f'its rush for 150 also works in water {[1290-z.health for z in (a,b,c)]}',[1290-z.health for z in (a,b,c)]==[150,150,0] and g.grid[0][7] is None and not g.projectiles)
+
 # Plays random games: the masks have to match what the game allows, for every plant on every tile
 e=training_environemnt(level='random'); games=steps=both=0; seed=0
 while games<12:

@@ -31,7 +31,7 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Sun Bean: sun drops for every 25 damage. A second bean on the same zombie adds nothing.
 - Magnet-shroom: reaches 2 rows up and down and 3 tiles to each side, and takes the closest bucket.
 - Bowling Bulb: its three bulbs always go in turn. Each hits up to 3 zombies, always further to the right.
-- Guacodile: runs at 3 tiles a second, and bites each zombie once.
+- Guacodile: runs at 3 tiles a second, and bites each zombie once. In water it still does that, and on a Lily Pad it also shoots.
 - Chard Guard: waits at least 1 s between throws, and reacts to zombies within 1 tile.
 - Stunion: goes off when a zombie is within half a tile.
 - Rotobaga: shoots every 1.4 s.
