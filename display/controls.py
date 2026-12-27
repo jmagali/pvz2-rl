@@ -1,6 +1,6 @@
 import pygame
 from display import renderer
-from simulation.game import CHOOSING, LOST, PLAYING, WON
+from simulation.game import CHOOSING, LOST, PLANNING, PLAYING, WON
 
 # What the person at the window has chosen. None of this is seen by the AI.
 class Controls:
@@ -66,6 +66,9 @@ class Controls:
             self.choose(position, screen, game)
             return False
 
+        if game.status == PLANNING and renderer.zombies_button(game, size).collidepoint(position):
+            game.send_zombies()
+            return False
         row = renderer.mower_at(game, size, position)
         if row is not None:
             game.release_mower(row)

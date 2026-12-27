@@ -3,10 +3,11 @@ import math
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
+from simulation.challenges import CHALLENGES, NUMBERS
+from simulation.game import CHOOSING, Game, LOST, PLANNING, PLAYING, WON, load_attributes
 from simulation.attributes import LEVEL_WORLDS, SHARED
 from simulation.levels import JAMS
-from simulation.pieces import DINOSAURS, FROST_STAGES, FrozenZombie, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
+from simulation.pieces import BELT_SIZE, DINOSAURS, FROST_STAGES, FrozenZombie, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -48,7 +49,8 @@ def seen_health(health, most):
 class training_environemnt(gym.Env):
     def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
         super().__init__()
-        # A name from levels.json, a world for random levels in it, or RANDOM_LEVEL for random levels that go from world to world
+        # A name from levels.json, a world for random levels in it, one of CHALLENGES for only that kind of special level, or
+        # RANDOM_LEVEL for random levels that go from world to world
         self.level = level
         # Which one of LEVEL_WORLDS the next random level is in
         self.next_world = 0
@@ -73,7 +75,8 @@ class training_environemnt(gym.Env):
             "sun": box(1),
             # How much plant food there is, as a share of the most
             "plant_food": box(1),
-            # Both have one number for each plant that exists, whether it was brought along or not
+            # Both have one number for each plant that exists, whether it was brought along or not. With a conveyor belt, the
+            # first one says what is on the belt right now.
             "chosen": box(self.number_of_plants),
             "seed_recharge": box(self.number_of_plants),
             "plant_position_grid": box(self.rows, self.cols, self.number_of_plants),
@@ -88,6 +91,9 @@ class training_environemnt(gym.Env):
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
             # Which special tile it is, in the order of TILES
             "tile_grid": box(self.rows, self.cols, len(TILES)),
+            # Endangered plants, and the tiles to the right of the line of flowers that zombies must not touch
+            "endangered_grid": box(self.rows, self.cols),
+            "flower_grid": box(self.rows, self.cols),
             "grave_health_grid": box(self.rows, self.cols),
             # Graves that leave sun or plant food
             "grave_sun_grid": box(self.rows, self.cols),
@@ -144,16 +150,23 @@ class training_environemnt(gym.Env):
             "night": box(1),
             # Whether it is a level with cold winds
             "cold": box(1),
-            "choosing": box(1)
+            "choosing": box(1),
+            # What makes it a special level, in the order of CHALLENGES. The screen says so, and also shows its numbers, such as
+            # how many plants can still be lost. The files in simulation/challenges explain what they are for each kind.
+            "challenges": box(len(CHALLENGES)),
+            "challenge_numbers": box(len(CHALLENGES), NUMBERS),
+            # Whether time stands still because the zombies of a Last Stand wait for the player
+            "planning": box(1)
         })
         
         # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, one for plant food, and
         # one to move the minecart of its rail there.
-        # The last ones each choose a plant to bring, and only work before the level starts.
+        # The next ones each choose a plant to bring, and only work before the level starts. The last one sends for the zombies
+        # in a Last Stand, once the first plants stand.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
         self.choices = self.number_of_plants + EXTRA_CHOICES
         self.first_choose_action = 1 + self.rows * self.cols * self.choices
-        self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants)
+        self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants + 1)
     
     # Turns an action into (row, column, choice). Choice 0 removes, the last two give plant food and move a minecart
     # here, and the others place plant number choice - 1.
@@ -166,7 +179,7 @@ class training_environemnt(gym.Env):
     def action_masks(self):
         game = self.game
         allowed = np.zeros((self.rows, self.cols, self.choices), dtype=bool)
-        if game.status == PLAYING:
+        if game.status in (PLAYING, PLANNING):
             if AI_CAN_DIG:
                 allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
             if game.plant_food:
@@ -175,7 +188,7 @@ class training_environemnt(gym.Env):
                 allowed[:, :, -1] = [[game.can_move_cart(row, col) for col in range(self.cols)] for row in range(self.rows)]
             # Most plants can go on the same tiles, so those are only worked out once
             tiles = {}
-            for plant in game.chosen:
+            for plant in set(game.chosen if game.belt is None else game.belt):
                 if game.is_ready(plant):
                     stats = game.plant_types[plant]
                     kind = stats["fits"], stats["swims"], stats["on_land"], stats["on_pad"], stats["on_cart"]
@@ -189,8 +202,8 @@ class training_environemnt(gym.Env):
             choose[:] = [game.allows(plant) for plant in range(self.number_of_plants)]
             choose[game.chosen] = False
             choose[self.manual_plants] = False
-        # Waiting gets the AI nowhere while it still has to choose
-        return np.concatenate(([game.status != CHOOSING], allowed.ravel(), choose))
+        # Waiting gets the AI nowhere while it still has to choose or plan
+        return np.concatenate(([game.status not in (CHOOSING, PLANNING)], allowed.ravel(), choose, [game.status == PLANNING]))
     
     def get_observations(self):
         game = self.game
@@ -208,7 +221,18 @@ class training_environemnt(gym.Env):
         obs["windy_rows"][list(game.windy_rows)] = 1
         obs["ambush"][0] = game.ambush is not None
         obs["choosing"][0] = game.status == CHOOSING
-        obs["chosen"][game.chosen] = 1
+        obs["chosen"][game.chosen if game.belt is None else game.belt] = 1
+        obs["planning"][0] = game.status == PLANNING
+        for i, (name, rules) in enumerate(CHALLENGES.items()):
+            if name in game.level:
+                obs["challenges"][i] = 1
+                if rules["numbers"]:
+                    numbers = rules["numbers"](game)
+                    obs["challenge_numbers"][i, :len(numbers)] = numbers
+        for plant in game.endangered:
+            obs["endangered_grid"][plant.row, plant.col] = 1
+        if "flowers" in game.level:
+            obs["flower_grid"][:, game.level["flowers"]] = 1
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
         for spawn in game.spawns:
             obs["zombies_coming"][self.zombie_numbers[spawn["zombie"]]] = 1
@@ -305,6 +329,9 @@ class training_environemnt(gym.Env):
             self.next_world = seed % len(LEVEL_WORLDS)
         self.game = Game(self.rows, self.cols, self.np_random, self.level, LEVEL_WORLDS[self.next_world])
         self.next_world = (self.next_world + 1) % len(LEVEL_WORLDS)
+        # Some levels leave nothing to choose
+        if len(self.game.chosen) >= self.game.slots:
+            self.game.start()
         self.steps = 0
         self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}
@@ -318,7 +345,9 @@ class training_environemnt(gym.Env):
     
     # Makes the move. One that isn't allowed does nothing, but game time still passes.
     def start_step(self, action):
-        if action >= self.first_choose_action:
+        if action == self.action_space.n - 1:
+            self.game.send_zombies()
+        elif action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
             if self.game.status == CHOOSING and plant_type not in self.game.chosen + self.manual_plants:
                 # No game time passes until every slot is filled
@@ -340,7 +369,7 @@ class training_environemnt(gym.Env):
     
     # Works out the reward and what the AI sees next
     def finish_step(self):
-        if self.game.status != CHOOSING:
+        if self.game.status not in (CHOOSING, PLANNING):
             self.steps += 1
         
         # Damaging every zombie in the level adds up to 1, and winning or losing adds or takes away 1

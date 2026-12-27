@@ -42,9 +42,10 @@ DINOSAURS = "raptor", "stegosaurus", "pterodactyl", "t_rex", "ankylosaurus"
 #   up, down                        In Frostbite Caves: slider tiles, which send zombies to the row above or below
 #   flame, boulder                  In Lost City: traps. Gold tiles are a Patch, because Gold Leaf makes them too.
 #   portal                          In Modern Day: where a portal is open
-TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal"
+#   mold                            In special levels of any world, see simulation/challenges
+TILES = "plank", "sea", "rail", "cart", "cross", "triangle", "square", "plus", "up", "down", "flame", "boulder", "portal", "mold"
 # Nothing can be planted on these
-CLOSED_TILES = "sea", "rail", "up", "down", "portal"
+CLOSED_TILES = "sea", "rail", "up", "down", "portal", "mold"
 
 # Lawn mowers wait just left of the lawn. Speed is in cells per second.
 MOWER_WIDTH = 0.5
@@ -61,6 +62,9 @@ NORMAL_SUN = 50
 
 # Hurt zombies that drop sun do so in steps of this much
 SMALLEST_SUN = 5
+
+# How many plants a conveyor belt can hold. It takes the place of the seed packets.
+BELT_SIZE = 7
 
 # The most plant food that can be kept
 MAX_PLANT_FOOD = 3

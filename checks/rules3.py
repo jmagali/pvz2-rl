@@ -1,5 +1,6 @@
 exec(open(__file__.replace('rules3','rules2')).read().split('hits=butter')[0])
 from simulation.game import *; from simulation.environment import *
+from simulation import challenges; challenges.SPECIAL_LEVELS=0 # Only normal levels
 zs=[B(2,5),B(2,5.9),B(1,4.2),B(3,6.4),B(2,7.6),B(0,5)]; g=G(*zs); p=put(g,2,1,'coconutcannon'); run(g,2); ok('waits for a click',not g.projectiles and all(z.health==1290 for z in zs))
 x=[z.x for z in zs]; ok('fires once',g.fire(2,1) and not g.fire(2,1)); run(g,1.5); d=[1290-z.health for z in zs]; ok(f'900 to the first, 300 around it, nothing further away {d}',d==[900,300,300,300,0,0])
 run(g,13.3); a=g.fire(2,1); run(g,.3); 

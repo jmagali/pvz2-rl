@@ -1,6 +1,7 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
 import math
 from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
+from simulation.challenges import CHALLENGES
 from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
@@ -68,11 +69,14 @@ SHOT_GAP = 0.3
 
 # The plants are chosen before the level starts, and no game time passes until then
 CHOOSING = "choosing"
+# In a Last Stand, time also stands still while the first plants are planted, until the player sends for the zombies
+PLANNING = "planning"
 PLAYING = "playing"
 WON = "won"
 LOST = "lost"
 
-# The level name that makes up a new level for every game. The name of a world does the same, but always in that world.
+# The level name that makes up a new level for every game. The name of a world does the same, but always in that world, and
+# the name of one of CHALLENGES always makes that kind of special level.
 RANDOM_LEVEL = "random"
 
 # How the music of Neon Mixtape Tour changes the speed of zombies
@@ -95,8 +99,10 @@ class Game:
             name: dict.fromkeys(ZOMBIE_MOMENTS) | stats | ZOMBIE_RULES.get(name, {}) for name, stats in load_attributes("zombies").items()
         }
         
-        if level == RANDOM_LEVEL or level in LEVEL_WORLDS:
-            self.level = random_level(rng, self.zombie_types, rows, cols, level if level in LEVEL_WORLDS else world)
+        if level == RANDOM_LEVEL or level in LEVEL_WORLDS or level in CHALLENGES:
+            self.level = random_level(
+                rng, self.zombie_types, rows, cols, level if level in LEVEL_WORLDS else world, level if level in CHALLENGES else None
+            )
         else:
             self.level = load_attributes("levels")[level]
         # Some worlds have slightly different ordinary zombies
@@ -113,6 +119,14 @@ class Game:
         self.status = CHOOSING
         # Plant numbers, in the order of the seed slots
         self.chosen = []
+        # The ones that can't be put back, because the level gives them
+        self.fixed = []
+        # The plants on the conveyor belt, or None in levels without one
+        self.belt = None
+        # Plants that must not be lost
+        self.endangered = []
+        # What special levels count: plants that zombies destroyed, and sun that was spent and collected
+        self.plants_lost = self.sun_spent = self.sun_made = 0
         # How many times each plant was planted, by plant number
         self.planted = {}
         self.plant_food = 0
@@ -154,20 +168,21 @@ class Game:
         self.graves = {}
         # When more of them will rise
         self.rising_graves = []
-        # The special things of the world that this level has, see the folder elements
-        self.elements = [rules for name, rules in ELEMENTS.items() if name in self.level]
+        # The force fields, as {column: Field}
+        self.fields = {}
+        # One for each row. A used mower is None.
+        self.mowers = [Mower(row) for row in range(rows)]
+        # The special things of the world that this level has, and what else makes it a special level. See the folders elements
+        # and challenges.
+        self.elements = [rules for name, rules in (ELEMENTS | CHALLENGES).items() if name in self.level]
         for element in self.elements:
             if element["start"]:
                 element["start"](self)
         if "graves" in self.level:
             self.add_graves(self.level["graves"]["start"])
             self.rising_graves = sorted(self.level["graves"].get("rising", []), key=lambda rise: rise["time"])
-        # The force fields, as {column: Field}
-        self.fields = {}
         # The cold winds that have yet to come
         self.winds = sorted(self.level.get("wind", []), key=lambda wind: wind["time"])
-        # One for each row. A used mower is None.
-        self.mowers = [Mower(row) for row in range(rows)]
         # How many columns from the right are under water now, and how many the water can reach. Most levels have none.
         water = self.level.get("water", {"tides": [0], "tide_line": 0})
         self.tide, self.tide_line = water["tides"][0], water["tide_line"]
@@ -248,12 +263,14 @@ class Game:
         # Sunflowers stay at home at night, so that plants like Sun-shroom have to make the sun
         if stats["sun_amount"] and not stats["night"] and "night" in self.level:
             return False
+        if any(element["allows"] and not element["allows"](self, plant_type) for element in self.elements):
+            return False
         # Some plants need something that only certain levels have, such as graves
         return stats["needs"] is None or stats["needs"] in self.level
     
     # Takes a plant along, or puts it back. Returns whether that was allowed.
     def choose(self, plant_type):
-        if self.status != CHOOSING:
+        if self.status != CHOOSING or plant_type in self.fixed:
             return False
         if plant_type in self.chosen:
             self.chosen.remove(plant_type)
@@ -267,12 +284,28 @@ class Game:
     def start(self):
         if self.status != CHOOSING or not self.chosen:
             return False
+        self.status = PLANNING if "last_stand" in self.level else PLAYING
+        return True
+    
+    # Ends the planning of a Last Stand. From now on time passes.
+    def send_zombies(self):
+        if self.status != PLANNING:
+            return False
         self.status = PLAYING
         return True
     
-    # Whether the plant was brought along, its seed has recharged and there is enough sun for it
+    # Whether the plant was brought along, its seed has recharged and there is enough sun for it. From a conveyor belt, it only
+    # has to be there.
     def is_ready(self, plant_type):
-        return plant_type in self.chosen and self.recharge[plant_type] == 0 and self.sun >= self.plant_types[plant_type]["sun_cost"]
+        stats = self.plant_types[plant_type]
+        if self.belt is not None:
+            ready = plant_type in self.belt
+        else:
+            ready = plant_type in self.chosen and self.recharge[plant_type] == 0 and self.sun >= stats["sun_cost"]
+        # What is used up at once would be wasted before the zombies come
+        if self.status == PLANNING and (stats["fuse_time"] or (stats["placed"] and stats["single_use"])):
+            return False
+        return ready and not any(element["ready"] and not element["ready"](self, plant_type) for element in self.elements)
     
     # Whether an ordinary plant can stand on this tile
     def is_free(self, row, col):
@@ -318,7 +351,7 @@ class Game:
         return tiles
 
     def can_place(self, row, col, plant_type):
-        return self.status == PLAYING and self.is_ready(plant_type) and self.fits(row, col, plant_type)
+        return self.status in (PLAYING, PLANNING) and self.is_ready(plant_type) and self.fits(row, col, plant_type)
     
     # Returns whether the plant was placed
     def place(self, row, col, plant_type):
@@ -326,8 +359,13 @@ class Game:
             return False
         
         stats = self.plant_types[plant_type]
-        self.sun -= stats["sun_cost"]
-        self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
+        if self.belt is not None:
+            self.belt.remove(plant_type)
+        else:
+            self.sun -= stats["sun_cost"]
+            self.sun_spent += stats["sun_cost"]
+            if self.status != PLANNING:
+                self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
         self.planted[plant_type] = self.planted.get(plant_type, 0) + 1
         before = self.grid[row][col]
         plant = self.put(row, col, plant_type)
@@ -339,12 +377,16 @@ class Game:
                 element["placed"](self, plant)
         return True
     
-    # Returns whether there was a plant to remove. No sun is refunded. The one on top goes first, and a Lily Pad last.
+    # Returns whether there was a plant to remove. The one on top goes first, and a Lily Pad last. Its sun only comes back
+    # during the planning of a Last Stand.
     def remove(self, row, col):
         plant = self.tops[row][col] or self.grid[row][col] or self.pads[row][col]
-        if self.status != PLAYING or plant is None:
+        if self.status not in (PLAYING, PLANNING) or plant is None or plant in self.endangered:
             return False
         
+        if self.status == PLANNING:
+            self.sun += self.plant_types[plant.type]["sun_cost"]
+            self.sun_spent -= self.plant_types[plant.type]["sun_cost"]
         self.lose(plant)
         return True
     
@@ -353,6 +395,7 @@ class Game:
         if self.status != PLAYING or sun.flying is not None:
             return False
         self.sun += sun.amount
+        self.sun_made += sun.amount
         sun.flying = to_ticks(SUN_FLY)
         return True
 
@@ -548,6 +591,7 @@ class Game:
         if plant.fed or not any(layer[plant.row][plant.col] is plant for layer in (self.grid, self.pads, self.tops)):
             return
         self.lose(plant)
+        self.plants_lost += 1
         if not self.plant_types[plant.type]["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
             self.cover("fallen", plant.row, plant.col, plant.type)
     
@@ -594,6 +638,7 @@ class Game:
     def make_sun(self, amount, x, y):
         if self.auto_collect:
             self.sun += amount
+            self.sun_made += amount
             self.new_suns.append((amount, x, y))
             return
         for i, piece in enumerate(sun_pieces(amount)):
@@ -1095,6 +1140,7 @@ class Game:
         if self.level["sky_sun_amount"] and self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             if self.auto_collect:
                 self.sun += self.level["sky_sun_amount"]
+                self.sun_made += self.level["sky_sun_amount"]
             else:
                 x, y = int(self.rng.integers(self.cols)) + 0.5, int(self.rng.integers(self.rows)) + 0.5
                 # Starts at the very top, so it can be picked up as soon as it is there
@@ -1142,10 +1188,13 @@ class Game:
         # A mower clears its row once. After that, nothing stops the zombies there.
         if any(zombie.x < 0 and self.mowers[zombie.row] is None for zombie in self.zombies):
             self.status = LOST
+        elif any(element["lost"] and element["lost"](self) for element in self.elements):
+            self.status = LOST
         elif self.next_spawn == len(self.spawns) and not any(self._counts(zombie) for zombie in self.zombies) and not any(
             element["pending"] and element["pending"](self) for element in self.elements
         ):
-            self.status = WON
+            unmet = any(element["unmet"] and element["unmet"](self) for element in self.elements)
+            self.status = LOST if unmet else WON
     
     # Whether it has to be gone to win
     def _counts(self, zombie):
@@ -1160,6 +1209,7 @@ class Game:
         for plant in self.plants:
             if not self.can_stand(plant.row, plant.col, plant.type):
                 self.lose(plant)
+                self.plants_lost += 1
                 self.show("splash", plant.col, plant.row, 1, 1)
         for kind, row, col in list(self.ground):
             if kind in LIQUIDS and self.is_wet(col):
@@ -1205,6 +1255,9 @@ class Game:
             rule = self.zombie_types[zombie.name]["died"]
             if rule:
                 rule(self, zombie)
+            for element in self.elements:
+                if element["died"]:
+                    element["died"](self, zombie)
         self.allies += [zombie for zombie in self.zombies if zombie.charmed and zombie.health > 0]
         self.zombies = [zombie for zombie in self.zombies if zombie.health > 0 and not zombie.charmed]
         self._sort_zombies()
@@ -1245,7 +1298,7 @@ class Game:
             if plant.fed or (self.ice or self.stuck) and self.is_frozen(plant):
                 continue
             stats = self.plant_types[plant.type]
-            if stats["life_time"] and self.age(plant) >= stats["life_time"]:
+            if stats["life_time"] and self.age(plant) >= stats["life_time"] and plant not in self.endangered:
                 self.lose(plant)
                 continue
             

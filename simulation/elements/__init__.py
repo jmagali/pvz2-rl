@@ -20,13 +20,22 @@ Water, cold winds, graves and jams are older, and are in game.py itself.
 from importlib import import_module
 from pathlib import Path
 
-ELEMENT_MOMENTS = "make", "start", "tick", "placed", "fed", "grave", "arrive", "pending"
+MOMENTS = (
+    "make", "start", "tick", "placed", "fed", "grave", "arrive", "pending",
+    # These are only for simulation/challenges, which explains them
+    "title", "share", "excludes", "allows", "ready", "died", "lost", "unmet", "numbers"
+)
 
-ELEMENTS = {}
-for path in sorted(Path(__file__).parent.glob("*.py")):
-    if path.stem not in ("__init__", "shared"):
-        rules = import_module(f"simulation.elements.{path.stem}").RULES
-        # A typing mistake would otherwise go unnoticed, because the rule would simply never be used
-        if not set(rules) <= set(ELEMENT_MOMENTS):
-            raise ValueError(f"The rules of {path.stem} have an unknown moment")
-        ELEMENTS[path.stem] = dict.fromkeys(ELEMENT_MOMENTS) | rules
+# The rules of all files in a folder, by name
+def load_rules(folder, package):
+    found = {}
+    for path in sorted(folder.glob("*.py")):
+        if path.stem not in ("__init__", "shared"):
+            rules = import_module(f"{package}.{path.stem}").RULES
+            # A typing mistake would otherwise go unnoticed, because the rule would simply never be used
+            if not set(rules) <= set(MOMENTS):
+                raise ValueError(f"The rules of {path.stem} have an unknown moment")
+            found[path.stem] = dict.fromkeys(MOMENTS) | rules
+    return found
+
+ELEMENTS = load_rules(Path(__file__).parent, "simulation.elements")

@@ -3,7 +3,8 @@ import pygame
 from display import renderer
 from display.element_models import ELEMENT_MODELS
 from display.controls import Controls
-from simulation.game import PLAYING
+from simulation.challenges import CHALLENGES
+from simulation.game import CHOOSING, PLAYING
 from simulation.pieces import AMBUSH_WARNING, TICKS_PER_SECOND, sun_pieces, to_ticks
 from simulation.environment import TICKS_PER_STEP
 
@@ -45,6 +46,8 @@ class Window:
         self.popped = []
         # The latest message about a wave, and when it appeared
         self.message = None
+        # Whether it was already announced what kind of special level this is
+        self.introduced = False
         # Real time spent watching this level, to compare with the game time. Stops when the level is over.
         self.real_seconds = 0.0
         self.clock.tick()
@@ -79,6 +82,11 @@ class Window:
     # Picks the message for this moment, if there is one. In a level without waves there is nothing to announce.
     def note_waves(self):
         game, waves = self.env.game, self.env.game.level.get("waves")
+        if not self.introduced and game.status != CHOOSING:
+            self.introduced = True
+            kind = next((name for name in CHALLENGES if name in game.level), None)
+            if kind and self.controls.speed < renderer.MESSAGE_SPEED_LIMIT:
+                self.message = (ELEMENT_MODELS[kind].NAME, pygame.time.get_ticks())
         if not waves or game.status != PLAYING or self.controls.speed >= renderer.MESSAGE_SPEED_LIMIT:
             return
         if game.ticks == to_ticks(waves[-1]["time"]):

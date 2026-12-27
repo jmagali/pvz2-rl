@@ -1,5 +1,6 @@
 # Plants that a level doesn't allow: for the AI, for a person who clicks, and in the plant chooser
 import sys; sys.path.insert(0,'.')
+from simulation import challenges; challenges.SPECIAL_LEVELS=0 # Only normal levels
 import pygame; from display import renderer
 from simulation.game import *; from simulation.environment import *; from display.window import Window
 def ok(name,good): print('ok  ' if good else 'FAIL',name)

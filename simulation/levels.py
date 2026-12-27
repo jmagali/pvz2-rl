@@ -8,6 +8,7 @@ time passes between waves, so all the times are guesses.
 import math
 import numpy as np
 from simulation.attributes import LEVEL_WORLDS, load_attributes
+from simulation.challenges import add_challenges
 from simulation.elements import ELEMENTS
 
 # Zombies in the easiest and hardest levels. Most levels are closer to the hardest.
@@ -208,9 +209,15 @@ def random_wave(rng, zombie_types, shares, size):
         size -= together
     return wave
 
+# For "challenge" in random_level: an ordinary level
+NO_CHALLENGE = "none"
+# "Only selected levels will give zombies carrying plant food" in a Last Stand. How many is a guess.
+LAST_STAND_FOOD = 0.3
+
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same
-# level. Without a world, it picks one. zombie_types are the stats from load_attributes("zombies").
-def random_level(rng, zombie_types, rows=5, cols=9, world=None):
+# level. Without a world, it picks one. "challenge" is one of CHALLENGES, and without it
+# some levels get a random one. zombie_types are the stats from load_attributes("zombies").
+def random_level(rng, zombie_types, rows=5, cols=9, world=None, challenge=None):
     if world is None:
         world = LEVEL_WORLDS[rng.integers(len(LEVEL_WORLDS))]
     features = load_attributes("worlds")[world]
@@ -256,6 +263,9 @@ def random_level(rng, zombie_types, rows=5, cols=9, world=None):
         level["wind"] = random_winds(rng, waves, rows)
     if "jams" in features:
         level["jams"] = random_jams(rng, waves)
+    # First, so that the special tiles stay clear of what it puts on the lawn
+    if challenge != NO_CHALLENGE:
+        add_challenges(rng, level, rows, cols, zombie_types, challenge)
     # The other special things of this world, as {name: in how many levels}
     for name, chance in features.get("elements", {}).items():
         if name in ELEMENTS and rng.random() < chance:
@@ -264,7 +274,7 @@ def random_level(rng, zombie_types, rows=5, cols=9, world=None):
     level.pop("taken", None)
     # "food" is how often a wave has a glowing zombie, which leaves plant food. It is the average of all real levels of a world.
     for wave in waves:
-        if rng.random() < features["food"]:
+        if rng.random() < features["food"] * (LAST_STAND_FOOD if "last_stand" in level else 1):
             its_zombies = [spawn for spawn in spawns if wave["time"] <= spawn["time"] <= wave["time"] + WAVE_LENGTH]
             its_zombies[rng.integers(len(its_zombies))]["food"] = True
     return level

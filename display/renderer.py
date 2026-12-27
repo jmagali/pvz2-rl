@@ -4,7 +4,8 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from simulation.attributes import load_attributes
-from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
+from simulation.challenges import CHALLENGES
+from simulation.game import CHOOSING, PLANNING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import FrozenZombie, GRAVE_HEALTH, ICE_HEALTH, MAX_PLANT_FOOD, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.world_themes import theme_of
@@ -385,6 +386,10 @@ def draw_water(screen, game, size, progress):
 def window_size(rows, cols, size):
     return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
 
+# In a Last Stand, this is over the progress bar until the zombies come
+def zombies_button(game, size):
+    return progress_bar(game, size).inflate(-400, 20)
+
 def progress_bar(game, size):
     bar = pygame.Rect(0, 0, round(game.cols * size * PROGRESS_WIDTH), PROGRESS_THICKNESS)
     bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
@@ -406,7 +411,11 @@ def draw_progress(screen, game, size):
         return
     
     bar = progress_bar(game, size)
-    draw_text(screen, WORLD_NAMES.get(game.world, ""), 26, TEXT_LIGHT, midleft=(LAWN_LEFT + 10, bar.centery))
+    # What special levels count goes below the name of the world
+    status = ", ".join(ELEMENT_MODELS[name].status(game) for name in CHALLENGES if name in game.level and hasattr(ELEMENT_MODELS[name], "status"))
+    draw_text(screen, WORLD_NAMES.get(game.world, ""), 26, TEXT_LIGHT, midleft=(LAWN_LEFT + 10, bar.centery - (10 if status else 0)))
+    letters = next((number for number in range(24, 12, -1) if get_font(number).size(status)[0] < bar.left - LAWN_LEFT - 34), 12)
+    draw_text(screen, status, letters, SUN_COLOUR, midleft=(LAWN_LEFT + 10, bar.centery + 11))
     if game.jam:
         draw_text(screen, f"Music: {MUSIC_NAMES[game.jam]}", 26, TEXT_LIGHT, midright=(screen.get_width() - 16, bar.centery))
     draw_box(screen, SLOT_COLOUR, bar.inflate(2 * BOX_OUTLINE, 2 * BOX_OUTLINE))
@@ -457,9 +466,13 @@ def player_button(screen):
 def seed_packet(slot):
     return pygame.Rect(8, CARD_TOP + slot * (CARD_HEIGHT + CARD_GAP), SIDEBAR_WIDTH - 16, CARD_HEIGHT)
 
+# What the seed slots hold: the plants that were brought along, or the ones on the conveyor belt
+def shown_seeds(game):
+    return game.chosen if game.belt is None else game.belt
+
 # Returns the number of the plant whose seed packet is at this position, or None
 def seed_packet_at(game, position):
-    for slot, plant_type in enumerate(game.chosen):
+    for slot, plant_type in enumerate(shown_seeds(game)):
         if seed_packet(slot).collidepoint(position):
             return plant_type
     return None
@@ -521,16 +534,25 @@ def cell_at(game, size, position):
     return None
 
 def draw_seed_packets(screen, game, selected):
+    seeds = shown_seeds(game)
+    if game.belt is not None:
+        draw_belt(screen, game)
     for i in range(SEED_SLOTS):
         card = seed_packet(i)
-        if i >= len(game.chosen):
-            draw_box(screen, SLOT_COLOUR, card)
+        if i >= len(seeds):
+            if game.belt is None:
+                draw_box(screen, SLOT_COLOUR, card)
             continue
 
-        plant_type = game.chosen[i]
+        plant_type = seeds[i]
         name, stats = game.plant_names[plant_type], game.plant_types[plant_type]
         draw_box(screen, CARD_COLOUR, card)
         screen.blit(plant_model(name, CARD_HEIGHT - 4), (card.x + 10, card.y + 2))
+        if game.belt is not None:
+            # Nothing costs sun or recharges
+            if selected == plant_type and seeds.index(plant_type) == i:
+                pygame.draw.rect(screen, SUN_COLOUR, card, 4)
+            continue
         draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.right - 34, card.centery))
         
         # The shade shrinks as the seed recharges. Seeds that cost too much are lightly shaded.
@@ -542,6 +564,14 @@ def draw_seed_packets(screen, game, selected):
         screen.blit(shade, card)
         if selected == plant_type:
             pygame.draw.rect(screen, SUN_COLOUR, card, 4)
+
+# The conveyor belt behind the seed packets. Its ribs move while the game does.
+def draw_belt(screen, game):
+    belt = seed_packet(0).union(seed_packet(SEED_SLOTS - 1))
+    draw_box(screen, SLOT_COLOUR, belt)
+    for y in range(belt.top + 18 - int(game.seconds * 12) % 18, belt.bottom - 2, 18):
+        if y > belt.top + 2:
+            pygame.draw.line(screen, "#5E5148", (belt.left + 4, y), (belt.right - 5, y), 3)
 
 def format_time(seconds):
     minutes, seconds = divmod(int(seconds), 60)
@@ -1239,8 +1269,12 @@ def draw_result(screen, game):
     shade.fill((0, 0, 0, 140))
     screen.blit(shade, (0, 0))
     text = "LEVEL COMPLETE!" if game.status == WON else "THE ZOMBIES GOT IN!"
+    if game.status != WON:
+        for name, rules in CHALLENGES.items():
+            if name in game.level and any(rules[moment] and rules[moment](game) for moment in ("lost", "unmet")) and hasattr(ELEMENT_MODELS[name], "LOST"):
+                text = ELEMENT_MODELS[name].LOST
     centre = pygame.Vector2(screen.get_rect().center)
-    draw_text(screen, text, 100, TEXT_LIGHT, center=centre)
+    draw_text(screen, text, 100 if len(text) < 24 else 80, TEXT_LIGHT, center=centre)
     draw_text(screen, "Click the lawn or press R to start again", 40, TEXT_LIGHT, center=centre + (0, 70))
 
 # Outlines the cell under the mouse, with a faint preview of the plant if it can go there
@@ -1324,7 +1358,11 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_removed(screen, size, removed)
     draw_progress(screen, game, size)
     draw_sidebar(screen, game, controls, real_seconds, player_name)
-    if game.status == PLAYING:
+    if game.status in (PLAYING, PLANNING):
+        if game.status == PLANNING:
+            button = zombies_button(game, size)
+            draw_box(screen, SUN_COLOUR if controls.playing else SLOT_COLOUR, button)
+            draw_text(screen, "Send for the zombies" if controls.playing else "The AI is planting first", 32, TEXT_DARK if controls.playing else TEXT_LIGHT, center=button.center)
         draw_selected(screen, game, size, controls.selected)
         if controls.selected == FOOD:
             pygame.draw.rect(screen, SUN_COLOUR, food_box(game, size).inflate(6, 6), 4)
