@@ -13,6 +13,7 @@ from collections import deque
 import numpy as np
 import torch
 from simulation.attributes import LEVEL_WORLDS, load_attributes
+from simulation.challenges import CHALLENGES
 from simulation.game import RANDOM_LEVEL, WON
 from learning.model import PlantModel, to_layers
 from learning.games import add_games, record_of, start_games
@@ -391,8 +392,8 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=1, help="train this many new runs side by side, and show their average and worst")
     parser.add_argument("--watch", action="store_true", help="show all the games in a window while training, which makes it slower")
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use, shared by all runs")
-    parser.add_argument("--level", choices=[RANDOM_LEVEL, *LEVEL_WORLDS, *load_attributes("levels")],
-                        help="random makes up a new level for every game and goes from world to world, a world does the same in only that world, and another name repeats that level (default: random, or the same as before when resuming)")
+    parser.add_argument("--level", choices=[RANDOM_LEVEL, *LEVEL_WORLDS, *CHALLENGES, *load_attributes("levels")],
+                        help="random makes up a new level for every game and goes from world to world, a world does the same in only that world, a kind of special level such as conveyor only makes those, and another name repeats that level (default: random, or the same as before when resuming)")
     # Only for train_several, which reads what its runs print
     parser.add_argument("--report", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

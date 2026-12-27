@@ -3,6 +3,7 @@ import argparse
 import numpy as np
 from simulation.environment import WAIT, training_environemnt
 from simulation.attributes import LEVEL_WORLDS, load_attributes
+from simulation.challenges import CHALLENGES
 from simulation.game import RANDOM_LEVEL
 
 RANDOM_MOVES = "random moves"
@@ -47,7 +48,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Watch the AI play, or play yourself.")
     parser.add_argument("--random", action="store_true", help="play random moves instead of the trained model")
     parser.add_argument("--model", help="model to play, such as run_001 (default: the best one on the leaderboard)")
-    parser.add_argument("--level", choices=[*load_attributes("levels"), *LEVEL_WORLDS, RANDOM_LEVEL], default=RANDOM_LEVEL, help="level to play, or a world for random levels in it (default: a new random level every game, going from world to world)")
+    parser.add_argument("--level", choices=[*load_attributes("levels"), *LEVEL_WORLDS, *CHALLENGES, RANDOM_LEVEL], default=RANDOM_LEVEL, help="level to play, a world for random levels in it, or a kind of special level such as conveyor (default: a new random level every game, going from world to world)")
     args = parser.parse_args()
     
     # Imported here because training doesn't need a window
