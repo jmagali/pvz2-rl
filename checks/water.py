@@ -57,7 +57,7 @@ run(g,9.9); a=g.tide; g.tick(); ok('it goes out with the next wave',a==5 and g.t
 # Lily Pad
 g=G(tides=(3,),line=5); ok('Lily Pads go on water and on the sand it can reach',where(g,'lilypad')==[4,5,6,7,8] and g.plant_types[N['lilypad']]['sun_cost']==25)
 g.sun=9999; g.place(0,7,N['lilypad']); pad=g.pads[0][7]; ok('it is below the other plants',g.grid[0][7] is None and g.lily_pads==[pad] and not can(g,0,7,'lilypad'))
-no=[n for n in N if not can(g,0,7,n)]; ok(f'only these can not stand on it: {no}',set(no)=={n for n in ('gravebuster','hotpotato','potatomine','celerystalker','primalpotatomine','tanglekelp','lilypad','intensivecarrot') if n in N})
+no=[n for n in N if not can(g,0,7,n)]; ok(f'only these can not stand on it: {no}',set(no)=={n for n in ('gravebuster','hotpotato','potatomine','celerystalker','primalpotatomine','tanglekelp','lilypad','intensivecarrot','perfumeshroom') if n in N})
 ok('mines go on wet sand',can(g,0,4,'potatomine') and not can(g,0,8,'potatomine'))
 put(g,0,7,'peapod'); put(g,0,7,'peapod'); ok('Pea Pod grows on it',g.grid[0][7].count==2)
 ok('the shovel takes the plant first, then the pad',g.remove(0,7) and g.grid[0][7] is None and g.pads[0][7] is pad and g.remove(0,7) and g.pads[0][7] is None and not g.remove(0,7))

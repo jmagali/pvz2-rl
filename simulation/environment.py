@@ -6,7 +6,7 @@ import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
 from simulation.attributes import LEVEL_WORLDS, SHARED
 from simulation.levels import JAMS
-from simulation.pieces import FROST_STAGES, FrozenZombie, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
+from simulation.pieces import DINOSAURS, FROST_STAGES, FrozenZombie, GRAVE_HEALTH, GROUND, ICE_HEALTH, MAX_PLANT_FOOD, TICKS_PER_SECOND, TILES, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -116,6 +116,9 @@ class training_environemnt(gym.Env):
             "zombie_thing_grid": box(self.rows, self.cols),
             # Zombies that leave plant food when they die
             "zombie_food_grid": box(self.rows, self.cols),
+            # Which dinosaur is there, in the order of DINOSAURS, and whether Perfume-shroom charmed it
+            "dinosaur_grid": box(self.rows, self.cols, len(DINOSAURS)),
+            "dinosaur_charmed_grid": box(self.rows, self.cols),
             # Total health of the zombies that fight on our side
             "ally_health_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
@@ -274,6 +277,10 @@ class training_environemnt(gym.Env):
             if not stats["thing"]:
                 obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
         
+        for dinosaur in game.dinosaurs:
+            col = min(max(int(dinosaur.x), 0), self.cols - 1)
+            obs["dinosaur_grid"][dinosaur.row, col, DINOSAURS.index(dinosaur.kind)] = 1
+            obs["dinosaur_charmed_grid"][dinosaur.row, col] = dinosaur.charmed
         for ally in game.allies:
             col = min(max(int(ally.x), 0), self.cols - 1)
             most = game.zombie_types[ally.name]["max_health"]

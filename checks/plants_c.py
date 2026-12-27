@@ -59,4 +59,4 @@ z=B(0,3.5); g=new(z); put(g,0,2,'primalpeashooter'); g.tick(); run(g,2.8); a=len
 
 z=B(0,4.9); g=new(z); p=put(g,0,4,'primalwallnut'); run(g,30); a=p.health; run(g,10.2); ok('primal wall-nut holds one zombie for 40 s',abs(a-1000)<1e-3 and g.grid[0][4] is None and g.recharge[p.type]==0); g=new(); g.sun=75; ok('and costs 75',g.place(0,0,number(g,'primalwallnut')) and g.sun==0 and g.recharge[number(g,'primalwallnut')]==50)
 
-g=new(); g.status=CHOOSING; g.chosen=[]; i=number(g,'perfumeshroom'); a=g.choose(i); g.level={**g.level,'dinosaurs':{}}; ok('perfume-shroom stays home without dinosaurs',not a and g.choose(i))
+g=new(); g.status=CHOOSING; g.chosen=[]; i=number(g,'perfumeshroom'); a=g.choose(i); g.level={**g.level,'dinosaurs':[]}; ok('perfume-shroom stays home without dinosaurs',not a and g.choose(i))

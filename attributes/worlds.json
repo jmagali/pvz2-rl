@@ -79,6 +79,7 @@
     "display_name": "Jurassic Marsh",
     "mix": { "basic": 21, "conehead": 18, "buckethead": 10 },
     "food": 0.20,
+    "elements": { "dinosaurs": 0.97 },
     "zombies": {
       "basic": {
         "speed": "hungry",

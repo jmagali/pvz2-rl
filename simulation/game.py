@@ -4,7 +4,7 @@ from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
 from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, FrozenZombie, GRAVE_SUN, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, FrozenZombie, GRAVE_SUN, Grave, HURRY, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, STORM_SPEED, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
@@ -47,7 +47,7 @@ PLANT_DEFAULTS = {
     "revives": False,       # Whether it brings back eaten plants. The game only remembers those when it was brought along.
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
-    # "graves", "water" or "wind" for plants that can only be brought to levels with those. No level has "dinosaurs" yet.
+    # "graves", "water", "wind" or "dinosaurs" for plants that can only be brought to levels with those
     "needs": None,
     "swims": False,         # Whether it can stand in water without a Lily Pad
     "on_land": True,        # Whether it can stand on dry tiles
@@ -147,6 +147,7 @@ class Game:
         self.ground = {}
         # The blocks around frozen plants, as {(row, column): Ice}. Also other things that hold a plant, see Ice in pieces.py.
         self.ice = {}
+        self.dinosaurs = []
         # The special tiles, as {(row, column): Tile}
         self.tiles = {}
         # As {(row, column): Grave}
@@ -920,6 +921,8 @@ class Game:
         speed = stats["speed"] if zombie.pace is None else zombie.pace
         if "jams" in self.level and not stats["deaf"]:
             speed *= JAM_SPEEDS[self.jam]
+        if zombie.hurried and not (zombie.chilled or zombie.slowed):
+            speed *= HURRY
         return speed
     
     # Whether it flies over this plant
@@ -957,6 +960,17 @@ class Game:
         zombie.eating = False
         zombie.x -= self.speed_of(zombie) * time
     
+    # What a zombie does that walks to the right. Its front is on its other side then.
+    def walk_back(self, zombie, time):
+        plant = self.plant_at(zombie.row, zombie.x + ZOMBIE_WIDTH)
+        if plant is not None and self.eat(zombie, plant, time):
+            return
+        zombie.eating = False
+        zombie.x += self.speed_of(zombie) * time
+        if zombie.x > self.cols:
+            # It has left the lawn
+            zombie.health = 0
+    
     # Whether a zombie has to stop for this plant
     def is_in_the_way(self, zombie, plant):
         rules = self.plant_types[plant.type]
@@ -971,7 +985,7 @@ class Game:
             return False
         bite = self.zombie_types[zombie.name]["damage_per_second"] * zombie.bite * time
         block, potato = self.ice.get((plant.row, plant.col)), self.tops[plant.row][plant.col]
-        zombie.eating = True
+        zombie.eating, zombie.hurried = True, False
         if block is None or potato is not None:
             self._bite(zombie, potato or plant, bite)
         else:
@@ -1430,7 +1444,10 @@ class Game:
                 zombie.eating = True
                 self.damage(opponent, (stats["smash"] or stats["damage_per_second"]) * zombie.bite * time)
                 continue
-            self.advance(zombie, time)
+            if zombie.backward:
+                self.walk_back(zombie, time)
+            else:
+                self.advance(zombie, time)
         
         self._remove_zombies()
     

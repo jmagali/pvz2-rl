@@ -174,6 +174,6 @@ Every world also has plain (190 health), Conehead (560), Buckethead (1290, metal
 
 ## Left out
 
-- Zombosses and dinosaurs.
+- Zombosses. Dinosaurs are in `elements.md`.
 - What special tiles do for zombies: Sliders, Power Tiles, planks, minecart rails, gold tiles and portals.
 - Zombies that only came in events.

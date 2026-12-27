@@ -53,3 +53,16 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - Flame: green fire that burns all plants and zombies in the row, "similar to Jalapeno". It doesn't reach zombies that fly.
 - Boulder: rolls from top to bottom, and knocks everything in its column and the one in front of it off the screen, also Gargantuars and zombies that fly.
 - (G): the fire does 1800, a trap works again after 15 seconds, and they are in columns 4 to 9.
+
+## Dinosaurs (Jurassic Marsh)
+In almost every level, about 4 to 13 of 1 to 5 kinds. In all levels together: 153 Raptors, 70 Pterodactyls, 60 T. Rex, 32 Stegosauruses and 25 Ankylosauruses. Nothing hurts them. They leave when they are done, or after 30 seconds without anything to do.
+
+| | Helps the zombies | Charmed by Perfume-shroom |
+|---|---|---|
+| Raptor | kicks a zombie up to 4 tiles forward, not past the third column, 5 times | kicks them off the lawn |
+| Stegosaurus | flings up to 3 zombies at a time to any row, up to the fourth column, 3 times | does 2700 to those three and 200 to the ones around |
+| Pterodactyl | carries a zombie to the last tile behind the plants, 3 times. No imps or Gargantuars. | takes the one closest to the house away |
+| T. Rex | roars once: the zombies in its row run until they meet a plant or are slowed down, and the ones that walk backward turn round | eats 5 zombies |
+| Ankylosaurus | knocks a zombie into the first plant and pushes the plants back a tile, or knocks it to the second column if there are none. Also pushes plants near itself. | tosses zombies off the lawn |
+
+(G): where exactly they stand, how fast they are and how long they rest in between, that running zombies are twice as fast, that an Ankylosaurus leaves after 5 times, that dinosaurs come with random waves and more often late in the level, and that they don't touch flying zombies. That Nightcap, Cactus and Guacodile stop an Ankylosaurus is left out.

@@ -29,6 +29,11 @@ STORM_SPEED = 2
 # How long an ambush is announced before it comes, in seconds. A guess.
 AMBUSH_WARNING = 2
 
+# How many times as fast zombies run after a T. Rex roared. The wiki gives no number, so this is a guess.
+HURRY = 2
+# The kinds of dinosaurs, in the order in which the AI sees them
+DINOSAURS = "raptor", "stegosaurus", "pterodactyl", "t_rex", "ankylosaurus"
+
 # The special tiles, which come from the files in elements. A tile can only be one of these. The AI has a layer for each of them,
 # so taking an element away doesn't change the shape of the network.
 #   plank, sea                      In Pirate Seas: a plank over the water, and the water without one
@@ -148,6 +153,8 @@ class Zombie:
     food: bool = False              # Whether it glows green and leaves plant food when it dies
     summoned: bool = False          # Whether it wasn't on the list of the level, so that it doesn't count for the reward
     storm: float | None = None      # A storm takes it along until it is here, over all plants. It can be hurt on the way.
+    backward: bool = False          # Whether it walks to the right, and eats the plants it meets from behind
+    hurried: bool = False           # A T. Rex roared at it, so that it runs until it meets a plant or gets cold
     came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 @dataclass(eq=False)
@@ -196,6 +203,22 @@ class Grave(Obstacle):
 class FrozenZombie(Grave):
     health: float = ICE_HEALTH
     zombie: str = "basic"
+
+# What it does is in simulation/elements/dinosaurs.py
+@dataclass(eq=False)
+class Dinosaur:
+    kind: str       # One of DINOSAURS
+    row: int
+    x: float        # The middle of its body
+    goal: float     # Where it walks to
+    uses: int       # How many times it still does something before it leaves
+    charmed: bool = False   # Whether it is on our side
+    timer: int = 0  # Ticks until it can do something again
+    idle: int = 0   # Ticks since it did something
+    waited: int = 0 # For a Stegosaurus: how long zombies have been on its tail, and which ones
+    caught: list = field(default_factory=list)
+    leaving: bool = False
+    came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 # What holds a plant, so that it can't do anything. Our plants can break it, and zombies have to get through it first.
 @dataclass(eq=False)

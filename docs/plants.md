@@ -50,7 +50,7 @@ Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Bl
 - intensivecarrot: sun 100, recharge 20. Can only be planted on an empty tile where a plant was defeated: brings that plant back with half its health, in its first stage. Not for single-use plants, and not after something else was planted there.
 - primalpeashooter: sun 175. Straight, 50, every 2.9 s. Stuns 0.5 s, and half of the time pushes the zombie back 1 tile (then it is not stunned).
 - primalwallnut: sun 75, toughness 4000.
-- perfumeshroom: sun 150, recharge 30. Used up at once. Charms the dinosaurs in its lane. Our game has no dinosaurs, so it can't be brought to any level (`needs` in its stats). It keeps its place in the list, because removing it would change the numbers of the plants after it and older models would stop fitting.
+- perfumeshroom: sun 150, recharge 30. Used up at once. Charms all dinosaurs in its lane, until they leave. It can only be brought to levels with dinosaurs (`needs` in its stats).
 - primalsunflower: sun 75. 75 sun every 34 s. Suns for a person: 75 must not lose anything to rounding.
 - primalpotatomine: sun 50, recharge 25. Arms in 5 s, then on contact 2400 to all zombies in 3x3, used up.
 - moonflower: sun 50, recharge 10. 25 sun every 34 s plus 25 for each shadow plant next to it, at most 100. Powers shadow plants in 3x3 around it. Shadow plants: moonflower itself (G: counts for sun, not for power), nightshade, shadowshroom, dusklobber, grimrose.
