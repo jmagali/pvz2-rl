@@ -1,0 +1,10 @@
+{
+  "display_name": "Jurassic Rockpuncher",
+  "max_health": 2470,
+  "speed": "stiff",
+  "share": 2,
+  "from": 0.55,
+  "most": 2,
+  "immune": ["push"],
+  "smash": 1500
+}
