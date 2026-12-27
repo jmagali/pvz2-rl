@@ -16,3 +16,8 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - Zombies "instantly die if they land in the water". Pushing them there is a tactic, for example with Spring Bean, Chard Guard or Primal Peashooter.
 - Swashbucklers and seagulls come in any row, and Imp Cannons in rows without a plank.
 - (G): zombies never go into the water by themselves, for example because of Garlic. Left out: 5% of the Swashbucklers fall into the water.
+
+## Power tiles (Far Future)
+- Four symbols: green ✕, yellow △, red □ and cyan ＋. When a plant on one gets plant food, so do the plants on all tiles with the same symbol, for free.
+- Levels have 2 to 13 of them, with 1 to 4 symbols, and 2 (most often), 3 or 4 tiles of each.
+- (G): which tiles. Ours are in the first 7 columns. Left out: that they do nothing when a plant has a boost from before the level.

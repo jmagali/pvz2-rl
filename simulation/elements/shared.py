@@ -6,6 +6,15 @@ def pick(rng, chances):
     shares = np.array(list(chances.values()), dtype=float)
     return list(chances)[int(rng.choice(len(shares), p=shares / shares.sum()))]
 
+# Random tiles, as (row, column), from the first column up to but without the last one. They stay clear of the special tiles
+# that the level has already. There can be fewer of them than asked for.
+def free_tiles(rng, level, number, rows, first, last):
+    taken = level.setdefault("taken", [])
+    free = [(row, col) for row in range(rows) for col in range(first, last) if [row, col] not in taken]
+    chosen = [free[i] for i in rng.choice(len(free), min(number, len(free)), replace=False)] if free else []
+    taken += [list(tile) for tile in chosen]
+    return chosen
+
 # ---- Ambushes ----
 
 # Lets zombies of some waves come in a different way than from the right. "times" and "sizes" are the fewest and most ambushes in
