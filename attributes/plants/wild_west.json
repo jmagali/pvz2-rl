@@ -33,5 +33,18 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "max_count": 5
+  },
+  "lightningreed": {
+    "display_name": "Lightning Reed",
+    "sun_cost": 125,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 10,
+    "attack_interval": 1.4,
+    "range": "lane",
+    "target": "closest_zombie_in_three_lanes",
+    "rows_each_side": 1,
+    "max_targets": 3,
+    "arc_reach": 2
   }
 }

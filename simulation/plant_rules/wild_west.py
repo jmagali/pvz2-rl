@@ -1,4 +1,5 @@
 """Special rules of the plants from Wild West. See plant_rules/__init__.py."""
+import math
 from simulation.pieces import ZOMBIE_WIDTH, to_ticks
 
 # Each of its heads only shoots when a zombie is on that side
@@ -54,8 +55,43 @@ def pea_pod_act(game, plant):
 def pea_pod_look(game, plant):
     return plant.count - 1
 
+# How long a flash of lightning is shown, in seconds
+FLASH_SECONDS = 0.3
+
+# Hits the closest zombie in front of it, and then jumps on to the next one close by
+def lightning_reed_act(game, plant):
+    stats = game.plant_types[plant.type]
+    x, row = plant.col + 0.5, plant.row
+    near = [
+        zombie for lane in game.rows_near(row, stats["rows_each_side"]) for zombie in game.zombies_between(lane, x, game.cols)
+    ]
+    if not near:
+        return
+    plant.timer = to_ticks(stats["attack_interval"])
+
+    def distance(zombie):
+        return math.hypot(zombie.x + ZOMBIE_WIDTH / 2 - x, zombie.row - row)
+    # The flash starts at the top of the plant
+    height = row + 0.25
+    hit = []
+    while near:
+        target = min(near, key=distance)
+        game.damage(target, stats["damage"])
+        hit.append(target)
+        middle = target.x + ZOMBIE_WIDTH / 2
+        game.show("lightning", x, height, middle - x, target.row + 0.45 - height, FLASH_SECONDS)
+        if len(hit) == stats["max_targets"]:
+            break
+        x, row, height = middle, target.row, target.row + 0.45
+        reach = stats["arc_reach"]
+        near = [
+            zombie for lane in game.rows_near(row, reach) for zombie in game.in_row[lane]
+            if zombie.health > 0 and zombie not in hit and distance(zombie) <= reach
+        ]
+
 RULES = {
     "splitpea": {"act": split_pea_act},
     "chilibean": {"bitten": chili_bean_bitten},
-    "peapod": {"fits": pea_pod_fits, "placed": pea_pod_placed, "act": pea_pod_act, "look": pea_pod_look}
+    "peapod": {"fits": pea_pod_fits, "placed": pea_pod_placed, "act": pea_pod_act, "look": pea_pod_look},
+    "lightningreed": {"act": lightning_reed_act}
 }

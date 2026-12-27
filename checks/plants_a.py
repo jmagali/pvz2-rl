@@ -177,3 +177,26 @@ for _ in range(2):
     for position in (renderer.seed_packet(0).center, (renderer.LAWN_LEFT + 3 * window.size + 60, 60)):
         window.controls.click(position, window.screen, g, window.size)
 ok("Pea Pod: a person can add heads by clicking", g.grid[0][3].count == 2 and window.controls.selected is None)
+
+# ---- Lightning Reed ----
+# The closest one is a lane down. The next ones are 1 and 2 cells further on, and there are 3 targets at most.
+a, b, c, d = still(3, 4), still(3, 5), still(2, 6.5), still(4, 7)
+behind = still(2, 0)
+g = new(a, b, c, d, behind)
+put(g, 2, 2, "lightningreed")
+g.tick()
+ok(f"Lightning Reed: 10 to 3 zombies, starting with the closest {[lost(z) for z in (a, b, c, d, behind)]}", [lost(z) for z in (a, b, c, d, behind)] == [10, 10, 10, 0, 0] and len(g.effects) == 3 and not g.projectiles)
+hits = hit_times(g, a, 5)
+ok(f"Lightning Reed: every 1.4 s {hits}", hits == [(1.4, 10), (2.8, 10), (4.2, 10)])
+a, b = still(2, 5), still(2, 7.1)
+g = new(a, b)
+put(g, 2, 2, "lightningreed")
+g.tick()
+ok("Lightning Reed: does not jump further than 2 cells", (lost(a), lost(b)) == (10, 0))
+b.x = 7
+run(g, 1.4)
+ok("Lightning Reed: but does jump 2 cells", (lost(a), lost(b)) == (20, 10))
+g = new(still(0, 5), still(4, 5), still(2, 0.5))
+put(g, 2, 2, "lightningreed")
+g.tick()
+ok("Lightning Reed: waits for a zombie ahead in its own lane or the ones next to it", not g.effects and all(lost(z) == 0 for z in g.zombies))

@@ -28,8 +28,20 @@ def draw_pea_pod(canvas, more=0):
     for i in range(more + 1):
         draw_pea_head(canvas, (92, round(97 + (i - more / 2) * 30)), (0.8, 0.6, 0.52, 0.48, 0.45)[more])
 
+def draw_lightning_reed(canvas):
+    for start, middle, tip in (((88, 176), (50, 120), (44, 62)), ((112, 176), (152, 124), (158, 76))):
+        pygame.draw.lines(canvas, "#3C8C7A", False, [start, middle, tip], 10)
+    for x, y in ((44, 52), (158, 66)):
+        pygame.draw.ellipse(canvas, "#4C7FB8", (x - 13, y - 28, 26, 56))
+    pygame.draw.rect(canvas, "#3C8C7A", (93, 120, 14, 60))
+    pygame.draw.ellipse(canvas, "#3C8C7A", (52, 160, 96, 22))
+    pygame.draw.rect(canvas, "#5B98D2", (62, 34, 76, 108), border_radius=38)
+    pygame.draw.polygon(canvas, "#FFE45C", [(108, 16), (86, 44), (101, 44), (92, 66), (118, 36), (103, 36)])
+    draw_eyes(canvas, (83, 92, 15), (117, 92, 15), look=(1, 0))
+
 MODELS = {
     "splitpea": draw_split_pea,
     "chilibean": draw_chili_bean,
-    "peapod": draw_pea_pod
+    "peapod": draw_pea_pod,
+    "lightningreed": draw_lightning_reed
 }
