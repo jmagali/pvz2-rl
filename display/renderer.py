@@ -235,6 +235,9 @@ def draw_zombie_head(canvas):
 # How big a zombie is after it was shrunk, compared to normal
 SHRUNK = 0.62
 
+# How big a Hot Potato is on top of a block of ice, compared to other plants
+POTATO_SIZE = 0.42
+
 # How high lobbed projectiles fly, in cells
 LOB_HEIGHT = 0.9
 
@@ -598,6 +601,17 @@ def draw_graves(screen, game, size, progress):
             gone = round(size * (0.1 + 0.16 * game.look(eater)))
             screen.blit(model, (x, y + gone), (0, gone, size, size - gone))
 
+# A Hot Potato, which is small enough to leave the face of the plant below it visible
+def draw_on_ice(screen, game, size, row, col):
+    potato = game.tops[row][col]
+    if potato is not None:
+        x, y, width = LAWN_LEFT + col * size, row * size, round(size * POTATO_SIZE)
+        light = warm_glow(size)
+        screen.blit(light, light.get_rect(center=(x + size // 2, y + width // 2)))
+        screen.blit(plant_model(game.plant_names[potato.type], width), (x + (size - width) // 2, y - size // 20))
+        if potato.health < potato.max_health:
+            draw_health_bar(screen, x + size // 2, y + width, width, potato.health / potato.max_health)
+
 def draw_plants(screen, game, size):
     # Lily Pads lie below the plants that stand on them
     for plant in game.lily_pads + game.plants:
@@ -610,6 +624,7 @@ def draw_plants(screen, game, size):
             screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
             # One more crack after every 100 damage
             screen.blit(ice_model(size, min(int((1 - ice.health / ICE_HEALTH) * 6), 5)), (x, y))
+            draw_on_ice(screen, game, size, plant.row, plant.col)
         elif plant.frost:
             screen.blit(frosty_plant_model(name, size, plant.frost, *details), (x, y))
         else:
@@ -992,7 +1007,7 @@ SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
     "graves": "Graves stop straight shots. Grave Buster removes them.",
     "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
-    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others."
+    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others, and Hot Potato melts the ice."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming

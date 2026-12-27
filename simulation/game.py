@@ -59,6 +59,7 @@ PLANT_DEFAULTS = {
     "swims": False,         # Whether it can stand in water without a Lily Pad
     "on_land": True,        # Whether it can stand on dry tiles
     "on_pad": True,         # Whether it can stand on a Lily Pad
+    "on_ice": False,        # Whether it goes on top of a plant in ice, like Hot Potato
     "carries": False,       # Whether other plants can stand on it, like on a Lily Pad
     "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True
@@ -141,6 +142,8 @@ class Game:
         self.grid = [[None] * cols for _ in range(rows)]
         # Lily Pads lie below the other plants, so a tile can have both
         self.pads = [[None] * cols for _ in range(rows)]
+        # Hot Potatoes lie on top of the plants in ice that they thaw
+        self.tops = [[None] * cols for _ in range(rows)]
         self.zombies = []
         # The same zombies for each row, which saves looking through all of them for every plant and projectile
         self.in_row = [[] for _ in range(rows)]
@@ -190,6 +193,11 @@ class Game:
     @property
     def windy_rows(self):
         return {row for wind in self.winds if self.ticks >= to_ticks(wind["time"] - WIND_WARNING) for row in wind["rows"]}
+    
+    @property
+    def hot_potatoes(self):
+        # They only exist where there is ice
+        return [self.tops[row][col] for row, col in self.ice if self.tops[row][col] is not None] if self.ice else []
     
     # How many waves have come so far
     @property
@@ -299,9 +307,9 @@ class Game:
             stats["placed"](self, plant, before)
         return True
     
-    # Returns whether there was a plant to remove. No sun is refunded. A Lily Pad only goes when nothing stands on it.
+    # Returns whether there was a plant to remove. No sun is refunded. The one on top goes first, and a Lily Pad last.
     def remove(self, row, col):
-        plant = self.grid[row][col] or self.pads[row][col]
+        plant = self.tops[row][col] or self.grid[row][col] or self.pads[row][col]
         if self.status != PLAYING or plant is None:
             return False
         
@@ -348,6 +356,9 @@ class Game:
         if stats["carries"]:
             self.pads[row][col] = plant
             return plant
+        if stats["on_ice"]:
+            self.tops[row][col] = plant
+            return plant
         self.grid[row][col] = plant
         # The plant that fell here can't come back anymore
         if self.ground and not stats["revives"]:
@@ -356,6 +367,9 @@ class Game:
     
     # Takes away a plant that was eaten or used up
     def lose(self, plant):
+        if self.tops[plant.row][plant.col] is plant:
+            self.tops[plant.row][plant.col] = None
+            return
         for layer in (self.grid, self.pads):
             if layer[plant.row][plant.col] is plant:
                 layer[plant.row][plant.col] = None
@@ -495,9 +509,11 @@ class Game:
                 elif plant.frost:
                     plant.frost = 0 if explosion else plant.frost - 1
     
-    # The plant comes out of its broken ice without any frost. If it makes sun, it gives that right away.
+    # The plant comes out of its broken ice without any frost. If it makes sun, it gives that right away. A Hot Potato on the
+    # ice is used up, also when something else broke the ice first.
     def set_free(self, ice):
         if self.ice.pop((ice.row, ice.col), None):
+            self.tops[ice.row][ice.col] = None
             plant = self.grid[ice.row][ice.col]
             if self.plant_types[plant.type]["sun_amount"]:
                 plant.timer = 0
@@ -755,6 +771,9 @@ class Game:
             for obstacle in self.obstacles:
                 last_target[obstacle.row] = max(last_target[obstacle.row], obstacle.x + ZOMBIE_WIDTH)
         
+        for potato in self.hot_potatoes:
+            self.plant_types[potato.type]["act"](self, potato)
+        
         cold = "wind" in self.level
         for plant in self.plants:
             if self.ice and self.is_frozen(plant):
@@ -914,10 +933,14 @@ class Game:
             if plant is None and shore <= zombie.x < self.cols:
                 plant = self.pads[zombie.row][int(zombie.x)]
             if plant is not None:
-                # The ice is in the way, even around plants that zombies otherwise walk over
+                # The ice is in the way, even around plants that zombies otherwise walk over. A Hot Potato on it goes first.
                 if self.ice and self.is_frozen(plant):
                     zombie.eating = True
-                    self.damage_obstacle(self.ice[plant.row, plant.col], bite)
+                    potato = self.tops[plant.row][plant.col]
+                    if potato is not None:
+                        self._bite(zombie, potato, bite)
+                    else:
+                        self.damage_obstacle(self.ice[plant.row, plant.col], bite)
                     continue
                 rules = self.plant_types[plant.type]
                 if rules["stepped_on"] and rules["stepped_on"](self, plant, zombie):
@@ -938,7 +961,7 @@ class Game:
         if rules["bitten"]:
             rules["bitten"](self, plant, zombie)
         # Being bitten may have used it up already
-        if plant.health <= 0 and plant in (self.grid[plant.row][plant.col], self.pads[plant.row][plant.col]):
+        if plant.health <= 0 and plant in (layer[plant.row][plant.col] for layer in (self.grid, self.pads, self.tops)):
             self.lose(plant)
             if not rules["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
                 self.cover("fallen", plant.row, plant.col, plant.type)

@@ -51,8 +51,19 @@ def rotobaga_act(game, plant):
                     shot.y = plant.row + 0.5 - down * i * DIAGONAL_GAP
                 plant.timer = to_ticks(stats["attack_interval"])
 
+# Only on a plant in ice, one at a time
+def hot_potato_fits(game, row, col):
+    return (row, col) in game.ice and game.tops[row][col] is None
+
+# Melts whatever is left of the ice evenly, so that it is gone right at the end. That also uses up the potato.
+def hot_potato_act(game, plant):
+    ice = game.ice[plant.row, plant.col]
+    ticks_left = plant.born + to_ticks(game.plant_types[plant.type]["melt_time"]) - game.ticks + 1
+    game.damage_obstacle(ice, ice.health / max(ticks_left, 1))
+
 RULES = {
     "chardguard": {"act": chard_guard_act, "look": chard_guard_look},
     "stunion": {"act": stunion_act},
-    "rotobaga": {"act": rotobaga_act}
+    "rotobaga": {"act": rotobaga_act},
+    "hotpotato": {"fits": hot_potato_fits, "act": hot_potato_act}
 }

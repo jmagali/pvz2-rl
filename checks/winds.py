@@ -6,6 +6,9 @@ from simulation.game import *
 from simulation.pieces import FROST_STAGES, ICE_HEALTH, Ice, Zombie
 from simulation.environment import training_environemnt
 from learning.model import to_layers
+import pygame
+from display import renderer
+from display.window import Window
 
 def ok(name, good):
     print("ok  " if good else "FAIL", name)
@@ -248,7 +251,7 @@ ok("digging up the plant takes the ice along", game.remove(2, 4) and not game.ic
 # ---- Fire ----
 
 FIRE = {"pepperpult", "firepeashooter", "snapdragon", "cherrybomb", "jalapeno", "lavaguava"}
-ok("these are the fire plants", {name for name in game.plant_names if stats_of(name)["fire"]} - {"hotpotato"} == FIRE)
+ok("these are the fire plants", {name for name in game.plant_names if stats_of(name)["fire"]} - {"hotpotato"} == FIRE and stats_of("hotpotato")["fire"])
 game = new()
 for col, name in enumerate(sorted(FIRE)):
     put(game, 2, col, name)
@@ -287,6 +290,75 @@ def explosion(name):
     return sorted(game.ice), game.grid[3][4].frost
 ok("explosions of fire end all frost and ice in their area", explosion("cherrybomb") == explosion("lavaguava") == ([(2, 0), (4, 4)], 0) and explosion("jalapeno") == ([(1, 3), (4, 4)], 2))
 
+# ---- Hot Potato ----
+
+game = new()
+POTATO = game.plant_names.index("hotpotato")
+frozen, frosty = put(game, 2, 4, "sunflower"), put(game, 1, 1, "wallnut")
+frosty.frost = 2
+encase(game, frozen)
+places = [(row, col) for row in range(5) for col in range(9) if game.fits(row, col, POTATO)]
+ok("Hot Potato only goes on a plant in ice", places == [(2, 4)] == [(row, col) for row, line in enumerate(game.tiles_for(POTATO)) for col, good in enumerate(line) if good])
+put(game, 2, 4, "hotpotato")
+ok("costs nothing, comes back after 10 s, and only one fits on a block", game.sun == 9999 and game.recharge[POTATO] == 100 and not game.fits(2, 4, POTATO) and game.grid[2][4] is frozen)
+run(game, 1.2)
+half = game.ice[2, 4].health
+run(game, 1.2)
+before = game.is_frozen(frozen) and game.tops[2][4] is not None
+run(game, 0.1)
+ok(f"melts the ice in 2.5 s, evenly: {half:.0f} left after 1.2 s", abs(half - 600 * 13 / 25) < 0.01 and before and not game.ice)
+ok("then it is used up, and the plant is free without frost and gives its sun", game.tops[2][4] is None and game.grid[2][4] is frozen and frozen.frost == 0 and game.sun == 9999 + 50)
+game = new()
+encase(game, put(game, 2, 4, "wallnut"), 90)
+put(game, 2, 4, "hotpotato")
+run(game, 2.4); there = bool(game.ice)
+run(game, 0.1)
+ok("that takes just as long when the ice is damaged", there and not game.ice)
+game = new()
+encase(game, put(game, 2, 4, "wallnut"))
+put(game, 2, 4, "hotpotato")
+game.blow([2])
+game.damage_obstacle(game.ice[2, 4], 600)
+ok("it is also used up when something else breaks the ice", game.tops[2][4] is None and not game.ice)
+encase(game, game.grid[2][4])
+put(game, 2, 4, "hotpotato")
+first = game.remove(2, 4) and game.tops[2][4] is None and game.is_frozen(game.grid[2][4])
+ok("the shovel takes the potato first, and then the plant", first and game.remove(2, 4) and game.is_free(2, 4) and not game.ice)
+
+def crowd(number):
+    eaters = [Zombie("basic", 2, 4.5, 190) for _ in range(number)]
+    game = new(zombies=eaters)
+    plant = put(game, 2, 4, "wallnut")
+    encase(game, plant)
+    put(game, 2, 4, "hotpotato")
+    run(game, 2.4)
+    early = game.tops[2][4], game.ice.get((2, 4))
+    run(game, 0.1)
+    return early, game.is_frozen(plant), plant.health == plant.max_health
+(potato, ice), frozen, whole = crowd(1)
+ok("a zombie bites the potato first, but one alone is too slow to stop it", potato is not None and potato.health == 300 - 24 * 10 and ice and not frozen)
+(potato, ice), frozen, whole = crowd(2)
+ok("two zombies eat it in time, and the ice stays", potato is None and ice and frozen and whole)
+
+env = training_environemnt(level="random")
+for seed in range(1000):
+    env.reset(seed=seed)
+    if "wind" in env.game.level:
+        break
+game = env.game
+ok("the AI can bring it to a cold level", env.action_masks()[env.first_choose_action + POTATO])
+game.chosen = [game.plant_names.index("sunflower"), POTATO]
+game.start()
+game.place(2, 4, game.chosen[0])
+action = 1 + (2 * 9 + 4) * env.choices + POTATO + 1
+early = env.action_masks()[action]
+encase(game, game.grid[2][4])
+allowed = np.flatnonzero(env.action_masks()).tolist()
+env.step(action)
+seen = env.get_observations()
+ok("its only move is on the ice", not early and allowed == [0, action] and game.tops[2][4] is not None)
+ok("it sees both plants on that tile, and the ice melting", seen["plant_position_grid"][2, 4, game.chosen].tolist() == [1, 1] and 0 < seen["ice_health_grid"][2, 4] < 1 and seen["plant_frost_grid"][2, 4] == 1)
+
 # ---- What the AI and a person see ----
 
 env = training_environemnt(level="random")
@@ -313,3 +385,27 @@ game.ice[1, 1].health = 150
 seen = env.get_observations()
 ok("and the ice", seen["plant_frost_grid"][1, 1] == 1 and seen["ice_health_grid"][1, 1] == 0.25)
 ok("the network gets all of it", len(to_layers(seen)) == len(to_layers(env.reset(seed=1)[0])))
+
+# ---- Clicking ----
+
+env.reset = lambda **_: None
+window = Window(env)
+window.controls.playing = True
+game = env.game
+game.auto_collect = False
+game.status, game.zombies = PLAYING, []
+def click(place):
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=place, button=1))
+    window.play_step(0)
+def tile(row, col):
+    return renderer.LAWN_LEFT + col * window.size + 60, row * window.size + 60
+game.chosen, game.recharge, game.sun = [POTATO], [0] * len(game.plant_names), 0
+game.grid[1][2] = game.grid[1][3] = None
+game.ice.clear()
+encase(game, game.put(1, 2, game.plant_names.index("wallnut")))
+game.put(1, 3, game.plant_names.index("wallnut"))
+click(renderer.seed_packet(0).center)
+click(tile(1, 3))
+ok("a click on a plant without ice keeps the potato in hand", window.controls.selected == POTATO)
+click(tile(1, 2))
+ok("and a click on one in ice puts it there", window.controls.selected is None and game.tops[1][2] is not None)

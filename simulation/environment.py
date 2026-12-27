@@ -167,8 +167,9 @@ class training_environemnt(gym.Env):
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         
-        # A tile can have a Lily Pad with a plant on it. The other grids are then about the plant, because it comes last.
-        for plant in game.lily_pads + game.plants:
+        # A tile can have a Lily Pad with a plant on it, or a plant in ice with a Hot Potato on it. The other grids are then
+        # about the plant, because it comes last.
+        for plant in game.lily_pads + game.hot_potatoes + game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
