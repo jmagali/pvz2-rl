@@ -104,3 +104,9 @@ zs=[B(1,5.2),B(0,6.2),B(3,2.9),B(4,1.7),B(3,5.2),B(2,6),B(4,4)]; g=new(*zs); p=p
 zs=[B(0,6.2),B(2,6),B(1,7),B(3,4.2)]; g=new(*zs); p=put(g,2,4,'rotobaga'); g.tick(); ok('only in directions that have a zombie',{(s.speed,s.rise) for s in g.projectiles}=={(1.5,-1.5)}); run(g,3); ok(f'also two lanes away {lost(*zs)}',lost(*zs)==[60,0,0,0])
 g=new(B(2,6),B(3,8)); p=put(g,2,4,'rotobaga'); run(g,1); ok('waits without a zombie on a diagonal',not g.projectiles and p.timer==0)
 g=new(B(1,5.2)); ok('every 1.4 s',gaps(g,put(g,2,4,'rotobaga'))=={1.4})
+
+stats('redstinger',150,5,300)
+for col in range(9):
+    z=B(2,min(col+1.3,9)); g=new(z); p=put(g,2,col,'redstinger'); run(g,1.95); shots,damage,health=((2,30,300),(1,15,900),(0,0,1500))[col//3]
+    ok(f'red stinger in column {col}: {shots} petals of {damage}, {health} health',lost(z)==[shots*damage] and p.health==p.max_health==health and g.look(p)==col//3)
+g=new(B(2,3)); ok('every 2 s',gaps(g,put(g,2,1,'redstinger'))=={2})
