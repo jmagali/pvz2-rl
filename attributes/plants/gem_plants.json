@@ -54,5 +54,22 @@
     "range": "lawn",
     "target": "zombie_closest_to_house",
     "homing_time": 5
+  },
+  "ghostpepper": {
+    "display_name": "Ghost Pepper",
+    "sun_cost": 75,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "damage": 30,
+    "attack_interval": 0.5,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [0, 1, 2],
+    "count": 20,
+    "max_count": 20,
+    "explosion_damage": 450,
+    "explosion_area": [1, 1, 1],
+    "swims": true,
+    "blocks_zombies": false
   }
 }

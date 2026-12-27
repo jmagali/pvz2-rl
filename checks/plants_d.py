@@ -39,3 +39,8 @@ a,b=B(4,3.),B(0,6.); g=G(a,b); put(g,2,8,'homingthistle'); run(g,.6); s=g.projec
 a=B(4,1.); g=G(a); g.mowers[4]=None; put(g,0,8,'homingthistle'); run(g,.5); g.zombies=[]; g.tick(); ok('homing thistle: shots disappear without zombies',not g.projectiles)
 a=B(4,1.); g=G(a); p=put(g,0,8,'homingthistle'); g.tick(); s=g.projectiles[0]; s.expires=g.ticks+3; run(g,.2); n=s in g.projectiles; g.tick(); ok('homing thistle: shots do not fly forever',n and s not in g.projectiles)
 g=G(); put(g,0,8,'homingthistle'); run(g,3); ok('homing thistle waits without zombies',not g.projectiles)
+
+zs=[B(2,3.4,h=9999),B(2,6.9,h=9999),B(2,2.,h=9999),B(2,7.5,h=9999),B(1,4.5,h=9999)]; g=G(*zs); p=put(g,2,4,'ghostpepper'); ok('ghost pepper is calm at first',g.look(p)==0); g.tick(); ok(f'ghost pepper hurts its tile, 1 behind and 2 ahead {lost(*zs,h=9999)}',lost(*zs,h=9999)==[30,30,0,0,0] and g.look(p)==1)
+z=B(2,5.5,h=9999); g=G(z); put(g,2,4,'ghostpepper'); run(g,9.9); a=9999-z.health; z.x=4.5; w,v=B(1,5.),B(1,6.5); g.zombies+=[w,v]; run(g,.1); ok(f'ghost pepper: 30 every 0.5 s, then 450 in 3x3 after 10 s ({a}, {9999-z.health})',a==600 and lost(z,h=9999)==[600] and g.grid[2][4]); g.tick(); ok('ghost pepper is used up',lost(z,h=9999)==[1050] and lost(w,v)==[450,0] and g.grid[2][4] is None)
+z=B(2,4.5); g=G(z); p=put(g,2,4,'ghostpepper'); run(g,2); ok('zombies walk through ghost pepper',abs(z.x-4.1)<1e-6 and p.health==300 and lost(z)==[120])
+g=G(); p=put(g,2,4,'ghostpepper'); run(g,20); ok('ghost pepper waits for its first zombie',g.grid[2][4] is p and p.count==20)

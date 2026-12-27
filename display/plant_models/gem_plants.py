@@ -62,12 +62,24 @@ def draw_homing_thistle(canvas):
     pygame.draw.circle(canvas, "#7DB356", (100, 102), 40)
     draw_eyes(canvas, (84, 100, 15), (116, 100, 15))
 
+# "haunting" is 1 from the first zombie it hurts until it explodes
+def draw_ghost_pepper(canvas, haunting=0):
+    skin = "#F2A0D8" if haunting else "#D9CDF2"
+    pygame.draw.line(canvas, "#6E8F6A", (100, 42), (84, 20), 12)
+    pygame.draw.circle(canvas, skin, (100, 82), 50)
+    # Its tail ends in wisps, because it floats
+    pygame.draw.polygon(canvas, skin, [(50, 84), (150, 84), (146, 132), (164, 158), (128, 150), (112, 182), (92, 152), (64, 168), (60, 132)])
+    pygame.draw.ellipse(canvas, "#8FB08A", (66, 28, 68, 28))
+    pygame.draw.circle(canvas, "#FFFFFF" if haunting else "#EFE8FC", (66, 74), 10)
+    draw_eyes(canvas, (84, 92, 17), (122, 92, 17))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
     "hypnoshroom": draw_hypno_shroom,
     "peanut": draw_pea_nut,
-    "homingthistle": draw_homing_thistle
+    "homingthistle": draw_homing_thistle,
+    "ghostpepper": draw_ghost_pepper
 }
 
 def draw_thistle_thorn(canvas):

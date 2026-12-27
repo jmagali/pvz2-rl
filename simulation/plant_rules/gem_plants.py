@@ -62,9 +62,31 @@ def homing_thistle_fly(game, projectile):
     projectile.row = math.floor(projectile.y)
     return True
 
+# From the first zombie it hurts on, it loses one of its charges every half second, and explodes when they are gone
+def ghost_pepper_act(game, plant):
+    stats = game.plant_types[plant.type]
+    if plant.count == 0:
+        for zombie in game.zombies_in_area(plant.row, plant.col, *stats["explosion_area"]):
+            game.damage(zombie, stats["explosion_damage"])
+        game.show_area("blast", plant.row, plant.col, *stats["explosion_area"])
+        game.lose(plant)
+        return
+    
+    targets = game.zombies_in_area(plant.row, plant.col, *stats["area"])
+    for zombie in targets:
+        game.damage(zombie, stats["damage"])
+    if targets or ghost_pepper_look(game, plant):
+        plant.count -= 1
+        plant.timer = to_ticks(stats["attack_interval"])
+
+# Whether it has started haunting
+def ghost_pepper_look(game, plant):
+    return int(plant.count < game.plant_types[plant.type]["count"])
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
     "peanut": {"act": pea_nut_act, "look": pea_nut_look},
-    "homingthistle": {"act": homing_thistle_act, "fly": homing_thistle_fly}
+    "homingthistle": {"act": homing_thistle_act, "fly": homing_thistle_fly},
+    "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look}
 }
