@@ -63,5 +63,17 @@
     "target": "all_zombies_in_cell",
     "area": [0, 0, 0],
     "arm_time": 14
+  },
+  "cabbagepult": {
+    "display_name": "Cabbage-pult",
+    "sun_cost": 100,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 3,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true
   }
 }

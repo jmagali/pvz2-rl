@@ -44,6 +44,22 @@ def lost(zombie):
 def close(a, b):
     return abs(a - b) < 1e-6
 
+# When a zombie lost health and how much, as [(seconds, damage)]
+def hit_times(game, zombie, seconds, stop=False):
+    hits = []
+    for i in range(round(seconds * 10)):
+        before = zombie.health
+        game.tick()
+        if zombie.health < before:
+            hits.append(((i + 1) / 10, before - zombie.health))
+            if stop:
+                break
+    return hits
+
+# The seconds from each hit to the next
+def gaps(hits):
+    return [round(later[0] - earlier[0], 1) for earlier, later in zip(hits, hits[1:])]
+
 # ---- Potato Mine ----
 a, b, c, d = still(0, 4.9), still(0, 4.5), still(0, 5.1), still(1, 4.5)
 g = new(a, b, c, d)
@@ -64,3 +80,10 @@ g = new()
 p = put(g, 0, 4, "potatomine")
 run(g, 60)
 ok("Potato Mine: stays until a zombie comes", g.grid[0][4] is p and g.look(p) == 0)
+
+# ---- Cabbage-pult ----
+near, far = still(0, 5), still(0, 7)
+g = new(near, far, still(1, 5))
+put(g, 0, 0, "cabbagepult")
+hits = hit_times(g, near, 10)
+ok(f"Cabbage-pult: 40 every 3 s to the first zombie {hits}", [hit for _, hit in hits] == [40, 40, 40] and gaps(hits) == [3, 3] and lost(far) == 0)
