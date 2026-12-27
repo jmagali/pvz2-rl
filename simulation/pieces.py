@@ -11,6 +11,8 @@ ZOMBIE_WIDTH = 0.6
 
 # How much damage a grave can take
 GRAVE_HEALTH = 700
+# How much sun a grave with a sun on it leaves
+GRAVE_SUN = 100
 # How much damage the ice around a frozen plant can take
 ICE_HEALTH = 600
 # How many cold winds it takes until a plant is frozen solid. Before that it only has frost on it, and works as usual.
@@ -186,6 +188,7 @@ class Obstacle:
 @dataclass(eq=False)
 class Grave(Obstacle):
     health: float = GRAVE_HEALTH
+    gift: str | None = None # What it leaves when it is destroyed: "sun", "food" or nothing
     born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
 
 # What holds a plant, so that it can't do anything. Our plants can break it, and zombies have to get through it first.

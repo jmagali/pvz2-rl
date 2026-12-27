@@ -16,7 +16,7 @@ def to_layers(obs):
     grids = [obs[name] for name in (
         "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "plant_boost_grid", "zombie_health_grid", "zombie_eating_grid",
         "zombie_held_grid", "zombie_slowed_grid", "zombie_speed_grid", "zombie_flying_grid", "zombie_submerged_grid",
-        "zombie_guard_grid", "zombie_crush_grid", "zombie_thing_grid", "zombie_food_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
+        "zombie_guard_grid", "zombie_crush_grid", "zombie_thing_grid", "zombie_food_grid", "ally_health_grid", "grave_health_grid", "grave_sun_grid", "grave_food_grid", "water_grid", "tide_grid",
         "plant_frost_grid", "ice_health_grid"
     )]
     grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]

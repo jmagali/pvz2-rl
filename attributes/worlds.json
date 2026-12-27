@@ -28,6 +28,7 @@
     "display_name": "Dark Ages",
     "mix": { "basic": 24, "conehead": 33, "buckethead": 14 },
     "food": 0.29,
+    "elements": { "grave_gifts": 1.0 },
     "night": true,
     "graves": 0.6
   },

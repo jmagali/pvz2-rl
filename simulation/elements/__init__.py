@@ -8,6 +8,7 @@ with its name, such as level["planks"]. The file has RULES = {moment: function},
     tick(game)                          Every tick, after the zombies have moved.
     placed(game, plant)                 A plant was just planted.
     fed(game, plant)                    Somebody gave this plant plant food.
+    grave(game, grave)                  A new grave came up, or was there from the start.
     arrive(game, zombie, spawn)         A zombie of its ambush just came. See make_ambushes in shared.py.
     pending(game)                       Returns True while the level can't be won yet, because more zombies will come out of it.
 
@@ -19,7 +20,7 @@ Water, cold winds, graves and jams are older, and are in game.py itself.
 from importlib import import_module
 from pathlib import Path
 
-ELEMENT_MOMENTS = "make", "start", "tick", "placed", "fed", "arrive", "pending"
+ELEMENT_MOMENTS = "make", "start", "tick", "placed", "fed", "grave", "arrive", "pending"
 
 ELEMENTS = {}
 for path in sorted(Path(__file__).parent.glob("*.py")):

@@ -4,7 +4,7 @@ from simulation.attributes import LEVEL_WORLDS, SPEEDS, load_attributes
 from simulation.elements import ELEMENTS
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
+    AMBUSH_WARNING, BLAST_SECONDS, CLOSED_TILES, Effect, FROST_STAGES, Field, Flight, GRAVE_SUN, Grave, ICE_HEALTH, Ice, LIQUIDS, MAX_PLANT_FOOD, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, STORM_SPEED, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
     Zombie, sun_pieces, to_ticks
 )
@@ -638,6 +638,17 @@ class Game:
         ]
         for i in self.rng.choice(len(free), min(number, len(free)), replace=False):
             self.graves[free[i]] = Grave(*free[i], born=self.ticks if self.status == PLAYING else None)
+            for element in self.elements:
+                if element["grave"]:
+                    element["grave"](self, self.graves[free[i]])
+    
+    # Takes away a grave, which leaves what is in it
+    def break_grave(self, grave):
+        if self.graves.pop((grave.row, grave.col), None):
+            if grave.gift == "sun":
+                self.make_sun(GRAVE_SUN, grave.col + 0.5, grave.row + 0.4)
+            elif grave.gift == "food":
+                self.gain_food(grave.col, grave.row)
     
     # ---- Graves and ice ----
     
@@ -662,7 +673,7 @@ class Game:
         obstacle.health -= amount
         if obstacle.health <= 0:
             if isinstance(obstacle, Grave):
-                self.graves.pop((obstacle.row, obstacle.col), None)
+                self.break_grave(obstacle)
             else:
                 self.set_free(obstacle)
     
@@ -755,12 +766,16 @@ class Game:
             zombie.sun_left -= amount
             self.make_sun(amount, zombie.x + ZOMBIE_WIDTH / 2, zombie.row + 0.4)
     
-    # A glowing zombie leaves its plant food, which is picked up by itself. More than the most is lost.
+    # Plant food appears here, and is picked up by itself. More than the most is lost.
+    def gain_food(self, x, row):
+        self.plant_food = min(self.plant_food + 1, MAX_PLANT_FOOD)
+        self.show("dropped_food", x, row, 1, 1, 1.5)
+    
+    # A glowing zombie leaves its plant food
     def _drop_food(self, zombie):
         if zombie.food:
             zombie.food = False
-            self.plant_food = min(self.plant_food + 1, MAX_PLANT_FOOD)
-            self.show("dropped_food", zombie.x, zombie.row, 1, 1, 1.5)
+            self.gain_food(zombie.x, zombie.row)
     
     # Ice, which fire can melt
     def freeze(self, zombie, seconds):

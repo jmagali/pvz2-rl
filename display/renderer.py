@@ -143,7 +143,7 @@ def draw_star(canvas):
     pygame.draw.polygon(canvas, SUN_COLOUR, points)
 
 # "cracks" goes from 0 for a whole grave to 3 for one that is about to fall apart
-def draw_grave(canvas, cracks=0):
+def draw_grave(canvas, cracks=0, gift=None):
     stone, light, dark = "#8D959C", "#A9B1B7", "#5C646B"
     pygame.draw.ellipse(canvas, "#6B4A2B", (22, 152, 156, 36))
     pygame.draw.rect(canvas, stone, (46, 22, 108, 148), border_top_left_radius=52, border_top_right_radius=52)
@@ -153,6 +153,11 @@ def draw_grave(canvas, cracks=0):
     for points in ([(128, 26), (112, 52), (126, 72), (108, 98)], [(50, 124), (76, 114), (92, 136), (116, 128)],
                    [(152, 92), (130, 108), (142, 132), (122, 166)])[:cracks]:
         pygame.draw.lines(canvas, BLACK, False, points, 7)
+    # What it leaves
+    if gift:
+        picture = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+        (draw_sun if gift == "sun" else draw_food)(picture)
+        canvas.blit(pygame.transform.smoothscale(picture, (84, 84)), (58, 48))
     # Broken corners
     if cracks > 1:
         pygame.draw.polygon(canvas, (0, 0, 0, 0), [(40, 16), (88, 16), (72, 40), (60, 44), (46, 74), (40, 74)])
@@ -640,7 +645,7 @@ def draw_graves(screen, game, size, progress):
     for grave in game.graves.values():
         cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
         risen = 1 if grave.born is None else (game.ticks - grave.born + progress) * TICK_SECONDS / RISE_SECONDS
-        x, y, model = LAWN_LEFT + grave.col * size, grave.row * size, make_model(draw_grave, size, cracks)
+        x, y, model = LAWN_LEFT + grave.col * size, grave.row * size, make_model(draw_grave, size, cracks, grave.gift)
         eater = game.grid[grave.row][grave.col]
         if eater is None:
             draw_rising(screen, model, (x, y), risen)

@@ -89,6 +89,9 @@ class training_environemnt(gym.Env):
             # Which special tile it is, in the order of TILES
             "tile_grid": box(self.rows, self.cols, len(TILES)),
             "grave_health_grid": box(self.rows, self.cols),
+            # Graves that leave sun or plant food
+            "grave_sun_grid": box(self.rows, self.cols),
+            "grave_food_grid": box(self.rows, self.cols),
             # How far plants are frozen, in stages up to 1 for one that is stuck in ice, and the health of that ice
             "plant_frost_grid": box(self.rows, self.cols),
             "ice_health_grid": box(self.rows, self.cols),
@@ -239,6 +242,8 @@ class training_environemnt(gym.Env):
             obs["tile_grid"][row, col, TILES.index(tile.kind)] = 1
         for (row, col), grave in game.graves.items():
             obs["grave_health_grid"][row, col] = seen_health(grave.health, GRAVE_HEALTH)
+            if grave.gift:
+                obs[f"grave_{grave.gift}_grid"][row, col] = 1
         for (row, col), ice in game.ice.items():
             obs["ice_health_grid"][row, col] = seen_health(ice.health, ICE_HEALTH)
         obs["water_grid"][:, self.cols - game.tide:] = 1

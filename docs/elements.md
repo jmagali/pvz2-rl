@@ -28,3 +28,7 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - 1 to 9 of them, mostly 2 to 4, each on a rail in one column. "Nothing can be placed on a minecart rail", but plants can be in the cart, and the player moves it up and down at will. It can't move to another column.
 - Not in a cart: Lava Guava ("lava would melt the railcart"), Banana Launcher and a few plants that our game doesn't have.
 - Most rails that the wiki describes cover the whole column. (G): that 60% of ours do, and that a column never has two. Moving takes no time.
+
+## Gifts in graves (Dark Ages)
+- Graves with a sun on them give 100 sun when they are destroyed, and those with plant food give one of it. In all levels together: 199 ordinary ones, 109 with sun, 26 with plant food.
+- Left out: that a grave that comes up below a plant pushes the plants of its row forward. Ours only come up on free tiles.
