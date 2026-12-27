@@ -72,6 +72,8 @@ POSES = 16
 
 # How long a wave on the water takes to move back and forth, in seconds
 WAVE_SECONDS = 3
+# How long the water takes to come in or go out, in seconds of game time
+TIDE_SECONDS = 1.5
 # How deep zombies are in the water, in cells
 WATER_DEPTH = 0.2
 
@@ -247,9 +249,18 @@ def draw_lawn(screen, rows, cols, size):
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
 
-# How far the water has come, in columns from the right
+# How far the water has come, in columns from the right. Water that comes in reaches its place at the time of the wave,
+# which is when plants are lost, and water that goes out leaves after it.
 def shoreline(game, progress):
-    return game.tide
+    if not game.tide_line:
+        return 0
+    now, tides = game.seconds - (1 - progress) * TICK_SECONDS, game.level["water"]["tides"]
+    shore = tides[0]
+    for wave, before, after in zip(game.waves[1:], tides, tides[1:]):
+        start = wave["time"] - (TIDE_SECONDS if after > before else 0)
+        if now > start:
+            shore = before + (after - before) * min((now - start) / TIDE_SECONDS, 1)
+    return shore
 
 # One tile of water with two small waves, which move with the pose. The sand below shines through a bit.
 @lru_cache(maxsize=None)
@@ -554,6 +565,19 @@ def show_wind(screen, box, size, strength):
         curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
         pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
 
+# A ring of drops that fly up, where water took a plant or a zombie
+def show_splash(screen, box, size, strength):
+    done = 1 - strength
+    middle = pygame.Vector2(box.centerx, box.top + box.height * 0.72)
+    ring = pygame.Rect(0, 0, round(size * (0.4 + 0.5 * done)), round(size * (0.14 + 0.14 * done)))
+    ring.center = middle
+    pygame.draw.ellipse(screen, WAVE_COLOUR, ring, 3)
+    for i in range(7):
+        side = (i - 3) / 3
+        drop = middle + pygame.Vector2(side * size * 0.45 * done, -4 * done * (1 - done) * size * (0.65 - 0.3 * abs(side)))
+        pygame.draw.circle(screen, WAVE_COLOUR, drop, size * 0.06)
+        pygame.draw.circle(screen, WATER_COLOURS[0], drop, size * 0.035)
+
 # What Game.show can show. "strength" goes from 1 to 0 while it fades.
 EFFECTS = {
     "blast": show_blast,
@@ -563,7 +587,8 @@ EFFECTS = {
     "shockwave": show_shockwave,
     "swipe": show_swipe,
     "lightning": show_lightning,
-    "wind": show_wind
+    "wind": show_wind,
+    "splash": show_splash
 }
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies

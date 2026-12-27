@@ -143,9 +143,10 @@ class Game:
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
         # How many columns from the right are under water now, and how many the water can reach. Most levels have none.
-        water = self.level.get("water")
-        self.tide = water["tides"][0] if water else 0
-        self.tide_line = water["tide_line"] if water else 0
+        water = self.level.get("water", {"tides": [0], "tide_line": 0})
+        self.tide, self.tide_line = water["tides"][0], water["tide_line"]
+        # What the tide still has to change to, as (tick, columns)
+        self.next_tides = [(to_ticks(wave["time"]), tide) for wave, tide in zip(self.waves, water["tides"])][1:]
     
     @property
     def seconds(self):
@@ -486,6 +487,8 @@ class Game:
             effect.ticks -= 1
         self.effects = [effect for effect in self.effects if effect.ticks > 0]
         
+        if self.next_tides and self.ticks >= self.next_tides[0][0]:
+            self._move_tide(self.next_tides.pop(0)[1])
         self._spawn_zombies()
         self._sort_zombies()
         self._update_ground()
@@ -500,6 +503,19 @@ class Game:
             self.status = LOST
         elif self.next_spawn == len(self.spawns) and not self.zombies:
             self.status = WON
+    
+    # The water takes along the plants that can't stand where they are anymore. Zombies didn't eat them, so nothing else happens.
+    def _move_tide(self, tide):
+        if tide == self.tide:
+            return
+        self.tide = tide
+        for plant in self.plants:
+            if not self.can_stand(plant.row, plant.col, plant.type):
+                self.lose(plant)
+                self.show("splash", plant.col, plant.row, 1, 1)
+        for kind, row, col in list(self.ground):
+            if kind in LIQUIDS and self.is_wet(col):
+                del self.ground[kind, row, col]
     
     def _spawn_zombies(self):
         while self.next_spawn < len(self.spawns):
