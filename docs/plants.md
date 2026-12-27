@@ -43,7 +43,7 @@ Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Bl
 
 ## Group C: neon_mixtape_tour, jurassic_marsh, modern_day (16)
 - phatbeet: sun 150. Every 1 s, 15 to all zombies in 3x3 around it; every 5th time 45 (wiki: from roughly the 4th to 6th).
-- celerystalker: sun 50, recharge 15, toughness 1200. Hidden: zombies walk over it and cannot eat it (G). Hits zombies that have passed it, from behind, for 100 every 0.5 s (G: those whose front is on its own tile's left half or the tile to the left). While it is up, zombies coming from the right can eat it. Hides again after 3 s without a target.
+- celerystalker: sun 50, recharge 15, toughness 1200. Hidden: zombies walk over it and cannot eat it (G). Hits zombies that have passed it, from behind, for 100 every 0.5 s (G: those whose whole body is past the middle of its tile, up to the end of the tile to the left). While it is up, zombies coming from the right can eat it. Hides again after 3 s without a target.
 - thymewarp: sun 100, recharge 90. Used up at once: every zombie on the lawn goes back to the right edge and is healed to its full health (wiki: armour is not restored, so heal the 190 body only).
 - garlic: sun 50, recharge 20, toughness 600. A zombie that bites it is stunned briefly (G: 1 s) and then moves to the lane above or below (G: at random). One bite costs the Garlic what eating for that moment normally costs (G).
 - sporeshroom: sun 150. Lobbed, 50, every 2.9 s (G). When its spore kills a zombie, a new Spore-shroom appears on that tile if it is empty and can be planted on.
