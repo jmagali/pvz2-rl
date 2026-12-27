@@ -1,1 +1,13 @@
-{}
+{
+  "moonflower": {
+    "display_name": "Moonflower",
+    "sun_cost": 50,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "sun_amount": 25,
+    "sun_interval": 34,
+    "extra_sun": 25,
+    "max_sun": 100,
+    "night": true
+  }
+}

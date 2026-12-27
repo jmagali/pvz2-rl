@@ -71,3 +71,9 @@ g.auto_collect=False; run(g,34); ok('in full for a person too',sum(s.amount for 
 z=B(1,4.95); g=new(z); p=put(g,1,4,'primalpotatomine'); run(g,2); ok('primal potato mine can be eaten before it is armed',z.eating and p.health==100 and z.health==1290 and g.look(p)==1)
 zs=[B(1,4.4),B(0,3.1),B(2,5.9),B(1,6.2),B(3,4)]; [setattr(z,'stunned',52) for z in zs]; g=new(*zs); p=put(g,1,4,'primalpotatomine'); run(g,5.2); a=len(g.zombies); g.tick(); ok('explodes 5 s after planting: everything in 3x3, and is used up',a==5 and g.zombies==[zs[3],zs[4]] and g.grid[1][4] is None)
 z=B(1,4.95,'buckethead',3000); g=new(z); p=put(g,1,4,'primalpotatomine'); p.timer=0; g.tick(); ok('for 2400',z.health==600)
+
+def moon(*places):
+    g=new(B(4,8.9)); g.zombies[0].stunned=9999; g.level={**g.level,'sky_sun_amount':0}; p=put(g,1,1,'moonflower'); [put(g,r,c,n) for r,c,n in places]; s=g.sun; run(g,33.9); a=g.sun-s; g.tick(); return a,g.sun_from(p)
+ok('moonflower alone: 25 sun',moon()==(0,25)); a=[moon(*[(0,c,'moonflower') for c in range(n)])[1] for n in (1,2,3)]+[moon(*[(0,c,'moonflower') for c in range(3)],(2,2,'moonflower'))[1]]; ok(f'25 more for each shadow plant around it, at most 100 {a}',a==[50,75,100,100])
+ok('other plants and plants further away do not count',moon((0,0,'peashooter'),(1,3,'moonflower'))[1]==25)
+g=new(B(4,8.9)); g.zombies[0].stunned=9999; g.level={**g.level,'sky_sun_amount':0}; put(g,1,1,'moonflower'); s=g.sun; run(g,34); ok('every 34 s',g.sun-s==25)
