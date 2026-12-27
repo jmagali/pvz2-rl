@@ -52,3 +52,14 @@ MODELS = {
     "iceberglettuce": draw_iceberg_lettuce,
     "twinsunflower": draw_twin_sunflower
 }
+
+# What Bloomerang throws, in the colour of its petals
+def draw_boomerang(canvas):
+    pygame.draw.lines(canvas, "#E8752A", False, [(50, 30), (130, 100), (50, 170)], 44)
+    for point in ((50, 30), (130, 100), (50, 170)):
+        pygame.draw.circle(canvas, "#E8752A", point, 22)
+    pygame.draw.lines(canvas, "#FFD08A", False, [(54, 42), (118, 100), (54, 158)], 10)
+
+SHOTS = {
+    "bloomerang": (draw_boomerang, 0.33, True)
+}

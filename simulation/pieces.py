@@ -83,7 +83,7 @@ class Projectile:
     end: float      # Where it disappears, if it is still flying then
     y: float        # Its height on the lawn, in rows. The middle of row 0 is 0.5.
     rise: float = 0 # Rows per second, for projectiles that cross rows: above 0 is down, below 0 is up
-    butter: bool = False
+    look: int = 0   # Which version of its drawing it shows, such as butter instead of corn
     returns: bool = False   # Whether it still has to turn around, like a boomerang
     hit: set = field(default_factory=set)   # The zombies it already hit in this direction
 

@@ -5,8 +5,8 @@ from functools import lru_cache
 import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
-from display.plant_models import PLANT_MODELS
-from display.plant_models.shared import BLACK, PEA_GREEN, SUN_COLOUR, draw_eyes, draw_unknown_plant
+from display.plant_models import PLANT_MODELS, SHOT_MODELS
+from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -86,17 +86,6 @@ def draw_gas(canvas):
 def draw_star(canvas):
     points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
     pygame.draw.polygon(canvas, SUN_COLOUR, points)
-
-def draw_butter(canvas):
-    pygame.draw.polygon(canvas, "#FFE88A", [(40, 120), (70, 70), (170, 70), (150, 120)])
-    pygame.draw.rect(canvas, "#F7D34A", (40, 118, 110, 34))
-
-# What Bloomerang throws, in the colour of its petals
-def draw_boomerang(canvas):
-    pygame.draw.lines(canvas, "#E8752A", False, [(50, 30), (130, 100), (50, 170)], 44)
-    for point in ((50, 30), (130, 100), (50, 170)):
-        pygame.draw.circle(canvas, "#E8752A", point, 22)
-    pygame.draw.lines(canvas, "#FFD08A", False, [(54, 42), (118, 100), (54, 158)], 10)
 
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
@@ -431,28 +420,18 @@ def draw_projectiles(screen, game, size, progress, leaving):
         if is_leaving(game, projectile, x) != leaving:
             continue
         # Level with the peashooter's snout
-        centre = (LAWN_LEFT + round(x * size), round((projectile.row + 0.39) * size))
+        y = projectile.y - 0.11 - projectile.rise * TICK_SECONDS * (1 - progress)
         if game.plant_types[projectile.type]["lobbed"]:
-            flown = min(max((x - projectile.home) / max(projectile.aim - projectile.home, 0.1), 0), 1)
-            centre = (centre[0], centre[1] - round(LOB_HEIGHT * size * math.sin(math.pi * flown)))
-            if projectile.butter:
-                model = make_model(draw_butter, size // 3)
-                screen.blit(model, model.get_rect(center=centre))
-            else:
-                pygame.draw.circle(screen, BLACK, centre, size // 14)
-                pygame.draw.circle(screen, SUN_COLOUR, centre, size // 18)
-            continue
-        if game.plant_types[projectile.type]["max_targets"] > 1:
-            # Spins as it flies
-            model = pygame.transform.rotate(make_model(draw_boomerang, size // 3), -projectile.x * 240)
-            screen.blit(model, model.get_rect(center=centre))
-            continue
-        if game.plant_types[projectile.type]["splash_damage"]:
-            pygame.draw.circle(screen, BLACK, centre, size // 6)
-            pygame.draw.circle(screen, "#B98A55", centre, size // 7)
-            continue
-        pygame.draw.circle(screen, BLACK, centre, size // 11)
-        pygame.draw.circle(screen, PEA_GREEN, centre, size // 14)
+            flown = min(max((x - projectile.home) / ((projectile.aim - projectile.home) or 1), 0), 1)
+            y -= LOB_HEIGHT * math.sin(math.pi * flown)
+        
+        draw, width, spins = SHOT_MODELS.get(game.plant_names[projectile.type], PEA)
+        model = make_model(draw, round(width * size), *((projectile.look,) if projectile.look else ()))
+        if spins:
+            model = pygame.transform.rotate(model, -projectile.x * 240)
+        elif projectile.speed < 0:
+            model = pygame.transform.flip(model, True, False)
+        screen.blit(model, model.get_rect(center=(LAWN_LEFT + round(x * size), round(y * size))))
 
 def draw_zombies(screen, game, size, progress):
     seconds = game.seconds - (1 - progress) * TICK_SECONDS

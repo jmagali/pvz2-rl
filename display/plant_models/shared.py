@@ -62,6 +62,21 @@ def draw_mushroom(canvas, cap, size=1, stalk="#EFE3C6", look=(0, 0)):
     pygame.draw.rect(canvas, stalk, (x - 36 * size, ground - 92 * size, 72 * size, 92 * size), border_radius=round(28 * size))
     draw_eyes(canvas, (x - 16 * size, ground - 54 * size, 14 * size), (x + 16 * size, ground - 54 * size, 14 * size), look=look)
 
+def draw_butter(canvas):
+    pygame.draw.polygon(canvas, "#FFE88A", [(40, 120), (70, 70), (170, 70), (150, 120)])
+    pygame.draw.rect(canvas, "#F7D34A", (40, 118, 110, 34))
+
+# A round projectile, with a lighter spot
+def draw_ball(canvas, colour, spot):
+    pygame.draw.circle(canvas, colour, (100, 100), 88)
+    pygame.draw.circle(canvas, spot, (72, 70), 26)
+
+def draw_pea(canvas):
+    draw_ball(canvas, PEA_GREEN, "#D3F59A")
+
+# What plants shoot when their world has nothing for them in SHOTS
+PEA = (draw_pea, 0.17, False)
+
 # Used until a plant gets a drawing of its own, so it accepts a detail too
 def draw_unknown_plant(canvas, detail=0):
     draw_stem(canvas)

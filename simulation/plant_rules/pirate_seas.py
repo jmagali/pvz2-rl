@@ -5,11 +5,11 @@ from simulation.pieces import to_ticks
 def kernel_pult_shot(game, plant, projectile):
     stats = game.plant_types[plant.type]
     if game.rng.random() < stats["butter_chance"]:
-        projectile.butter = True
+        projectile.look = 1
         projectile.damage = stats["butter_damage"]
 
 def kernel_pult_hit(game, projectile, zombie):
-    if projectile.butter:
+    if projectile.look:
         game.stun(zombie, game.plant_types[projectile.type]["butter_time"], butter=True)
 
 # Throws the zombie back, and then sleeps. Zombies can eat it until it wakes up.

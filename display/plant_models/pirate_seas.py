@@ -1,7 +1,7 @@
 """Drawings of the plants from Pirate Seas."""
 import math
 import pygame
-from display.plant_models.shared import BLACK, LEAF, SUN_COLOUR, draw_eyes, draw_pea_head, draw_pult_arm, draw_spikes, draw_stem
+from display.plant_models.shared import BLACK, LEAF, SUN_COLOUR, draw_ball, draw_butter, draw_eyes, draw_pea_head, draw_pult_arm, draw_spikes, draw_stem
 
 def draw_kernel_pult(canvas):
     draw_pult_arm(canvas, SUN_COLOUR)
@@ -77,4 +77,19 @@ MODELS = {
     "spikerock": draw_spikerock,
     "cherrybomb": draw_cherry_bomb,
     "coconutcannon": draw_coconut_cannon
+}
+
+# Corn, or butter if "butter" is 1
+def draw_kernel(canvas, butter=0):
+    if butter:
+        draw_butter(canvas)
+    else:
+        draw_ball(canvas, SUN_COLOUR, "#FFF0A8")
+
+def draw_coconut(canvas):
+    draw_ball(canvas, "#B98A55", "#D9B586")
+
+SHOTS = {
+    "kernelpult": (draw_kernel, 0.24, True),
+    "coconutcannon": (draw_coconut, 0.32, False)
 }
