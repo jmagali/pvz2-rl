@@ -176,10 +176,14 @@ class Game:
     
     # ---- What a player does ----
     
-    # Whether the level has what the plant needs, such as graves
+    # Whether the plant can be brought to this level
     def allows(self, plant_type):
-        needs = self.plant_types[plant_type]["needs"]
-        return needs is None or needs in self.level
+        stats = self.plant_types[plant_type]
+        # Sunflowers stay at home at night, so that plants like Sun-shroom have to make the sun
+        if stats["sun_amount"] and not stats["night"] and "night" in self.level:
+            return False
+        # Some plants need something that only certain levels have, such as graves
+        return stats["needs"] is None or stats["needs"] in self.level
     
     # Takes a plant along, or puts it back. Returns whether that was allowed.
     def choose(self, plant_type):
@@ -475,7 +479,7 @@ class Game:
         self.new_suns = []
         self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
         
-        if self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
+        if self.level["sky_sun_amount"] and self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             if self.auto_collect:
                 self.sun += self.level["sky_sun_amount"]
             else:

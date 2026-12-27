@@ -10,6 +10,8 @@ from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, dra
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
+# Lies over the lawn at night, below the plants and zombies. The last number is how dark it is, out of 255.
+NIGHT_COLOUR = (22, 24, 78, 150)
 SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
 CARD_COLOUR = pygame.Color("#E8D9A8")
 TEXT_LIGHT = pygame.Color("#FFF6D6")
@@ -322,7 +324,8 @@ def choice_text_height(width):
 # The cards to choose plants from before the level starts, as {plant number: box}.
 # The more plants there are, the smaller the cards, so all of them always fit without scrolling.
 def choice_cards(screen, game):
-    count = len(game.plant_types)
+    plants = [plant for plant in range(len(game.plant_types)) if game.allows(plant)]
+    count = len(plants)
     area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT)
     
     # How large the cards can be with this many in a row. They are never taller than the picture and the text need.
@@ -337,9 +340,9 @@ def choice_cards(screen, game):
     grid = pygame.Rect(0, 0, per_row * (width + CHOICE_GAP) - CHOICE_GAP, math.ceil(count / per_row) * (height + CHOICE_GAP) - CHOICE_GAP)
     grid.center = area.center
     cards = {}
-    for i in range(count):
+    for i, plant in enumerate(plants):
         row, col = divmod(i, per_row)
-        cards[i] = pygame.Rect(grid.x + col * (width + CHOICE_GAP), grid.y + row * (height + CHOICE_GAP), width, height)
+        cards[plant] = pygame.Rect(grid.x + col * (width + CHOICE_GAP), grid.y + row * (height + CHOICE_GAP), width, height)
     return cards
 
 def choice_at(screen, game, position):
@@ -684,6 +687,8 @@ def draw_suns(screen, game, size, progress):
     if not game.auto_collect:
         draw_lawn_suns(screen, game, size, progress)
         return
+    if not game.level["sky_sun_amount"]:
+        return
 
     # Time left in the current tick
     extra = (1 - progress) * TICK_SECONDS
@@ -744,6 +749,11 @@ def draw_upcoming_zombies(screen, game, centre):
         screen.blit(model, model.get_rect(midleft=(left + 210 + i * 160, y)))
         draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(left + 306 + i * 160, y))
 
+# What makes a level special, as {name in the level: text for the plant chooser}
+SPECIAL_LEVELS = {
+    "night": "Night: no sun falls from the sky, and Sunflowers stay at home."
+}
+
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):
     shade = pygame.Surface((screen.get_width() - LAWN_LEFT, screen.get_height()), pygame.SRCALPHA)
@@ -751,7 +761,9 @@ def draw_chooser(screen, game, playing):
     screen.blit(shade, (LAWN_LEFT, 0))
     middle = (LAWN_LEFT + screen.get_width()) // 2
     title = "Choose your plants" if playing else "The AI is choosing its plants"
-    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 38))
+    special = [text for name, text in SPECIAL_LEVELS.items() if name in game.level]
+    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
+    draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
     
     button = start_button(screen)
     if playing:
@@ -809,8 +821,15 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
+def draw_night(screen, game, size):
+    shade = pygame.Surface((MOWER_STRIP + game.cols * size, game.rows * size), pygame.SRCALPHA)
+    shade.fill(NIGHT_COLOUR)
+    screen.blit(shade, (SIDEBAR_WIDTH, 0))
+
 # Everything on the lawn, from bottom to top. The window with all training games uses this too.
 def draw_pieces(screen, game, size, progress):
+    if "night" in game.level:
+        draw_night(screen, game, size)
     draw_ground(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)

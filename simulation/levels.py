@@ -38,6 +38,9 @@ WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
+# The share of levels that are at night. No sun falls from the sky then, and daytime plants that make sun stay at home.
+NIGHT_SHARE = 0.25
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
 
@@ -95,10 +98,15 @@ def random_level(rng, zombie_types):
             spawns.append({"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name})
         time += rng.uniform(*WAVE_GAP)
     
-    return {
+    level = {
         "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
         "waves": waves,
         "spawns": spawns
     }
+    # Only levels that have something special mention it
+    if rng.random() < NIGHT_SHARE:
+        level["night"] = True
+        level["sky_sun_amount"] = 0
+    return level

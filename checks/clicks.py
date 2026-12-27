@@ -2,7 +2,7 @@ import sys; sys.path.insert(0,'.')
 import pygame; from display import renderer
 from simulation.game import *; from simulation.environment import *; from display.window import Window
 from simulation.game import CHOOSING
-e=training_environemnt(level='random'); w=Window(e); w.controls.speed=100; N=e.game.plant_names
+e=training_environemnt(level='level_1'); w=Window(e); w.controls.speed=100; N=e.game.plant_names
 def click(p): pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN,pos=p,button=1)); [w.play_step(0) for _ in range(25)]
 def key(k): pygame.event.post(pygame.event.Event(pygame.KEYDOWN,key=k,unicode='')); [w.play_step(0) for _ in range(25)]
 c=renderer.choice_cards(w.screen,e.game)
