@@ -153,5 +153,21 @@
     "knockback": 0.5,
     "fence_damage": 40,
     "fence_interval": 1
+  },
+  "kiwibeast": {
+    "display_name": "Kiwibeast",
+    "sun_cost": 175,
+    "seed_recharge_time": 15,
+    "max_health": 2000,
+    "attack_interval": 2,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "knockback": 1,
+    "max_count": 3,
+    "stages": [
+      {"health_lost": 0, "damage": 40, "area": [0, 0, 0]},
+      {"health_lost": 300, "damage": 50, "area": [1, 1, 1]},
+      {"health_lost": 1000, "damage": 70, "area": [2, 2, 2]}
+    ]
   }
 }

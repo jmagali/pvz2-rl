@@ -71,3 +71,10 @@ p,q=put(g,0,4,'electriccurrant'),put(g,3,4,'electriccurrant'); run(g,.9); n=lost
 zs=[F(2,4.5),F(2,7.5),F(2,.3),F(1,4.5)]; g=G(*zs)
 for z in zs: z.frozen=999
 [put(g,2,c,'electriccurrant') for c in (1,3,6)]; run(g,1); ok(f'electric currant: fences in a row, once per zombie {lost(*zs)}',lost(*zs)==[40,0,0,0]); ok('electric currant: one fence for each pair of neighbours',sum(e.kind=='lightning' and e.total==10 for e in g.effects)==2)
+
+def kiwi(health,count):
+    zs=[B(2,4.5),B(2,5.5),B(1,3.5),B(2,6.9),B(0,2.5),B(4,4.5),B(2,7.5)]; g=G(*zs); p=put(g,2,4,'kiwibeast'); p.health,p.count=health,count; g.tick(); return lost(*zs),p,g
+a=[kiwi(*s)[0] for s in ((2000,1),(1700,2),(1000,3))]; ok(f'kiwibeast: 40 on its tile, 50 in 3x3, 70 in 5x5 {a}',a==[[40,0,0,0,0,0,0],[50,50,50,0,0,0,0],[70,70,70,70,70,70,0]])
+z=B(2,4.5,h=9999); g=G(z); p=put(g,2,4,'kiwibeast'); ok('kiwibeast starts small',g.look(p)==0 and p.max_health==2000); run(g,2); n=9999-z.health; g.tick(); ok('kiwibeast attacks every 2 s',n==40 and 9999-z.health==80); run(g,.8); ok('kiwibeast is small until it has lost 300',p.count==1 and p.health==1710)
+w=B(2,4.6,h=9999); w.frozen=1; g.zombies.append(w); run(g,.1); ok(f'kiwibeast grows, and pushes back who eats it by 1 tile ({z.x:.2f})',p.count==2 and p.health==1700 and abs(z.x-5.5)<1e-6 and g.look(p)==1)
+z.x=w.x=4.5; run(g,3.5); ok('kiwibeast grows a second time after 1000',p.count==3 and p.health==1000 and g.look(p)==2 and z.x>=5.4 and w.x>=5.4)

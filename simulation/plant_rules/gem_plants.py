@@ -169,6 +169,30 @@ def electric_fences(game, plant, stats):
     for zombie in targets:
         game.damage(zombie, stats["fence_damage"])
 
+# Its count is the stage it is in, from 1 to 3
+def kiwibeast_act(game, plant):
+    stats = game.plant_types[plant.type]
+    stage = stats["stages"][plant.count - 1]
+    targets = game.zombies_in_area(plant.row, plant.col, *stage["area"])
+    if targets:
+        for zombie in targets:
+            game.damage(zombie, stage["damage"])
+        game.show_area("shockwave", plant.row, plant.col, *stage["area"])
+        plant.timer = to_ticks(stats["attack_interval"])
+
+# Grows once it has lost enough health, which throws back the zombies that are eating it
+def kiwibeast_bitten(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    lost = plant.max_health - plant.health
+    if plant.count < len(stats["stages"]) and lost >= stats["stages"][plant.count]["health_lost"]:
+        plant.count += 1
+        for other in game.zombies_between(plant.row, plant.col, plant.col + 1):
+            if other.eating:
+                game.push_back(other, stats["knockback"])
+
+def kiwibeast_look(game, plant):
+    return plant.count - 1
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
@@ -180,5 +204,6 @@ RULES = {
     "hurrikale": {"placed": hurrikale_placed},
     "lavaguava": {"stepped_on": lava_guava_stepped_on, "lies": lava_guava_lies},
     "shrinkingviolet": {"stepped_on": shrinking_violet_stepped_on},
-    "electriccurrant": {"act": electric_currant_act}
+    "electriccurrant": {"act": electric_currant_act},
+    "kiwibeast": {"act": kiwibeast_act, "bitten": kiwibeast_bitten, "look": kiwibeast_look}
 }

@@ -160,6 +160,28 @@ def draw_electric_currant(canvas):
         pygame.draw.lines(canvas, "#7FD4FF", False, points, 8)
     draw_eyes(canvas, (83, 86, 16), (117, 86, 16))
 
+# "growth" goes from 0 to 2. It stands on the ground at every size.
+def draw_kiwibeast(canvas, growth=0):
+    size = (0.62, 0.8, 1)[growth]
+    def at(x, y):
+        return 100 + (x - 100) * size, 182 + (y - 182) * size
+    
+    for x in (72, 126):
+        pygame.draw.line(canvas, "#6B7A2E", at(x, 150), at(x, 174), round(22 * size))
+        pygame.draw.line(canvas, "#6B7A2E", at(x - 6, 175), at(x + 18, 175), round(14 * size))
+    # Spikes along its back, more as it grows
+    for i in range(3 + 2 * growth):
+        angle = -12 - i * 21
+        spike, side = pygame.Vector2(0, -82).rotate(angle), pygame.Vector2(13, 0).rotate(angle)
+        pygame.draw.polygon(canvas, "#7DB83A", [at(*(point + (100, 98))) for point in (spike, spike * 0.7 + side, spike * 0.7 - side)])
+    pygame.draw.circle(canvas, "#8A5F35", at(100, 98), 64 * size)
+    # Its belly is a slice of kiwi
+    pygame.draw.circle(canvas, "#9CCB3B", at(110, 124), 33 * size)
+    pygame.draw.circle(canvas, "#F1F3C4", at(110, 124), 13 * size)
+    for i in range(8):
+        pygame.draw.circle(canvas, BLACK, at(*(pygame.Vector2(21, 0).rotate(i * 45) + (110, 124))), 3 * size)
+    draw_eyes(canvas, (*at(88, 72), 17 * size), (*at(128, 72), 17 * size), look=(1, 0))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -173,7 +195,8 @@ MODELS = {
     "hurrikale": draw_hurrikale,
     "lavaguava": draw_lava_guava,
     "shrinkingviolet": draw_shrinking_violet,
-    "electriccurrant": draw_electric_currant
+    "electriccurrant": draw_electric_currant,
+    "kiwibeast": draw_kiwibeast
 }
 
 def draw_thistle_thorn(canvas):
