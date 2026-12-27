@@ -3,7 +3,8 @@ import random
 from collections import Counter
 from functools import lru_cache
 import pygame
-from game import BLAST_SECONDS, CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from game import CHOOSING, PLAYING, SEED_SLOTS, WON
+from pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, sun_pieces, to_ticks
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -168,18 +169,28 @@ def draw_coconut_cannon(canvas, empty=0):
         pygame.draw.circle(canvas, "#B98A55", (156, 106), 24)
     draw_eyes(canvas, (62, 104, 15), (96, 104, 15), look=(1, 0))
 
-# A blast and Snapdragon's fire are drawn over 3 x 3 cells and 3 x 2 cells
 def draw_blast(canvas):
     for radius, colour in ((96, "#E8452A"), (74, "#F7922E"), (48, "#FFE27A")):
         for i in range(8):
             pygame.draw.circle(canvas, colour, pygame.Vector2(100, 100) + pygame.Vector2(radius * 0.62, 0).rotate(i * 45), radius * 0.36)
         pygame.draw.circle(canvas, colour, (100, 100), radius * 0.7)
 
+# These are drawn over one tile, and repeated for every tile an attack covers
 def draw_flames(canvas):
-    for y in (34, 100, 166):
-        for x, radius in ((30, 16), (74, 24), (124, 30), (170, 24)):
-            pygame.draw.circle(canvas, "#F0562A", (x, y), radius)
-            pygame.draw.circle(canvas, "#FFC63B", (x - 4, y), radius * 0.55)
+    for x, y, radius in ((44, 100, 40), (110, 78, 46), (150, 124, 44)):
+        pygame.draw.circle(canvas, "#F0562A", (x, y), radius)
+    for x, y, radius in ((40, 100, 20), (106, 82, 25), (148, 122, 22)):
+        pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
+
+def draw_gas(canvas):
+    for x, y, radius in ((56, 84, 44), (128, 66, 42), (150, 130, 42), (78, 138, 46), (104, 100, 40)):
+        pygame.draw.circle(canvas, "#B9D65A", (x, y), radius)
+    for x, y, radius in ((60, 78, 20), (132, 70, 18), (100, 132, 22)):
+        pygame.draw.circle(canvas, "#DDEE9C", (x, y), radius)
+
+def draw_star(canvas):
+    points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
+    pygame.draw.polygon(canvas, SUN_COLOUR, points)
 
 def draw_butter(canvas):
     pygame.draw.polygon(canvas, "#FFE88A", [(40, 120), (70, 70), (170, 70), (150, 120)])
@@ -271,9 +282,18 @@ def draw_unknown_plant(canvas):
     pygame.draw.circle(canvas, "#B05CC8", (100, 78), 46)
     draw_eyes(canvas, (84, 74, 15), (116, 74, 15))
 
+# Colours of the skin, suit and trousers of a zombie, depending on what happened to it
+ZOMBIE_COLOURS = {
+    "normal": ("#B9C4AE", "#6B4A35", "#3E4A66"),
+    "frozen": ("#BFE6F5", "#6E9DB8", "#5A7FA6"),
+    "chilled": ("#A9CBD6", "#5F6F80", "#465F85"),
+    "poisoned": ("#B7A3D0", "#5C4A5E", "#4A3E66"),
+    "charmed": ("#E3A6E8", "#8B4A9C", "#5E3A86")
+}
+
 # Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
-def draw_zombie(canvas, hat, pose, eating, frozen=False):
-    skin, suit, trousers = ("#BFE6F5", "#6E9DB8", "#5A7FA6") if frozen else ("#B9C4AE", "#6B4A35", "#3E4A66")
+def draw_zombie(canvas, hat, pose, eating, look=None):
+    skin, suit, trousers = ZOMBIE_COLOURS[look or "normal"]
     
     # Goes smoothly from 1 to -1 and back
     swing = math.cos(2 * math.pi * pose / POSES)
@@ -311,9 +331,6 @@ PLANT_MODELS = {
     "coconutcannon": draw_coconut_cannon
 }
 
-# A fist stays stretched out for this long after a punch, and fire stays visible for this long, in seconds
-PUNCH_SECONDS = 0.2
-FLAME_SECONDS = 0.4
 # How high lobbed projectiles fly, in cells
 LOB_HEIGHT = 0.9
 
@@ -501,29 +518,72 @@ def draw_sidebar(screen, game, controls, real_seconds):
 def draw_plants(screen, game, size):
     for plant in game.plants:
         x, y = LAWN_LEFT + plant.col * size, plant.row * size
-        stats, details = game.plant_types[plant.type], ()
-        if stats["range"] == "close" and plant.timer > to_ticks(stats["attack_interval"] - PUNCH_SECONDS):
-            details = (plant.side,)
-        elif (stats["sleep_time"] or stats["manual"]) and plant.timer > 0:
-            details = (1,)
+        look = game.look(plant)
+        details = (look,) if look else ()
         screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
         
-        fraction = plant.health / game.plant_types[plant.type]["max_health"]
+        fraction = plant.health / plant.max_health
         if fraction < 1:
             draw_health_bar(screen, x + size // 2, y + size - 10, size // 2, fraction)
 
-# Fire and explosions, over the plants and zombies
+# One big drawing that fades out
+def show_blast(screen, box, size, strength):
+    model = make_model(draw_blast, max(box.size)).copy()
+    model.set_alpha(round(230 * strength))
+    screen.blit(model, model.get_rect(center=box.center))
+
+# The same drawing on every tile
+def show_tiles(screen, box, size, strength, draw):
+    model = make_model(draw, size).copy()
+    model.set_alpha(round(100 + 110 * strength))
+    for x in range(box.left, box.right, size):
+        for y in range(box.top, box.bottom, size):
+            screen.blit(model, (x, y))
+
+def show_flames(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_flames)
+
+def show_gas(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_gas)
+
+# A straight light along the middle of the box
+def show_beam(screen, box, size, strength):
+    for colour, height in (("#E8452A", 0.2), ("#FFE9C9", 0.08)):
+        thickness = max(round(size * height * strength), 1)
+        pygame.draw.rect(screen, colour, (box.left, box.centery - thickness // 2 - size // 9, box.width, thickness))
+
+# A ring that grows until it fills the box
+def show_shockwave(screen, box, size, strength):
+    ring = box.scale_by(1 - 0.7 * strength)
+    pygame.draw.ellipse(screen, BLACK, ring, 9)
+    pygame.draw.ellipse(screen, "#F7E7B0", ring.inflate(-4, -4), 5)
+
+# Goes from one corner of the box to the other, with a few random bends
+def show_lightning(screen, box, size, strength):
+    start, end = pygame.Vector2(box.topleft), pygame.Vector2(box.left + box.width, box.top + box.height)
+    bends = random.Random(round(strength * 10))
+    points = [start.lerp(end, i / 5) + (0 if i in (0, 5) else bends.uniform(-0.12, 0.12) * size,) * 2 for i in range(6)]
+    pygame.draw.lines(screen, "#3E7BD6", False, points, 7)
+    pygame.draw.lines(screen, "#E8F6FF", False, points, 3)
+
+# What Game.show can show. "strength" goes from 1 to 0 while it fades.
+EFFECTS = {
+    "blast": show_blast,
+    "flames": show_flames,
+    "gas": show_gas,
+    "beam": show_beam,
+    "shockwave": show_shockwave,
+    "lightning": show_lightning
+}
+
+# Fire, explosions and other things that only last a moment, over the plants and zombies
 def draw_effects(screen, game, size):
-    for plant in game.plants:
-        stats = game.plant_types[plant.type]
-        if stats["thaws"] and not stats["fuse_time"] and plant.timer > to_ticks(stats["attack_interval"] - FLAME_SECONDS):
-            flames = pygame.transform.scale(make_model(draw_flames, 3 * size), (2 * size, 3 * size))
-            flames.set_alpha(190)
-            screen.blit(flames, (LAWN_LEFT + (plant.col + 1) * size, (plant.row - 1) * size))
-    for blast in game.blasts:
-        model = make_model(draw_blast, 3 * size).copy()
-        model.set_alpha(round(230 * blast.ticks / to_ticks(BLAST_SECONDS)))
-        screen.blit(model, (LAWN_LEFT + (blast.col - 1) * size, (blast.row - 1) * size))
+    # Big ones go over the edge of the lawn
+    screen.set_clip((LAWN_LEFT, 0, game.cols * size, game.rows * size))
+    for effect in game.effects:
+        box = pygame.Rect(LAWN_LEFT + round(effect.x * size), round(effect.y * size), round(effect.width * size), round(effect.height * size))
+        EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total)
+    screen.set_clip(None)
 
 # "progress" goes from 0 to 1 between the previous tick and the latest one. These two work out
 # where something was at that moment, which gives the in-between frames.
@@ -531,9 +591,22 @@ def projectile_x(projectile, progress):
     return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
 
 def zombie_x(game, zombie, progress):
-    if zombie.eating or zombie.frozen:
+    if zombie.eating or zombie.frozen or zombie.stunned:
         return zombie.x
-    return zombie.x + game.zombie_types[zombie.name]["speed"] * TICK_SECONDS * (1 - progress)
+    speed = game.zombie_types[zombie.name]["speed"]
+    if zombie.chilled or zombie.slowed:
+        speed /= 2
+    # The ones on our side walk to the right
+    return zombie.x + (-speed if zombie.charmed else speed) * TICK_SECONDS * (1 - progress)
+
+def zombie_look(zombie):
+    if zombie.frozen:
+        return "frozen"
+    if zombie.charmed:
+        return "charmed"
+    if zombie.poisoned:
+        return "poisoned"
+    return "chilled" if zombie.chilled else None
 
 def draw_projectiles(screen, game, size, progress):
     for projectile in game.projectiles:
@@ -565,14 +638,24 @@ def draw_projectiles(screen, game, size, progress):
 def draw_zombies(screen, game, size, progress):
     seconds = game.seconds - (1 - progress) * TICK_SECONDS
     pose = int(seconds / CYCLE_SECONDS * POSES) % POSES
-    for zombie in sorted(game.zombies, key=lambda z: z.row):
+    for zombie in sorted(game.zombies + game.allies, key=lambda z: z.row):
         # Line the middle of the model up with the middle of the zombie's body
         centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
         y = zombie.row * size
-        screen.blit(make_model(draw_zombie, size, zombie.name, 0 if zombie.frozen else pose, zombie.eating, zombie.frozen > 0 and not zombie.buttered), (centre_x - size // 2, y))
-        if zombie.buttered and zombie.frozen:
+        still = zombie.frozen or zombie.stunned
+        model = make_model(draw_zombie, size, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
+        if zombie.charmed:
+            model = pygame.transform.flip(model, True, False)
+        screen.blit(model, (centre_x - size // 2, y))
+        if zombie.stunned and zombie.buttered:
             butter = make_model(draw_butter, size // 2)
             screen.blit(butter, butter.get_rect(center=(centre_x, y + size // 8)))
+        elif zombie.stunned:
+            # Stars that circle around its head
+            for i in range(3):
+                offset = pygame.Vector2(size * 0.24, 0).rotate(i * 120 + seconds * 200)
+                star = make_model(draw_star, size // 6)
+                screen.blit(star, star.get_rect(center=(centre_x + round(offset.x), y + size // 8 + round(offset.y / 3))))
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
@@ -585,13 +668,17 @@ def draw_mowers(screen, game, size, progress):
             x = mower.x - (MOWER_SPEED * TICK_SECONDS * (1 - progress) if mower.moving else 0)
             screen.blit(model, model.get_rect(center=(LAWN_LEFT + round((x + MOWER_WIDTH / 2) * size), round((mower.row + 0.6) * size))))
 
+# Suns that are worth less than usual are smaller
+def sun_size(amount, size):
+    return size // 2 if amount >= NORMAL_SUN else size // 3
+
 def draw_sun_at(screen, centre, size):
     model = make_model(draw_sun, size)
     screen.blit(model, model.get_rect(center=(round(centre[0]), round(centre[1]))))
 
 # Moves a sun from where it appears, to where it lands, then to the counter.
 # "left" is the seconds until the game adds this sun, and "hop" is how high it jumps on the way.
-def draw_moving_sun(screen, start, landing, left, travel_time, hop, size):
+def draw_moving_sun(screen, start, landing, left, travel_time, hop, width):
     start, landing = pygame.Vector2(start), pygame.Vector2(landing)
     if left < SUN_FLY:
         position = landing.lerp(SUN_COUNTER, 1 - left / SUN_FLY)
@@ -601,7 +688,7 @@ def draw_moving_sun(screen, start, landing, left, travel_time, hop, size):
             return
         position = start.lerp(landing, progress)
         position.y -= hop * 4 * progress * (1 - progress)
-    draw_sun_at(screen, position, size // 2)
+    draw_sun_at(screen, position, width)
 
 # Returns the sun on the lawn at this position that can be picked up, or None
 def sun_at(game, size, position):
@@ -620,7 +707,7 @@ def draw_lawn_suns(screen, game, size, progress):
         if sun.flying is not None:
             left = (sun.flying + 1 - progress) * TICK_SECONDS
             position = position.lerp(SUN_COUNTER, min(max(1 - left / SUN_FLY, 0), 1))
-        draw_sun_at(screen, position, size // 2)
+        draw_sun_at(screen, position, sun_size(sun.amount, size))
 
 # The suns that are collected for the AI. The timers in the game already say when the next ones are due,
 # so the animations are worked out from them, and end when the game adds the sun to the counter.
@@ -639,7 +726,7 @@ def draw_suns(screen, game, size, progress):
     cell = random.Random(drop)
     x = LAWN_LEFT + (cell.randrange(game.cols) + 0.5) * size
     y = (cell.randrange(game.rows) + 0.5) * size
-    draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size)
+    draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size // 2)
     
     for plant in game.plants:
         stats = game.plant_types[plant.type]
@@ -648,9 +735,9 @@ def draw_suns(screen, game, size, progress):
             left = 0 if plant.made_sun else plant.timer
             x, y = LAWN_LEFT + plant.col * size, plant.row * size
             start, landing = (x + size * 0.5, y + size * 0.4), (x + size * 0.75, y + size * 0.75)
-            # One sun for every 50, next to each other
-            for i in range(stats["sun_amount"] // 50):
-                draw_moving_sun(screen, start, (landing[0] - i * size * 0.5, landing[1]), left * TICK_SECONDS + extra, SUN_POP, size * SUN_HOP, size)
+            for i, piece in enumerate(sun_pieces(game.sun_from(plant))):
+                landing_here = (landing[0] - i * size * 0.5, landing[1])
+                draw_moving_sun(screen, start, landing_here, left * TICK_SECONDS + extra, SUN_POP, size * SUN_HOP, sun_size(piece, size))
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):

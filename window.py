@@ -2,7 +2,8 @@
 import pygame
 import renderer
 from controls import Controls
-from game import PLAYING, TICKS_PER_SECOND
+from game import PLAYING
+from pieces import TICKS_PER_SECOND
 from train import TICKS_PER_STEP
 
 # Most frames the window draws per second of real time

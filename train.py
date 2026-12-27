@@ -2,7 +2,8 @@ import argparse
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-from game import CHOOSING, Game, LOST, PLAYING, RANDOM_LEVEL, TICKS_PER_SECOND, WON, load_attributes, to_ticks
+from game import CHOOSING, Game, LOST, PLAYING, RANDOM_LEVEL, WON, load_attributes
+from pieces import TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
 TICKS_PER_STEP = TICKS_PER_SECOND // 2
@@ -58,13 +59,18 @@ class training_environemnt(gym.Env):
             "seed_recharge": box(self.number_of_plants),
             "plant_position_grid": box(self.rows, self.cols, self.number_of_plants),
             "plant_health_grid": box(self.rows, self.cols),
-            # Spring Beans that are asleep, which zombies can eat
+            # Plants that can't do their work yet, such as sleeping Spring Beans and mines that aren't armed
             "plant_asleep_grid": box(self.rows, self.cols),
+            # How many of their heads, leaves or charges plants have, for plants with more than one
+            "plant_count_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
-            # Zombies that can't move because of ice or butter
-            "zombie_frozen_grid": box(self.rows, self.cols),
+            # Zombies that can't move because of ice or a stun, and zombies at half speed
+            "zombie_held_grid": box(self.rows, self.cols),
+            "zombie_slowed_grid": box(self.rows, self.cols),
+            # Total health of the zombies that fight on our side
+            "ally_health_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
             "zombie_front": box(self.rows),
             # 1 for each row that still has its lawn mower waiting
@@ -91,21 +97,25 @@ class training_environemnt(gym.Env):
     
     # Which actions are allowed right now
     def action_masks(self):
+        game = self.game
         allowed = np.zeros((self.rows, self.cols, self.choices), dtype=bool)
-        if self.game.status == PLAYING:
-            occupied = np.array([[plant is not None for plant in row] for row in self.game.grid])
-            ready = np.array([self.game.is_ready(plant) for plant in range(self.number_of_plants)])
-            allowed[:, :, 0] = occupied & AI_CAN_DIG
-            allowed[:, :, 1:] = ~occupied[:, :, None] & ready
+        if game.status == PLAYING:
+            if AI_CAN_DIG:
+                allowed[:, :, 0] = [[plant is not None for plant in row] for row in game.grid]
+            # Most plants can go on the same tiles, so those are only worked out once
+            free = [[game.is_free(row, col) for col in range(self.cols)] for row in range(self.rows)]
+            for plant in game.chosen:
+                if game.is_ready(plant):
+                    allowed[:, :, plant + 1] = game.tiles_for(plant) if game.plant_types[plant]["fits"] else free
         
         choose = np.zeros(self.number_of_plants, dtype=bool)
-        if self.game.status == CHOOSING:
+        if game.status == CHOOSING:
             # The AI always fills every slot, so it never has to put a plant back
-            choose[:] = True
-            choose[self.game.chosen] = False
+            choose[:] = [game.allows(plant) for plant in range(self.number_of_plants)]
+            choose[game.chosen] = False
             choose[self.manual_plants] = False
         # Waiting gets the AI nowhere while it still has to choose
-        return np.concatenate(([self.game.status != CHOOSING], allowed.ravel(), choose))
+        return np.concatenate(([game.status != CHOOSING], allowed.ravel(), choose))
     
     def get_observations(self):
         game = self.game
@@ -124,9 +134,11 @@ class training_environemnt(gym.Env):
         
         for plant in game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
-            if game.plant_types[plant.type]["sleep_time"] and plant.timer > 0:
-                obs["plant_asleep_grid"][plant.row, plant.col] = 1
-            obs["plant_health_grid"][plant.row, plant.col] = plant.health / game.plant_types[plant.type]["max_health"]
+            obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
+            obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
+            most = game.plant_types[plant.type]["max_count"]
+            if most > 1:
+                obs["plant_count_grid"][plant.row, plant.col] = plant.count / most
         
         obs["zombie_front"][:] = 1
         for zombie in game.zombies:
@@ -134,9 +146,15 @@ class training_environemnt(gym.Env):
             obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
             if zombie.eating:
                 obs["zombie_eating_grid"][zombie.row, col] = 1
-            if zombie.frozen:
-                obs["zombie_frozen_grid"][zombie.row, col] = 1
+            if zombie.frozen or zombie.stunned:
+                obs["zombie_held_grid"][zombie.row, col] = 1
+            if zombie.chilled or zombie.slowed:
+                obs["zombie_slowed_grid"][zombie.row, col] = 1
             obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
+        
+        for ally in game.allies:
+            col = min(max(int(ally.x), 0), self.cols - 1)
+            obs["ally_health_grid"][ally.row, col] += ally.health / MAX_ZOMBIE_HEALTH
         
         return {name: np.clip(values, 0, 1) for name, values in obs.items()}
     
@@ -167,9 +185,8 @@ class training_environemnt(gym.Env):
         if action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
             if self.game.status == CHOOSING and plant_type not in self.game.chosen + self.manual_plants:
-                self.game.choose(plant_type)
                 # No game time passes until every slot is filled
-                if len(self.game.chosen) == self.game.slots:
+                if self.game.choose(plant_type) and len(self.game.chosen) == self.game.slots:
                     self.game.start()
         elif action != WAIT:
             row, col, choice = self.decode_action(action)

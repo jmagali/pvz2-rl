@@ -12,8 +12,9 @@ import time
 from collections import deque
 import numpy as np
 import torch
-from game import RANDOM_LEVEL, TICK_SECONDS, WON, load_attributes
+from game import RANDOM_LEVEL, WON, load_attributes
 from model import PlantModel, to_layers
+from pieces import TICK_SECONDS
 from runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
 from train import DISCOUNT, TICKS_PER_STEP, training_environemnt
 

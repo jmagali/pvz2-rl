@@ -25,7 +25,7 @@ No new plant, grave, water or difficulty change has been built yet.
 1. [ ] **Split the drawings.** Move the plant drawing functions out of `renderer.py` into a package `plant_models/`: one module with shared helpers (`draw_eyes`, `draw_stem`, `draw_pea_head`, `draw_flower_head`, colours) and one module per world with its own `MODELS` dictionary. No change in how anything looks.
 2. [ ] **Plant chooser for about 80 plants.** `choice_cards` fits 18 now. Needs smaller cards, names on hover, and scrolling or a tab per world. Keep `choice_cards(screen, game)` returning `{plant number: box}`, because the checks use it. The upcoming zombies and the Start button must stay visible.
 3. [ ] **Harder levels** (`levels.py`). Can be done side by side with 1 and 2. Waves instead of random times: 10 to 20 waves, 1 to 4 flags, about 30 to 95 zombies, the last wave is a flag wave and the largest. Put `"waves": [{"time", "flag"}]` in the level next to `"spawns"`, because graves and tides need it. No new zombie types: coneheads and bucketheads stand in for special zombies and gargantuars. Speed in `zombies.json` from 0.185 to 0.2 (own commit). `level_1` stays easy.
-4. [ ] **Engine for special plants** (see below), before any plants, so that several subagents can add plants at once.
+4. [x] **Engine for special plants** (see below), before any plants, so that several subagents can add plants at once.
 5. [ ] **Graves**, in separate commits: graves on the lawn, graves that appear during a level and zombies coming out of them, Grave Buster.
 6. [ ] **Water**, in separate commits: water tiles and tide, Lily Pad, Tangle Kelp.
 7. [ ] **The other 58 plants**, one commit each. Four subagents side by side, using groups A to D in `PLANTS.md`, each with its own git worktree and branch, merged into this branch afterwards.
@@ -81,6 +81,7 @@ Run from the main folder of the repo with the Python in `venv/`. Set `SDL_VIDEOD
 | Script | What it does |
 |---|---|
 | `rules.py`, `rules2.py`, `rules3.py` | Rules of the current plants and lawn mowers. Prints ok or FAIL. |
+| `engine.py` | The shared mechanics that plant rules use, such as chill, poison and zombies on our side. |
 | `clicks.py`, `click3.py <folder>`, `hover.py` | Clicks, keys, the cannon and picking up sun. "started" in `clicks.py` is False now and then because of timing. |
 | `each.py "<label>"` | `check_env`, random games, the window and a tiny training run. Writes `models/` in the current folder, so run it from a copy of the code. |
 | `same_env.py <code folder> <output file>` | A fingerprint of 30 random games. Run it for two versions and compare, to prove that nothing changed. |

@@ -1,0 +1,122 @@
+"""Everything that can be on the lawn, and the units it is measured in. game.py makes these pieces do something."""
+from dataclasses import dataclass, field
+
+# The game moves in small ticks so that peas and zombies cannot skip past each other.
+# Every timer is counted in whole ticks, which avoids decimal rounding errors building up.
+TICKS_PER_SECOND = 10
+TICK_SECONDS = 1 / TICKS_PER_SECOND
+
+# How far a zombie's body extends behind its front edge, in cells
+ZOMBIE_WIDTH = 0.6
+
+# Lawn mowers wait just left of the lawn. Speed is in cells per second.
+MOWER_WIDTH = 0.5
+MOWER_SPEED = 5
+
+# How long sun takes to fall from the sky, to pop out of a plant, and to fly to the counter, in seconds
+SUN_FALL = 3.5
+SUN_POP = 0.6
+SUN_FLY = 0.8
+# How high it jumps when it pops out of a plant, in cells
+SUN_HOP = 0.4
+# Plants drop one sun for every 50, and a smaller one for what is left
+NORMAL_SUN = 50
+
+# How long an explosion stays visible, in seconds
+BLAST_SECONDS = 0.6
+
+def to_ticks(seconds):
+    return round(seconds * TICKS_PER_SECOND)
+
+# Splits an amount of sun into the suns that are shown, such as 75 into 50 and 25
+def sun_pieces(amount):
+    pieces = [NORMAL_SUN] * int(amount // NORMAL_SUN)
+    if amount % NORMAL_SUN:
+        pieces.append(amount % NORMAL_SUN)
+    return pieces
+
+# Positions are measured in cells: x = 0 is the house side and x = cols is the right edge of the lawn.
+# eq=False compares pieces by identity, because two different ones can have the same numbers.
+@dataclass(eq=False)
+class Plant:
+    type: int       # Index into Game.plant_types
+    row: int
+    col: int
+    health: float
+    timer: int      # Ticks until it can shoot, make sun or do something else again
+    max_health: float
+    born: int       # The tick it was planted in
+    count: int = 1  # Heads, leaves or charges it has, for plants with more than one
+    made_sun: bool = False  # Whether it made sun in the latest tick
+    side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
+
+@dataclass(eq=False)
+class Zombie:
+    name: str
+    row: int
+    x: float        # Front edge, the side that faces the house
+    health: float
+    eating: bool = False
+    # It can't move while one of these two is above 0. Fire only melts the ice.
+    frozen: int = 0     # Ticks until the ice is gone
+    stunned: int = 0    # Ticks until it recovers from butter, gas or a blow
+    buttered: bool = False  # Whether butter stunned it, which only changes how it looks
+    # It walks and eats at half speed while one of these two is above 0. Fire only ends the chill.
+    chilled: int = 0
+    slowed: int = 0
+    poisoned: int = 0   # Ticks until the poison wears off
+    poison: float = 0   # Damage the poison does per second
+    weakness: float = 1 # How many times the normal damage it takes
+    bite: float = 1     # How many times the normal damage its bites do
+    charmed: bool = False   # Whether it changed sides, and now walks to the right to fight other zombies
+
+@dataclass(eq=False)
+class Projectile:
+    type: int       # The plant that shot it
+    row: int
+    x: float
+    speed: float    # Cells per second, negative when flying to the left
+    damage: float
+    targets: int    # How many more zombies it can hit
+    home: float     # Where it was shot from
+    aim: float      # Where the closest zombie was when it was shot
+    end: float      # Where it disappears, if it is still flying then
+    y: float        # Its height on the lawn, in rows. The middle of row 0 is 0.5.
+    rise: float = 0 # Rows per second, for projectiles that cross rows: above 0 is down, below 0 is up
+    butter: bool = False
+    returns: bool = False   # Whether it still has to turn around, like a boomerang
+    hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+
+# Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
+@dataclass(eq=False)
+class Sun:
+    amount: int
+    start: tuple    # (x, y) where it appears
+    landing: tuple  # (x, y) where it comes to rest
+    travel: int     # Ticks between those two
+    hop: float      # How high it jumps on the way
+    age: int = 0
+    flying: int | None = None   # Ticks until it reaches the counter, once it is picked up
+
+    # Where it is, "progress" of the way through the latest tick
+    def position(self, progress=1.0):
+        done = min(max(self.age - 1 + progress, 0) / self.travel, 1)
+        x, y = (a + (b - a) * done for a, b in zip(self.start, self.landing))
+        return x, y - self.hop * 4 * done * (1 - done)
+
+# Something that is only shown for a moment, such as an explosion. It has done its work already.
+@dataclass(eq=False)
+class Effect:
+    kind: str       # Which drawing it is, one of EFFECTS in renderer.py
+    x: float        # Left edge and top edge, in cells
+    y: float
+    width: float    # Lightning goes from (x, y) to (x + width, y + height), so these can be negative
+    height: float
+    ticks: int      # Ticks until it is gone
+    total: int      # Ticks it is shown in all
+
+@dataclass(eq=False)
+class Mower:
+    row: int
+    x: float = -MOWER_WIDTH # Left edge
+    moving: bool = False

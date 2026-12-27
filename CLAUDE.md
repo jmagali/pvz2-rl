@@ -52,6 +52,8 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `ppo.py`: trains the model with our own PPO, a method that improves the model in small steps. No training library, on purpose.
 - `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
+- `pieces.py`: the small classes on the lawn (`Plant`, `Zombie`, `Projectile` and so on) and the units, such as `to_ticks`.
+- `plant_rules/`: what plants do that their stats can't describe, in one file per world. `plant_rules/__init__.py` explains the moments at which `game.py` calls these rules, such as `act`, `hit` and `eaten`. A plant that only shoots or explodes needs no rules.
 - `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are. Every level starts with the same sun.
 - `renderer.py`: draws the game with pygame. Plant models are listed in `PLANT_MODELS`; a plant without one gets a purple placeholder. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
@@ -81,6 +83,8 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - The window draws up to 60 frames per second. `animate_tick` in `window.py` draws the in-between frames, which show positions between the last two ticks.
 - For the AI, the game adds sun by itself (`auto_collect` in `Game`). Its falling and flying suns are only drawn, timed to reach the counter when the sun is added. A person picks up each sun (`Sun` in `game.py`) by moving the mouse over it, which works as soon as it appears. It stays until it is picked up.
 - A zombie picks a random row when it spawns, using the environment's seed. The level is lost when one walks past the left edge in a row without a lawn mower, and won when all have spawned and died.
+- Zombies can be frozen (ice, which fire melts), stunned (butter, gas or a blow), chilled or slowed (half speed, and fire only ends the chill), poisoned, or charmed (they move to `Game.allies` and fight on our side). Use the methods of `Game` for this, such as `chill` and `damage`, and never change `health` directly.
+- `Game.show` shows effects such as explosions and lightning. They are drawn by `EFFECTS` in `renderer.py` and do nothing in the game.
 - `blocks_zombies` means a zombie stops to eat the plant. `false` is for plants that zombies walk over, such as Spikeweed.
 
 ## Todo order

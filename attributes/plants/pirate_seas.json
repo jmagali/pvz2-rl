@@ -24,7 +24,8 @@
     "range": "area",
     "target": "all_zombies_in_area",
     "area": [1, 0, 2],
-    "thaws": true
+    "thaws": true,
+    "effect": "flames"
   },
   "spikeweed": {
     "display_name": "Spikeweed",
