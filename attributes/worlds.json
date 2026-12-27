@@ -20,7 +20,8 @@
   "far_future": {
     "display_name": "Far Future",
     "mix": { "basic": 20, "conehead": 20, "buckethead": 9 },
-    "food": 0.37
+    "food": 0.37,
+    "elements": { "bot_swarm": 0.64 }
   },
   "dark_ages": {
     "display_name": "Dark Ages",
