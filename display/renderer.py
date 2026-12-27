@@ -472,7 +472,7 @@ def draw_zombies(screen, game, size, progress):
             draw_health_bar(screen, centre_x, y + size - 8, size // 2, fraction)
 
 def draw_mowers(screen, game, size, progress):
-    model = make_model(draw_mower, round(MOWER_STRIP * 0.95))
+    model = make_model(draw_mower, round(size * 0.53))
     for mower in game.mowers:
         if mower is not None:
             x = mower.x - (MOWER_SPEED * TICK_SECONDS * (1 - progress) if mower.moving else 0)
@@ -624,12 +624,8 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
-def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=()):
-    # The game stops moving once it is over
-    if game.status != PLAYING:
-        progress = 1.0
-    
-    draw_lawn(screen, game.rows, game.cols, size)
+# Everything on the lawn, from bottom to top. The window with all training games uses this too.
+def draw_pieces(screen, game, size, progress):
     draw_ground(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
@@ -638,6 +634,14 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
     draw_effects(screen, game, size)
+
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=()):
+    # The game stops moving once it is over
+    if game.status != PLAYING:
+        progress = 1.0
+    
+    draw_lawn(screen, game.rows, game.cols, size)
+    draw_pieces(screen, game, size, progress)
     draw_removed(screen, size, removed)
     draw_sidebar(screen, game, controls, real_seconds)
     if game.status == PLAYING:

@@ -2,6 +2,7 @@
 
 Each round plays some games, checks which moves turned out better than the model expected, and makes
 those moves a bit more likely. No window is opened, so the games run as fast as the processor allows.
+Only --watch opens one, which shows all the games but slows them down.
 "Proximal" means each round may only change the model a little.
 """
 import argparse
@@ -66,6 +67,8 @@ class Games:
         self.totals = [0.0] * len(envs)
         # (reward, won, seconds) of the latest finished games
         self.finished = deque(maxlen=100)
+        # The window that shows these games with --watch
+        self.window = None
     
     def look(self):
         return torch.from_numpy(np.stack(self.layers)), torch.from_numpy(np.stack([env.action_masks() for env in self.envs]))
@@ -73,8 +76,17 @@ class Games:
     # Plays one step in every game. Finished games start again right away.
     def step(self, actions, model):
         rewards, ended = torch.zeros(len(self.envs)), torch.zeros(len(self.envs))
+        # The same as step() of the environment, but with the ticks of all games side by side, so the window can show them
+        for env, action in zip(self.envs, actions):
+            env.start_step(int(action))
+        for _ in range(TICKS_PER_STEP):
+            for env in self.envs:
+                env.game.tick()
+            if self.window:
+                self.window.tick()
+        
         for i, env in enumerate(self.envs):
-            obs, reward, terminated, truncated, info = env.step(int(actions[i]))
+            obs, reward, terminated, truncated, info = env.finish_step()
             self.totals[i] += reward
             if truncated:
                 # The game was cut off rather than lost, so add what the model expected to still get
@@ -110,12 +122,18 @@ def play_round(model, games):
     targets = advantages + values
     return [part.flatten(0, 1) for part in (layers, masks, actions, log_chances, advantages, targets)]
 
+# The default for "busy" below, which is called often with (text, how much is done, how much there is in all).
+# With --watch it keeps the window going, because nothing else can happen there while the model learns or is tested.
+def not_watching(text, done, total):
+    pass
+
 # Improves the model with one round of steps. Returns the average entropy (how undecided the model is)
 # and the last KL divergence (how far the model moved from the one that played the round).
-def update(model, optimizer, data, entropy_bonus):
+def update(model, optimizer, data, entropy_bonus, busy=not_watching):
     entropies = []
-    for _ in range(EPOCHS):
-        for batch in torch.randperm(len(data[0])).split(BATCH_SIZE):
+    for epoch in range(EPOCHS):
+        for number, batch in enumerate(torch.randperm(len(data[0])).split(BATCH_SIZE)):
+            busy("Learning from this round", epoch * len(data[0]) + number * BATCH_SIZE, EPOCHS * len(data[0]))
             layers, masks, actions, old_log_chances, advantages, targets = (part[batch] for part in data)
             scores, values = model(layers, masks)
             log_chances = scores.log_softmax(1)
@@ -144,7 +162,7 @@ def update(model, optimizer, data, entropy_bonus):
 
 # Plays one level for each seed, and returns the win rate and the average reward
 @torch.no_grad()
-def test_model(model, seeds, level, best_move=False):
+def test_model(model, seeds, level, best_move=False, busy=not_watching):
     # A generator of its own keeps the test repeatable, and leaves the randomness of training alone
     generator = torch.Generator().manual_seed(0)
     playing = []
@@ -154,6 +172,7 @@ def test_model(model, seeds, level, best_move=False):
     
     wins, total = 0, 0.0
     while playing:
+        busy("Testing on new levels", len(seeds) - len(playing), len(seeds))
         layers = torch.from_numpy(np.stack([layers for _, layers in playing]))
         masks = torch.from_numpy(np.stack([env.action_masks() for env, _ in playing]))
         scores, _ = model(layers, masks)
@@ -171,8 +190,8 @@ def test_model(model, seeds, level, best_move=False):
     return wins / len(seeds), total / len(seeds)
 
 # Tests on every kind of level, so that all runs can be compared
-def test_levels(model):
-    return {level: test_model(model, TEST_SEEDS, level) for level in (RANDOM_LEVEL, "level_1")}
+def test_levels(model, busy=not_watching):
+    return {level: test_model(model, TEST_SEEDS, level, busy=busy) for level in (RANDOM_LEVEL, "level_1")}
 
 def describe(scores):
     return ", ".join(f"{level} wins {wins:.0%} (reward {reward:.2f})" for level, (wins, reward) in scores.items())
@@ -183,7 +202,7 @@ def copy_weights(model):
 
 # Starts a new run, or continues the one at resume_path. Without steps, a run that was stopped early finishes its plan.
 # "say" prints how it is going, or reports it to train_several.
-def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS, say=say):
+def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=None, folder=MODELS, say=say, watch=False):
     run = read_run(resume_path) if resume_path else None
     path = resume_path or new_run_path(folder)
     level = level or (run["level"] if run else RANDOM_LEVEL)
@@ -200,6 +219,12 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
     model = PlantModel(layers=len(games.layers[0]), choices=envs[0].choices)
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, eps=1e-5)
     round_size = ROUND_STEPS * number_of_games
+    busy = not_watching
+    if watch:
+        # Imported here because training doesn't need a window
+        from display.watch import TrainingWindow
+        games.window = TrainingWindow(path.stem, games, ROUND_STEPS)
+        busy = games.window.busy
     
     if run:
         if run["settings"] != model.settings:
@@ -209,7 +234,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
             optimizer.load_state_dict(run["optimizer"])
         # The levels may have changed since it was saved, so test its best model again
         print(f"Resuming {path.stem}. Testing its best model first...", flush=True)
-        run["picked"] = test_model(load_model(run), PICK_SEEDS, level)
+        run["picked"] = test_model(load_model(run), PICK_SEEDS, level, busy=busy)
         print(f"  {describe({level: run['picked']})}", flush=True)
     else:
         run = {
@@ -246,13 +271,16 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
     say(f"{path.stem}: {sum(p.numel() for p in model.parameters()):,} weights, {rounds} rounds of {round_size} steps. Press Ctrl+C to stop and save.",
         name=path.stem, rounds=rounds, round_size=round_size, state="playing")
     
+    entropy = None
     for i in range(1, rounds + 1):
+        if watch:
+            games.window.start_round(i, rounds, run["steps"], last, entropy)
         # Smaller changes towards the end help the model settle
         progress = (run["steps"] - first) / (last - first)
         optimizer.param_groups[0]["lr"] = LEARNING_RATE * (1 - progress)
         entropy_bonus = FIRST_ENTROPY_BONUS + (LAST_ENTROPY_BONUS - FIRST_ENTROPY_BONUS) * progress
         data = play_round(model, games)
-        entropy, kl = update(model, optimizer, data, entropy_bonus)
+        entropy, kl = update(model, optimizer, data, entropy_bonus, busy)
         run["steps"] += round_size
         
         rewards, wins, seconds = np.mean(games.finished, axis=0) if games.finished else (np.nan,) * 3
@@ -264,7 +292,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
         if i % PICK_EVERY == 0 or i == rounds or stopping:
             say(state="testing new levels")
             # The best model is picked on the level it trains on
-            score = test_model(model, PICK_SEEDS, level)
+            score = test_model(model, PICK_SEEDS, level, busy=busy)
             best = run["picked"] is None or score > run["picked"]
             if best:
                 # The old test scores belong to the previous best model
@@ -278,7 +306,9 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
             break
     
     say("Testing the best model for the leaderboard...", state="leaderboard test")
-    run["scores"] = test_levels(load_model(run))
+    run["scores"] = test_levels(load_model(run), busy)
+    if watch:
+        games.window.close()
     save()
     signal.signal(signal.SIGINT, previous_handler)
     result = f"Saved {path}\n  best model: {describe(run['scores'])}\n  all models: {path.parent / LEADERBOARD}"
@@ -338,6 +368,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, help="the same number repeats the same training run, if --threads and --envs are the same too (default: the number of the run)")
     parser.add_argument("--envs", type=int, default=GAMES, help="games played side by side")
     parser.add_argument("--runs", type=int, default=1, help="train this many new runs side by side, and show their average and worst")
+    parser.add_argument("--watch", action="store_true", help="show all the games in a window while training, which makes it slower")
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use, shared by all runs")
     parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
                         help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")
@@ -346,6 +377,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.runs > 1 and (args.resume is not None or args.seed is not None or args.rank):
         parser.error("--runs only starts new runs, so it can't be combined with --resume, --seed or --rank")
+    
+    if args.watch and args.rank:
+        parser.error("--watch shows the training, so it can't be combined with --rank")
     
     torch.set_num_threads(args.threads)
     if args.rank:
@@ -356,9 +390,11 @@ if __name__ == "__main__":
             options += ["--steps", str(args.steps)]
         if args.level:
             options += ["--level", args.level]
+        if args.watch:
+            options.append("--watch")
         train_several(args.runs, options)
     else:
         resume_path = None
         if args.resume is not None:
             resume_path = find_run(args.resume) if args.resume else latest_run()
-        train(args.steps, args.seed, args.envs, args.level, resume_path, say=report if args.report else say)
+        train(args.steps, args.seed, args.envs, args.level, resume_path, say=report if args.report else say, watch=args.watch)
