@@ -10,7 +10,8 @@
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
     "strong_damage": 45,
-    "max_count": 5
+    "max_count": 5,
+    "plant_food": { "damage": 400, "far_damage": 200, "seconds": 1 }
   },
   "celerystalker": {
     "display_name": "Celery Stalker",
@@ -23,7 +24,8 @@
     "target": "zombies_behind_it",
     "count": 0,
     "max_count": 6,
-    "on_pad": false
+    "on_pad": false,
+    "plant_food": { "copies": 3 }
   },
   "thymewarp": {
     "display_name": "Thyme Warp",
@@ -38,7 +40,8 @@
     "sun_cost": 50,
     "seed_recharge_time": 20,
     "max_health": 600,
-    "stun_time": 1
+    "stun_time": 1,
+    "plant_food": { "stun_time": 7.5 }
   },
   "sporeshroom": {
     "display_name": "Spore-shroom",
@@ -51,7 +54,8 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "lobbed": true,
-    "night": true
+    "night": true,
+    "plant_food": { "shots": 3, "damage": 1800 }
   },
   "intensivecarrot": {
     "display_name": "Intensive Carrot",
