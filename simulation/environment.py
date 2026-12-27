@@ -119,7 +119,8 @@ class training_environemnt(gym.Env):
             tiles = {}
             for plant in game.chosen:
                 if game.is_ready(plant):
-                    kind = tuple(game.plant_types[plant][name] for name in ("fits", "swims", "on_land", "on_pad"))
+                    stats = game.plant_types[plant]
+                    kind = stats["fits"], stats["swims"], stats["on_land"], stats["on_pad"]
                     if kind not in tiles:
                         tiles[kind] = game.tiles_for(plant)
                     allowed[:, :, plant + 1] = tiles[kind]

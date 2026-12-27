@@ -249,9 +249,13 @@ class Game:
         rule = self.plant_types[plant_type]["fits"]
         return rule(self, row, col) if rule else self.is_free(row, col)
 
-    # The same for every tile at once
+    # The same for every tile at once. The AI asks for this in every step, so it skips what only matters with water.
     def tiles_for(self, plant_type):
-        return [[self.fits(row, col, plant_type) for col in range(self.cols)] for row in range(self.rows)]
+        rule = self.plant_types[plant_type]["fits"] or Game.is_free
+        tiles = [[rule(self, row, col) for col in range(self.cols)] for row in range(self.rows)]
+        if self.tide_line:
+            tiles = [[free and self.can_stand(row, col, plant_type) for col, free in enumerate(line)] for row, line in enumerate(tiles)]
+        return tiles
 
     def can_place(self, row, col, plant_type):
         return self.status == PLAYING and self.is_ready(plant_type) and self.fits(row, col, plant_type)
@@ -714,6 +718,8 @@ class Game:
             self.show_area(stats["effect"] or "blast", zombie.row, col, 1, 1, 1)
     
     def _update_zombies(self):
+        # From here to the right edge of the lawn there is water
+        shore = self.cols - self.tide
         for zombie in self.zombies:
             if zombie.poisoned:
                 zombie.poisoned -= 1
@@ -749,7 +755,7 @@ class Game:
             
             plant = self.grid[zombie.row][int(zombie.x)] if 0 <= zombie.x < self.cols else None
             # They can only eat a Lily Pad while it floats and nothing stands on it
-            if plant is None and self.cols - self.tide <= zombie.x < self.cols:
+            if plant is None and shore <= zombie.x < self.cols:
                 plant = self.pads[zombie.row][int(zombie.x)]
             if plant is not None:
                 rules = self.plant_types[plant.type]
