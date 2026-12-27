@@ -83,3 +83,11 @@ g=new(B(2,4.5,still=False)); p=put(g,2,4,'guacodile'); p.timer=9999; g.tick(); x
 stats('pepperpult',200,20,300)
 a,b,c,d=zs=[B(2,4.5),B(1,5.5),B(3,3.5),B(2,6.5)]; g=new(*zs); [g.freeze(z,99) or g.chill(z,99) for z in zs]; p=put(g,2,1,'pepperpult'); run(g,2.5); ok(f'pepper-pult: 50, and 10 splash in 3x3 {lost(*zs)}',lost(*zs)==[50,10,10,0]); ok('melts ice and chill where it hits',[z.frozen+z.chilled>0 for z in zs]==[False]*3+[True])
 g=new(B(2,4.5)); ok('every 2.9 s',gaps(g,put(g,2,1,'pepperpult'))=={2.9})
+
+stats('chardguard',75,15,1500)
+a,b,c,d,e=zs=[B(2,4.98,still=False),B(2,5.5),B(2,6.2),B(2,3.5),B(1,5)]; x=[z.x for z in zs]; g=new(*zs); p=put(g,2,4,'chardguard'); g._sort_zombies(); g.plant_types[p.type]['act'](g,p); ok('chard guard: throws all zombies in front back 3.125 tiles, and no others',[round(z.x-y,3) for z,y in zip(zs,x)]==[3.125,3.125,0,0,0] and p.count==2 and g.look(p)==1)
+z=B(2,3.9,still=False); g=new(z); p=put(g,2,3,'chardguard'); times=[]
+for _ in range(600):
+    before=z.x; g.tick()
+    if z.x>before: times.append(round(z.x-before,3))
+ok(f'three times (minus one step of walking), then it is a wall that gets eaten {times}',times==[3.105]*3 and p.count==0 and z.eating)

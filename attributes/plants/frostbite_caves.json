@@ -13,5 +13,16 @@
     "lobbed": true,
     "thaws": true,
     "effect": "flames"
+  },
+  "chardguard": {
+    "display_name": "Chard Guard",
+    "sun_cost": 75,
+    "seed_recharge_time": 15,
+    "max_health": 1500,
+    "attack_interval": 1,
+    "target": "all_zombies_in_front",
+    "knockback": 3.125,
+    "count": 3,
+    "max_count": 3
   }
 }
