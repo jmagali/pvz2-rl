@@ -4,10 +4,15 @@ The plan the plants were built from. `attributes/plants/GUESSES.md` lists what i
 
 (G) marks a guess or an interpretation: the wiki does not state it. Everything else was read on the plant's wiki page.
 All plants: recharge 5 s and toughness 300 unless noted. Sun = cost. "Every n s" = attack interval. Where the wiki gives a range (2.85-3 s) use the middle, rounded to 0.1 s.
-No Plant Food, no upgrades, no flying zombies, no machines, no ice blocks in our game: ignore those parts.
+No upgrades. The first list was made before our game had plant food, flying zombies, machines and ice, so it leaves out those parts.
 JSON key = name in lower case without spaces or punctuation (`akee`, like the existing `bonkchoy` and `iceberglettuce`).
 
-Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Blover, E.M.Peach, Tile Turnip (they only act on things our game does not have).
+Added later, when our game had machines, flying zombies and power tiles:
+- magnifyinggrass (far_future): sun 50. Waits for a click, which costs 50 sun: 550 to the first zombie in its lane. Graves and others that stop shots stop it too. No reload time is given (G: 0.5 s). Plant food: 300 a second to the first zombie for 3 s, and 0.15 s longer for each plant that makes sun.
+- blover (far_future): sun 50. Used up at once: blows away all zombies in the air, also thrown and swinging ones and the passenger of a Bug Zombie (G). Lost Pilots only fall down. No plant food effect.
+- empeach (far_future): sun 25, recharge 25. Used up at once: stops all machines in 5x5 without the corners for 10 s, and 20 s if they are slowed. Doesn't start again for ones that already stand still. Machines: Zombie Bull, Rodeo Legend, Shield Zombie, Bug Bot Imp, Robo-Cone, Disco-tron 3000, Mecha-Football and Gargantuar Prime. No plant food effect.
+- tileturnip (far_future): recharge 10. Used up at once and leaves a power tile, also under a plant. The first is free, then 250, 500 and so on up to 8000. More than 9900 isn't possible, so 7 in a level. Not on power tiles, gold tiles, mold or endangered plants. Doesn't work under water. No plant food effect.
+- bananalauncher (big_wave_beach): sun 500. Waits for a click and then a target anywhere: 1200 to a 3x1 area (G: in one row), every 20 s. Nothing stops it. Not in a minecart. Plant food: four bananas at random zombies, and then it reloads.
 
 ## Group A: players_house, wild_west, far_future (12)
 - potatomine (players_house): sun 25, recharge 20. Arms in 14 s, then explodes when a zombie touches it: 1800 to all zombies on its tile, used up. Zombies can eat it before it is armed.

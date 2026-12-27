@@ -1,5 +1,6 @@
 # Graves: where they are, what hurts them, and what the AI and a person can do with them
 import sys; sys.path.insert(0,'.')
+from simulation import challenges; challenges.SPECIAL_LEVELS=0 # Only normal levels
 import numpy as np
 import pygame
 from simulation import levels

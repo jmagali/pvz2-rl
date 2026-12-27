@@ -1,0 +1,49 @@
+{
+  "ancient_egypt": [
+    { "plants": [ "sunflower", "wallnut", "potatomine", "peashooter", "bloomerang", "gravebuster" ], "choice": 0 },
+    { "plants": [ "sunflower", "cabbagepult", "iceberglettuce", "gravebuster" ], "choice": 0 }
+  ],
+  "pirate_seas": [
+    { "plants": [ "peashooter", "repeater", "iceberglettuce", "spikeweed", "springbean", "wallnut" ], "choice": 0 },
+    { "plants": [ "sunflower", "iceberglettuce", "kernelpult", "spikeweed", "cherrybomb" ], "choice": 0 }
+  ],
+  "wild_west": [
+    { "plants": [ "sunflower", "wallnut", "splitpea", "chilibean", "lightningreed", "wintermelon" ], "choice": 0 },
+    { "plants": [ "sunflower", "potatomine", "bloomerang", "iceberglettuce", "repeater", "wintermelon" ], "choice": 0 }
+  ],
+  "far_future": [
+    { "plants": [ "sunflower", "peashooter", "laserbean", "blover", "bonkchoy", "wallnut" ], "choice": 0 },
+    { "plants": [ "sunflower", "twinsunflower", "magnifyinggrass", "infinut", "empeach", "iceberglettuce" ], "choice": 0 }
+  ],
+  "dark_ages": [
+    { "plants": [ "sunshroom", "sunbean", "fumeshroom", "wallnut", "hypnoshroom", "gravebuster" ], "choice": 0 },
+    { "plants": [ "iceberglettuce", "kernelpult", "sunshroom", "fumeshroom", "peanut" ], "choice": 0 }
+  ],
+  "big_wave_beach": [
+    { "plants": [ "sunflower", "peashooter", "wallnut", "lilypad", "tanglekelp" ], "choice": 2 },
+    { "plants": [ "sunflower", "wallnut", "potatomine", "lilypad", "bowlingbulb" ], "choice": 2 },
+    { "plants": [ "sunshroom", "lilypad", "iceberglettuce", "kernelpult", "guacodile" ], "choice": 2 },
+    { "plants": [ "twinsunflower", "lilypad", "wallnut", "bonkchoy", "bananalauncher" ], "choice": 2 },
+    { "plants": [ "lilypad", "homingthistle", "wallnut", "tanglekelp", "sunbean" ], "choice": 0 }
+  ],
+  "frostbite_caves": [
+    { "plants": [ "sunflower", "pepperpult", "hotpotato", "tallnut", "spikeweed" ], "choice": 2 },
+    { "plants": [ "sunshroom", "threepeater", "chilibean", "hotpotato", "chardguard" ], "choice": 2 },
+    { "plants": [ "hurrikale", "bloomerang", "splitpea", "pepperpult", "chardguard", "hotpotato", "sunflower" ], "choice": 0 }
+  ],
+  "lost_city": [
+    { "plants": [ "sunflower", "lavaguava", "akee" ], "choice": 0 }
+  ],
+  "neon_mixtape_tour": [
+    { "plants": [ "peashooter", "phatbeet", "celerystalker", "iceberglettuce", "stunion", "sunflower" ], "choice": 0 },
+    { "plants": [ "sunshroom", "celerystalker", "thymewarp" ], "choice": 0 },
+    { "plants": [ "sunshroom", "sporeshroom", "wallnut", "intensivecarrot" ], "choice": 0 }
+  ],
+  "jurassic_marsh": [
+    { "plants": [ "sunshroom", "primalpeashooter", "iceberglettuce", "perfumeshroom" ], "choice": 0 },
+    { "plants": [ "primalpeashooter", "primalsunflower", "primalpotatomine" ], "choice": 0 },
+    { "plants": [ "primalsunflower", "primalpeashooter", "primalpotatomine", "perfumeshroom" ], "choice": 0 },
+    { "plants": [ "splitpea", "sunshroom", "primalpeashooter" ], "choice": 0 },
+    { "plants": [ "threepeater", "stallia", "primalpeashooter", "perfumeshroom", "primalsunflower", "primalpotatomine" ], "choice": 0 }
+  ]
+}

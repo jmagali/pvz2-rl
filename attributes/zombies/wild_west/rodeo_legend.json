@@ -4,5 +4,6 @@
   "speed": "stiff",
   "share": 1,
   "from": 0.6,
-  "most": 1
+  "most": 1,
+  "machine": true
 }

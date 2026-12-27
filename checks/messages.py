@@ -1,6 +1,7 @@
 # The big messages before and during waves
 import sys; sys.path.insert(0,'.')
 import pygame; from display import renderer
+from simulation import challenges; challenges.SPECIAL_LEVELS=0 # Only normal levels
 from simulation.game import *; from simulation.environment import *; from display.window import Window
 def ok(name,good): print('ok  ' if good else 'FAIL',name)
 HUGE,FINAL='A huge wave of zombies is approaching!','Final wave!'

@@ -3,5 +3,6 @@
   "max_health": 500,
   "share": 6,
   "from": 0.3,
-  "most": 2
+  "most": 2,
+  "machine": true
 }

@@ -32,5 +32,48 @@
     "max_health": 2000,
     "heal_time": 15,
     "plant_food": { "field_health": 10000, "field_blows": 7 }
+  },
+  "magnifyinggrass": {
+    "display_name": "Magnifying Grass",
+    "sun_cost": 50,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 550,
+    "attack_interval": 0.5,
+    "projectile_speed": 6,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "manual": true,
+    "fire_cost": 50,
+    "plant_food": { "damage_per_second": 300, "seconds": 3, "seconds_per_sun_plant": 0.15 }
+  },
+  "blover": {
+    "display_name": "Blover",
+    "sun_cost": 50,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "range": "everywhere",
+    "target": "all_zombies_in_the_air",
+    "single_use": true
+  },
+  "empeach": {
+    "display_name": "E.M.Peach",
+    "sun_cost": 25,
+    "seed_recharge_time": 25,
+    "max_health": 300,
+    "range": "close",
+    "target": "all_machines_in_area",
+    "off_time": 10,
+    "single_use": true
+  },
+  "tileturnip": {
+    "display_name": "Tile Turnip",
+    "sun_cost": 0,
+    "next_cost": 250,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "range": null,
+    "target": null,
+    "single_use": true
   }
 }

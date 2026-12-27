@@ -1,5 +1,5 @@
 """What plant food does to several plants."""
-from simulation.pieces import TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+from simulation.pieces import Obstacle, TICK_SECONDS, to_ticks, ZOMBIE_WIDTH
 
 # How much bigger giant shots are drawn
 GIANT = 2.4
@@ -85,7 +85,8 @@ def rain(game, plant, targets, impact):
         game.show("falling_shot", target.x - 0.2, target.row, 1, 1, FALL_SECONDS).type = plant.type
     yield from wait(FALL_SECONDS)
     for target in targets:
-        if target.health > 0:
+        # A grave or ice can be gone by now without damage, for example because of Grave Buster
+        if target.health > 0 and (not isinstance(target, Obstacle) or target in game.obstacles):
             impact(target)
 
 # Hurts one zombie, grave or block of ice, and everything around it for less

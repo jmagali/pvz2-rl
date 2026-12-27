@@ -9,6 +9,10 @@ from learning.model import to_layers
 import pygame
 from display import renderer
 from display.window import Window
+from simulation import challenges
+
+# Only normal levels
+challenges.SPECIAL_LEVELS = 0
 
 def ok(name, good):
     print("ok  " if good else "FAIL", name)
@@ -340,6 +344,11 @@ ok("a zombie bites the potato first, but one alone is too slow to stop it", pota
 (potato, ice), frozen, whole = crowd(2)
 ok("two zombies eat it in time, and the ice stays", potato is None and ice and frozen and whole)
 
+# Takes away sliders and frozen plants, which could be on any tile
+def clear(game):
+    game.tiles, game.ice, game.elements, game.zombies = {}, {}, [], []
+    game.grid = [[None] * game.cols for _ in range(game.rows)]
+
 env = training_environemnt(level="random")
 for seed in range(1000):
     env.reset(seed=seed)
@@ -349,6 +358,7 @@ game = env.game
 ok("the AI can bring it to a cold level", env.action_masks()[env.first_choose_action + POTATO])
 game.chosen = [game.plant_names.index("sunflower"), POTATO]
 game.start()
+clear(game)
 game.place(2, 4, game.chosen[0])
 action = 1 + (2 * 9 + 4) * env.choices + POTATO + 1
 early = env.action_masks()[action]
@@ -371,6 +381,7 @@ seen = env.get_observations()
 ok("a cold level is announced before choosing plants", seen["cold"][0] == 1 and not seen["windy_rows"].any())
 [game.choose(game.plant_names.index(name)) for name in ("sunflower", "wallnut", "peashooter")]
 game.start()
+clear(game)
 game.spawns, game.next_spawn = [{"time": 99999, "zombie": "basic"}], 0
 game.winds = [{"time": 5, "rows": [1, 2]}, {"time": 6, "rows": [0, 1, 2, 3, 4]}]
 game.sun = 9999

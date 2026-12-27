@@ -25,6 +25,7 @@ def act(game, zombie, time):
     zombie.timer -= 1
     if zombie.timer <= 0:
         game.lose(plant)
+        game.plants_lost += 1
         return fly_back(game, zombie, owner)
     return True
 

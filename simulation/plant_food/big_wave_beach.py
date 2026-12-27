@@ -1,4 +1,5 @@
 """What plant food does to the plants from Big Wave Beach. See plant_food/__init__.py."""
+from simulation.pieces import to_ticks
 from simulation.plant_food.shared import column, everyone, giant_shot, pick, wait
 
 # Only throws them while there is something in its row. They bounce on like its other bulbs.
@@ -36,7 +37,16 @@ def pull_under(game, plant, food):
         game.damage(zombie, food["damage"] if game.zombie_types[zombie.name]["smash"] else zombie.health)
         game.show("splash", zombie.x - 0.2, zombie.row, 1, 1)
 
+# Bananas for zombies that are picked at random, which can be the same one twice. Then it has to load again.
+def bananas(game, plant, food):
+    targets = everyone(game)
+    if targets:
+        for i in game.rng.integers(len(targets), size=food["shots"]):
+            game.plant_types[plant.type]["aimed"](game, plant, targets[i].row, column(game, targets[i]))
+    plant.timer = to_ticks(game.plant_types[plant.type]["attack_interval"])
+
 RULES = {
+    "bananalauncher": bananas,
     "bowlingbulb": plasma_bulbs,
     "guacodile": small_copies,
     "lilypad": more_pads,

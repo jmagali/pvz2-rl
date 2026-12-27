@@ -8,5 +8,6 @@
   "smash": 1500,
   "most": 2,
   "smash_time": 0.75,
-  "immune": ["poison"]
+  "immune": ["poison"],
+  "machine": true
 }

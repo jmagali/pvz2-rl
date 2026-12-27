@@ -4,25 +4,29 @@ import importlib.util
 from pathlib import Path
 import numpy as np
 from simulation.attributes import LEVEL_WORLDS,SHARED
+from simulation import challenges
+from simulation.challenges import CHALLENGES
 from simulation.elements import ELEMENTS
 from simulation.game import *
 
 def ok(name,good): print('ok  ' if good else 'FAIL',name)
+KINDS=ELEMENTS|CHALLENGES
 
 class Lawn:
     """An endless level in the world of a zombie, without zombies of its own, and with every plant and enough sun."""
     def __init__(self,world,jam=None,tide=None,seed=0,elements=None):
-        g=self.game=Game(5,9,np.random.default_rng(seed),world); g.choose(0); g.start(); g.chosen=list(range(len(g.plant_names)))
+        share,challenges.SPECIAL_LEVELS=challenges.SPECIAL_LEVELS,0
+        g=self.game=Game(5,9,np.random.default_rng(seed),world); challenges.SPECIAL_LEVELS=share; g.choose(0); g.start(); g.chosen=list(range(len(g.plant_names)))
         g.spawns,g.next_spawn,g.winds,g.waves=[{'time':99999,'zombie':'basic'}],0,[],[{'time':0,'flag':False}]
         g.graves,g.rising_graves,g.next_tides={},[],[]; g.level['sky_sun_amount']=0
         if 'jams' in g.level: g.level['jams']=[{'time':0,'jam':jam or 'eight_bit'}]
         if 'water' in g.level: g.tide=tide if tide is not None else 0; g.tide_line=7
         # Only these special things of the worlds, as {name: what the level says about it}
-        for name in ELEMENTS: g.level.pop(name,None)
+        for name in KINDS: g.level.pop(name,None)
         g.level.pop('ambushes',None); g.tiles,g.ground,g.elements={},{},[]
         for name,data in (elements or {}).items():
-            g.level[name]=data; g.elements.append(ELEMENTS[name])
-            if ELEMENTS[name]['start']: ELEMENTS[name]['start'](g)
+            g.level[name]=data; g.elements.append(KINDS[name])
+            if KINDS[name]['start']: KINDS[name]['start'](g)
         g.sun=9999
     def add(self,name,row=2,x=None): return self.game.add_zombie(name,row,x,summoned=False)
     # Without the check for free tiles, so that plants can also stand in water

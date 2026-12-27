@@ -4,5 +4,6 @@
   "share": 2,
   "from": 0.5,
   "most": 1,
-  "immune": ["poison"]
+  "immune": ["poison"],
+  "machine": true
 }

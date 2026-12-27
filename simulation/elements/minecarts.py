@@ -10,7 +10,8 @@ LENGTHS = {5: 6, 4: 1, 3: 2, 2: 1}
 
 def make(rng, level, rows, cols, zombie_types):
     level["minecarts"] = []
-    for col in sorted(int(col) for col in rng.choice(cols, min(pick(rng, CARTS), cols), replace=False)):
+    free = [col for col in range(cols) if not any(tile[1] == col for tile in level.get("taken", []))]
+    for col in sorted(int(col) for col in rng.choice(free, min(pick(rng, CARTS), len(free)), replace=False)):
         length = min(pick(rng, LENGTHS), rows)
         first = int(rng.integers(rows - length + 1))
         level.setdefault("taken", []).extend([row, col] for row in range(rows))

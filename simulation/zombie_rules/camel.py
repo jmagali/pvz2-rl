@@ -4,9 +4,11 @@
 GAP = 0.8
 LINK = 1.1
 
-# The other camels in its row that belong to the same group
+# The other camels in its row that belong to the same group. A dead one belongs to nobody.
 def linked(game, zombie):
     camels = sorted((z for z in game.in_row[zombie.row] if z.name == zombie.name and z.health > 0), key=lambda z: z.x)
+    if zombie not in camels:
+        return [], []
     place, first, last = camels.index(zombie), 0, len(camels)
     for i in range(1, len(camels)):
         if camels[i].x - camels[i - 1].x > LINK:
@@ -22,7 +24,7 @@ def spawned(game, zombie):
     zombie.x = max(others, default=zombie.x - GAP) + GAP
 
 def act(game, zombie, time):
-    ahead, _ = linked(game, zombie) if zombie in game.in_row[zombie.row] else ([], [])
+    ahead, _ = linked(game, zombie)
     if any(other.eating or other.frozen or other.stunned for other in ahead):
         zombie.eating = False
         return True
@@ -36,8 +38,6 @@ def held(game, zombie):
     share(game, zombie)
 
 def share(game, zombie):
-    if zombie not in game.in_row[zombie.row]:
-        return
     for group in linked(game, zombie):
         for other in group:
             other.frozen, other.stunned = max(other.frozen, zombie.frozen), max(other.stunned, zombie.stunned)
@@ -47,7 +47,7 @@ def share(game, zombie):
 def look(game, zombie):
     if zombie.health <= 170:
         return 3
-    ahead, behind = linked(game, zombie) if zombie in game.in_row[zombie.row] else ([], [])
+    ahead, behind = linked(game, zombie)
     return 0 if not ahead else 1 if behind else 2
 
 RULES = {"spawned": spawned, "act": act, "held": held, "cooled": cooled, "look": look}
