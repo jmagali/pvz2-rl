@@ -3,6 +3,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
+from simulation.levels import NIGHT_SHARE
 from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
@@ -33,10 +34,12 @@ AI_CAN_DIG = False
 WAIT = 0
 
 class training_environemnt(gym.Env):
-    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
+    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1", night_share: float = NIGHT_SHARE):
         super().__init__()
         # A name from levels.json, or RANDOM_LEVEL for a different level every game
         self.level = level
+        # How many of the random levels are at night. Only training changes it.
+        self.night_share = night_share
         
         # Constants
         self.rows = rows
@@ -215,7 +218,7 @@ class training_environemnt(gym.Env):
     # Sets up a fresh environment
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.game = Game(self.rows, self.cols, self.np_random, self.level)
+        self.game = Game(self.rows, self.cols, self.np_random, self.level, self.night_share)
         self.steps = 0
         self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}

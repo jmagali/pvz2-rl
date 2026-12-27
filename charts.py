@@ -1,5 +1,7 @@
 """Draws the .csv files of the runs in models/ as one web page, to follow a run and to compare several.
 
+It also shows which plants the AI brought and planted, and what happened in each game. See learning/games.py.
+
 The page needs no internet and nothing installed. Its layout and code are in display/charts_template.html, and
 this file only fills in the numbers.
 """
@@ -11,14 +13,17 @@ import math
 import time
 import webbrowser
 from pathlib import Path
-from simulation.game import RANDOM_LEVEL
+from simulation.game import RANDOM_LEVEL, load_attributes
 from ppo import MAX_KL, PICK_SEEDS
+from learning.games import games_path, read_games
 from learning.runs import HISTORY, MODELS, fits_game, read_run, replace_file
 
 TEMPLATE = Path(__file__).parent / "display" / "charts_template.html"
 PAGE = "charts.html"
 # Different looks for a line: 8 colours, each with 3 kinds of dashes and dots. Must match the template.
 LOOKS = 24
+# A run plays thousands of training games. The page only gets the latest of them, or it would become slow to open.
+TRAINING_GAMES = 2000
 # With --watch: how often the files are read again, and how often the page loads itself again
 WATCH_SECONDS = 10
 RELOAD_SECONDS = 20
@@ -68,6 +73,7 @@ def read_model(path, known):
             wins, _ = run["scores"].get(RANDOM_LEVEL, (None, None))
             known[path] = changed, {
                 "level": run["level"], "score": wins, "fits": fits_game(run), "planned": run["schedule"][1],
+                "test_games": run["test_games"],
                 "history": to_columns([dict(zip(HISTORY, row)) for row in run["history"]])
             }
     except Exception:
@@ -75,6 +81,17 @@ def read_model(path, known):
         if path not in known:
             print(f"Can't read {path.name}, so its leaderboard score is left out")
     return known[path][1] if path in known else None
+
+# The latest training games of a run, and how many it played in all. Only reads the file again when it has changed.
+def read_training(path, known):
+    file = games_path(path)
+    try:
+        changed = file.stat().st_mtime if file.exists() else None
+        if file not in known or known[file][0] != changed:
+            known[file] = changed, read_games(path, TRAINING_GAMES)
+    except (OSError, ValueError) as error:
+        print(f"Can't read {file.name}, so its games are left out: {error}")
+    return known[file][1] if file in known else ([], 0)
 
 # A run keeps its look when others are added, deleted or hidden, because it comes from the number in its name
 def choose_looks(names):
@@ -100,14 +117,17 @@ def read_folder(folder, known):
         if model and not history["steps"]:
             # The .pt file remembers the same numbers
             history = model["history"]
-        runs.append({"name": name, "look": looks[name], "history": history} |
+        training, played = read_training(model_path, known)
+        runs.append({"name": name, "look": looks[name], "history": history, "training_games": training, "played": played,
+                     "test_games": model["test_games"] if model else []} |
                     {key: model[key] if model else None for key in ("level", "score", "fits", "planned")})
     return runs
 
 def write_page(folder, runs, chosen, watching):
     data = {
         "runs": runs, "chosen": chosen, "reload": RELOAD_SECONDS if watching else 0, "folder": str(folder),
-        "written": time.strftime("%Y-%m-%d %H:%M:%S"), "levels": len(PICK_SEEDS), "max_kl": MAX_KL
+        "written": time.strftime("%Y-%m-%d %H:%M:%S"), "levels": len(PICK_SEEDS), "max_kl": MAX_KL,
+        "plants": {name: stats["display_name"] for name, stats in load_attributes("plants").items()}
     }
     # "</script>" inside a name would end the script early
     text = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")

@@ -11,17 +11,44 @@ def draw_phat_beet(canvas):
     pygame.draw.ellipse(canvas, "#B8437C", (48, 82, 40, 22))
     draw_eyes(canvas, (78, 114, 17), (122, 114, 17))
 
-# "hidden" is 1 while it waits below the ground for zombies to pass
+# One of its hollow outer stalks, as a bent band with a light inside. The points go from the ground to the tip.
+def draw_celery_stalk(canvas, outside, inside, tip):
+    pygame.draw.polygon(canvas, "#3F9A1E", outside)
+    pygame.draw.polygon(canvas, "#2A6B14", inside)
+    pygame.draw.ellipse(canvas, "#D9F2A6", tip)
+    pygame.draw.ellipse(canvas, "#2A6B14", pygame.Rect(tip).inflate(-14, -8))
+
+# Two pale heads between two stalks. "hidden" is 1 while it waits below the ground for zombies to pass.
 def draw_celery_stalker(canvas, hidden=0):
-    down = 78 if hidden else 0
-    for x, y in ((62, 46), (84, 31), (112, 30), (138, 44)):
-        pygame.draw.circle(canvas, "#3F8F3A", (x, y + down), 19)
-    for x, height in ((58, 58), (142, 58), (79, 44), (121, 44), (100, 50)):
-        pygame.draw.rect(canvas, "#A9D86E", (x - 13, height + down, 26, 176 - height - down), border_radius=10)
-        pygame.draw.line(canvas, "#7DB548", (x, height + down + 12), (x, 170), 4)
-    draw_eyes(canvas, (82, 92 + down * 0.6, 16), (118, 92 + down * 0.6, 16), look=(-1, 0))
     if hidden:
-        pygame.draw.ellipse(canvas, "#7A5230", (24, 154, 152, 34))
+        # Only the tops of the heads stick out
+        pygame.draw.polygon(canvas, "#C9EE9A", [(58, 164), (56, 116), (76, 122), (104, 118), (96, 164)])
+        pygame.draw.polygon(canvas, "#DDF5C0", [(90, 166), (92, 134), (104, 126), (112, 132), (124, 122), (134, 130), (146, 132), (148, 166)])
+        draw_eyes(canvas, (66, 142, 9), (84, 142, 9), (108, 148, 10), (130, 148, 10), look=(-1, 0))
+    else:
+        draw_celery_stalk(
+            canvas, [(92, 170), (54, 152), (24, 114), (14, 70), (38, 70), (46, 104), (66, 134), (100, 158)],
+            [(90, 160), (62, 140), (40, 106), (32, 74), (38, 72), (47, 104), (67, 134), (96, 154)], (13, 60, 26, 16)
+        )
+        draw_celery_stalk(
+            canvas, [(126, 170), (146, 124), (140, 78), (122, 28), (166, 14), (180, 54), (176, 104), (148, 166)],
+            [(134, 160), (152, 122), (148, 76), (132, 34), (142, 30), (158, 76), (160, 122), (140, 160)], (118, 10, 50, 28)
+        )
+        # The tall head at the back, with a leaf that curls over
+        pygame.draw.polygon(canvas, "#7CC93A", [(54, 90), (90, 90), (100, 166), (72, 166)])
+        pygame.draw.polygon(canvas, "#C9EE9A", [(52, 106), (50, 52), (60, 34), (76, 34), (66, 46), (110, 54), (92, 84), (86, 112)])
+        draw_eyes(canvas, (57, 80, 11), (76, 78, 12), look=(-1, 0))
+        # The round one in front, with frayed hair
+        pygame.draw.ellipse(canvas, "#7CC93A", (80, 100, 74, 72))
+        pygame.draw.polygon(canvas, "#DDF5C0", [
+            (84, 142), (76, 124), (84, 118), (82, 108), (98, 98), (104, 90), (110, 95), (120, 88), (130, 94), (136, 88), (146, 102), (152, 138)
+        ])
+        draw_eyes(canvas, (102, 134, 13), (131, 132, 13), look=(-1, 0))
+        # Grumpy eyebrows
+        for start, end in (((44, 64), (64, 71)), ((68, 70), (90, 60)), ((86, 116), (112, 124)), ((121, 124), (147, 114))):
+            pygame.draw.line(canvas, "#2A6B14", start, end, 6)
+    for x, y, width in ((50, 166, 34), (118, 166, 38), (74, 162, 34), (98, 170, 34), (66, 174, 38)):
+        pygame.draw.ellipse(canvas, "#7A5230", (x, y, width, 18))
 
 # A sprig that grows out of a sundial
 def draw_thyme_warp(canvas):

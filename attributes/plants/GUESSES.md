@@ -53,12 +53,11 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 
 ## Neon Mixtape Tour, Jurassic Marsh and Modern Day
 - Phat Beet: every 5th beat is the strong one. The count waits while no zombie is near.
-- Celery Stalker: hits every 0.5 s, all zombies that have passed it and are at most one tile further. Zombies can't eat it while it hides.
+- Celery Stalker: hits every 0.5 s, all zombies whose whole body has passed its middle and that are at most one tile further. Zombies can't eat it while it hides.
 - Thyme Warp: heals 190 health at most, because armour doesn't come back. Ice and poison stay.
 - Garlic: the zombie goes to a random neighbouring row and is stunned there for 1 second.
 - Spore-shroom: throws every 2.9 s. A new one can shoot right away.
 - Intensive Carrot: only brings back plants that zombies ate, not ones that were dug up.
-- Perfume-shroom: its Raptor kicks 1 to 5 zombies off the lawn, chosen at random.
 - Moonflower: all 8 tiles around it count as next to it.
 - Nightshade: reaches one tile ahead and prefers slapping to throwing. Its leaves are gone after three attacks without power.
 - Shadow-shroom: poisons the zombie that takes the last bite. Spread poison can spread again.

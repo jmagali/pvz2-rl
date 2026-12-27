@@ -3,7 +3,7 @@ import json
 import math
 from functools import lru_cache
 from pathlib import Path
-from simulation.levels import GRAVE_COLUMNS, random_level
+from simulation.levels import GRAVE_COLUMNS, NIGHT_SHARE, random_level
 from simulation.pieces import (
     BLAST_SECONDS, Effect, FROST_STAGES, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
     Obstacle, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, WIND_SECONDS, WIND_WARNING, ZOMBIE_WIDTH,
@@ -55,7 +55,8 @@ PLANT_DEFAULTS = {
     "revives": False,       # Whether it brings back eaten plants. The game only remembers those when it was brought along.
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
-    "needs": None,          # "graves", "water" or "wind" for plants that can only be brought to levels with those
+    # "graves", "water" or "wind" for plants that can only be brought to levels with those. No level has "dinosaurs" yet.
+    "needs": None,
     "swims": False,         # Whether it can stand in water without a Lily Pad
     "on_land": True,        # Whether it can stand on dry tiles
     "on_pad": True,         # Whether it can stand on a Lily Pad
@@ -104,7 +105,7 @@ def load_attributes(name):
     return json.loads(attributes_text(name))
 
 class Game:
-    def __init__(self, rows, cols, rng, level="level_1"):
+    def __init__(self, rows, cols, rng, level="level_1", night_share=NIGHT_SHARE):
         self.rows = rows
         self.cols = cols
         self.rng = rng
@@ -118,7 +119,7 @@ class Game:
         self.zombie_types = load_attributes("zombies")
         
         if level == RANDOM_LEVEL:
-            self.level = random_level(rng, self.zombie_types, rows)
+            self.level = random_level(rng, self.zombie_types, rows, night_share)
         else:
             self.level = load_attributes("levels")[level]
         self.spawns = sorted(self.level["spawns"], key=lambda spawn: spawn["time"])
@@ -130,6 +131,8 @@ class Game:
         self.status = CHOOSING
         # Plant numbers, in the order of the seed slots
         self.chosen = []
+        # How many times each plant was planted, by plant number
+        self.planted = {}
         self.slots = min(SEED_SLOTS, len(self.plant_types))
         self.sun = self.level["starting_sun"]
         # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
@@ -300,6 +303,7 @@ class Game:
         stats = self.plant_types[plant_type]
         self.sun -= stats["sun_cost"]
         self.recharge[plant_type] = to_ticks(stats["seed_recharge_time"])
+        self.planted[plant_type] = self.planted.get(plant_type, 0) + 1
         before = self.grid[row][col]
         plant = self.put(row, col, plant_type)
         if stats["placed"]:

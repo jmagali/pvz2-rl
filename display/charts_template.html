@@ -92,6 +92,26 @@ tbody tr:hover { background: var(--wash); }
 .summary th button:hover { color: var(--ink); }
 .summary small { color: var(--ink-2); font-size: 12px; }
 .summary .key { margin-right: 6px; }
+.games .controls { margin: 10px 0 0; }
+.games h3 { font-size: 13.5px; font-weight: 600; margin: 20px 0 2px; }
+.games td, .games th { padding: 5px 10px; }
+.games tbody tr { border-top: 1px solid var(--grid); }
+.games th button { border: 0; background: none; padding: 0; color: inherit; text-align: inherit; text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
+.games th button:hover { color: var(--ink); }
+.games .scroll { overflow: auto; max-height: 460px; margin-top: 6px; }
+.games .scroll thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.games .text { text-align: left; }
+.games td.plants { white-space: normal; min-width: 280px; }
+.games #games > tbody > tr.game { cursor: pointer; }
+.games tr.open { background: var(--wash); }
+.won { color: light-dark(#00702a, #3ecf6b); font-weight: 600; }
+.lost { color: light-dark(#b3261e, #ff8a80); font-weight: 600; }
+.detail > td { white-space: normal; text-align: left; padding: 10px 14px 16px !important; background: var(--page); }
+.lawn { width: auto; margin-top: 8px; table-layout: fixed; }
+.lawn td { width: 96px; height: 54px; border: 1px solid var(--axis); padding: 3px 5px !important; font-size: 11.5px; line-height: 1.25; white-space: normal; text-align: center; vertical-align: middle; }
+.lawn .plant { display: block; }
+.lawn .zombie { display: block; color: light-dark(#b3261e, #ff8a80); }
+.more { margin-top: 10px; }
 #tip { position: fixed; z-index: 5; max-width: 300px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--surface); font-size: 12.5px; pointer-events: none; }
 #tip[hidden] { display: none; }
 @media (max-width: 1080px) {
@@ -125,6 +145,28 @@ tbody tr:hover { background: var(--wash); }
     <h2>Numbers per run</h2>
     <p class="muted">Click a column name to sort. Hold the mouse on it to see what it means.</p>
     <div class="scroll"><table id="summary"></table></div>
+  </section>
+  <section class="card summary games">
+    <h2>Plants and games</h2>
+    <p class="muted" id="games-text"></p>
+    <div class="controls">
+      <label>Games <select id="source"></select></label>
+      <label>Kind of level <select id="kind"></select></label>
+    </div>
+    <h3>Kinds of level</h3>
+    <div class="scroll"><table id="kinds"></table></div>
+    <h3>Plants</h3>
+    <p class="muted">Click a column name to sort. Click a plant to only see the games it was brought to in the list below.</p>
+    <div class="scroll"><table id="plants"></table></div>
+    <h3>Games</h3>
+    <div class="controls">
+      <label>Result <select id="result"><option value="">all</option><option value="won">won</option><option value="lost">lost</option></select></label>
+      <label>Brought <select id="with"></select></label>
+      <span class="muted" id="games-count"></span>
+    </div>
+    <p class="muted">Click a game to see its lawn at the end, with the plants that were left and the zombies.</p>
+    <div class="scroll"><table id="games"></table></div>
+    <button class="more" id="more">Show more games</button>
   </section>
 </main>
 <div id="tip" role="tooltip" hidden></div>
@@ -185,7 +227,10 @@ const usable = DATA.runs.filter(run => run.steps.length);
 
 // ---- Choices, kept when the page loads itself again ----
 const STORE = "charts " + DATA.folder + " " + DATA.chosen.join(" ");
-const state = {chosen: {}, smoothing: 50000, average: true, sort: "last", down: true};
+const state = {chosen: {}, smoothing: 50000, average: true, sort: "last", down: true,
+  source: "test", kind: "", result: "", with: "", sortKinds: {key: "games", down: true}, sortPlants: {key: "brought", down: true}};
+// While training goes on there is no test yet
+if (!DATA.runs.some(run => run.test_games.length) && DATA.runs.some(run => run.training_games.length)) state.source = "training";
 try { Object.assign(state, JSON.parse(sessionStorage.getItem(STORE))); } catch {}
 const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 const isShown = run => state.chosen[run.name] ?? (!DATA.chosen.length || DATA.chosen.includes(run.name));
@@ -260,7 +305,7 @@ const CHARTS = [
   {key: "test_wins", title: "Test wins", main: true, height: 350, format: wholePercent, from: 0,
    text: `The share it wins of ${DATA.levels} levels it never trains on, the same ones every time. This is the most honest number. Each dot is a test.`},
   {key: "wins", title: "Training wins", height: 170, format: wholePercent, from: 0,
-   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down."},
+   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down. About half are at night, more than in the tests, so the two don't compare."},
   {key: "reward", title: "Reward", height: 170, format: value => String(+value.toFixed(2)),
    text: "Points per training game: up to 1 for the zombie health removed, plus 1 for winning or minus 1 for losing."},
   {key: "entropy", title: "Entropy: how undecided it is", height: 170, format: value => String(+value.toFixed(2)), from: 0,
@@ -647,6 +692,200 @@ function warnings() {
   return texts.join(" ");
 }
 
+// ---- Plants and games ----
+// What the AI brought and planted, and how each game went. Uses the runs that are switched on in the list.
+const SPECIAL = {night: "night", graves: "graves", water: "water", wind: "cold winds"};
+const LAWN = {rows: 5, cols: 9};
+const PAGE = 50;
+let listed = PAGE, open = null;
+const plantName = plant => DATA.plants[plant] ?? plant;
+const sum = values => values.reduce((total, value) => total + value, 0);
+
+for (const run of DATA.runs) {
+  for (const [source, games] of [["test", run.test_games], ["training", run.training_games]]) {
+    games.forEach((game, i) => {
+      game.run = run;
+      game.id = `${run.name} ${source} ${game.level ?? run.played - games.length + i + 1}`;
+      const special = game.special.filter(name => name !== "night").map(name => SPECIAL[name]);
+      game.kind = [game.special.includes("night") ? "Night" : "Day", ...special].join(", ");
+    });
+  }
+}
+
+const gamesOf = run => state.source === "training" ? run.training_games : run.test_games;
+const ofKind = game => !state.kind || game.kind === state.kind;
+
+// Fills a table with sorted rows. "columns" have a title, a value to sort by, and what to show if that is something else.
+function fillSorted(table, rows, columns, sorting, again, onRow) {
+  const column = columns.find(column => column.key === state[sorting].key) ?? columns[0], down = state[sorting].down;
+  rows.sort((a, b) => {
+    const [first, second] = [column.value(a), column.value(b)];
+    if (first == null || second == null) return (first == null) - (second == null);
+    return (first < second ? -1 : first > second ? 1 : 0) * (down ? -1 : 1);
+  });
+  table.replaceChildren();
+  const head = add(add(table, "thead"), "tr");
+  for (const item of columns) {
+    const active = item === column;
+    const cell = add(head, "th", active ? {"aria-sort": down ? "descending" : "ascending"} : {});
+    const button = add(cell, "button", {"data-tip": item.tip, "data-sort": item.key}, item.title + (active ? down ? " \u2193" : " \u2191" : ""));
+    button.addEventListener("click", () => {
+      state[sorting] = {key: item.key, down: active ? !down : !item.up};
+      save();
+      again();
+      table.querySelector(`[data-sort=${item.key}]`).focus();
+    });
+  }
+  const body = add(table, "tbody");
+  for (const row of rows) {
+    const line = add(body, "tr");
+    for (const item of columns) add(line, "td", {}, (item.show ?? String)(item.value(row)));
+    onRow?.(line, row);
+  }
+}
+
+const KINDS = [
+  {key: "kind", title: "Kind of level", value: row => row.name, up: true, tip: "What makes the level special. Night has no falling sun."},
+  {key: "games", title: "Games", value: row => row.games, show: whole, tip: "How many games of this kind there are."},
+  {key: "won", title: "Won", value: row => row.won, show: whole, tip: "How many of them it won."},
+  {key: "lost", title: "Lost", value: row => row.games - row.won, show: whole, tip: "How many of them it lost."},
+  {key: "share", title: "Wins", value: row => row.won / row.games, show: percent, tip: "The share of them it won. With few games, luck decides a lot."},
+];
+
+const optional = value => value == null ? "\u2013" : value.toFixed(1);
+const PLANTS = [
+  {key: "name", title: "Plant", value: row => plantName(row.name), up: true, tip: "Every plant that was brought to at least one of these games."},
+  {key: "brought", title: "Selected", value: row => row.games, show: whole, tip: "The number of games it was selected for, as one of the 7 plants."},
+  {key: "share", title: "Of all games", value: row => row.share, show: percent, tip: "The share of the games it was selected for."},
+  {key: "planted", title: "Planted", value: row => row.planted, show: whole, tip: "How many times it was planted, in all these games together."},
+  {key: "each", title: "Planted per game", value: row => row.planted / row.games, show: optional, tip: "How many times it was planted on average in a game it was selected for. Near 0 means it only filled a slot."},
+  {key: "in_won", title: "Per win", value: row => row.won ? row.plantedWon / row.won : null, show: optional, tip: "The same, only for the games that were won."},
+  {key: "in_lost", title: "Per loss", value: row => row.games > row.won ? (row.planted - row.plantedWon) / (row.games - row.won) : null, show: optional, tip: "The same, only for the games that were lost. These are often shorter."},
+  {key: "won", title: "Won", value: row => row.won, show: whole, tip: "Games won with this plant selected."},
+  {key: "lost", title: "Lost", value: row => row.games - row.won, show: whole, tip: "Games lost with this plant selected."},
+  {key: "wins", title: "Wins", value: row => row.won / row.games, show: percent, tip: "The share won of the games it was selected for. This doesn't prove that the plant is the reason: some are only selected for easy kinds of levels."},
+];
+
+function fillOptions(select, options, value) {
+  select.replaceChildren();
+  for (const [key, text] of options) add(select, "option", {value: key}, text);
+  select.value = value;
+}
+
+function fillGames() {
+  const all = shown.flatMap(gamesOf), kinds = new Map(), plants = new Map();
+  for (const game of all) {
+    if (!kinds.has(game.kind)) kinds.set(game.kind, {name: game.kind, games: 0, won: 0});
+    const kind = kinds.get(game.kind);
+    kind.games++;
+    kind.won += game.won;
+  }
+  // A choice that fits none of these games would only show an empty page
+  if (!kinds.has(state.kind)) state.kind = "";
+  const games = all.filter(ofKind);
+  for (const game of games) for (const plant of game.chosen) {
+    if (!plants.has(plant)) plants.set(plant, {name: plant, games: 0, won: 0, planted: 0, plantedWon: 0});
+    const row = plants.get(plant), times = game.planted[plant] ?? 0;
+    row.games++;
+    row.won += game.won;
+    row.planted += times;
+    if (game.won) row.plantedWon += times;
+  }
+  for (const row of plants.values()) row.share = row.games / games.length;
+  if (!plants.has(state.with)) state.with = "";
+  
+  const played = sum(shown.map(run => run.played)), late = sum(shown.map(run => run.training_games.length));
+  get("games-text").textContent = state.source === "training"
+    ? `The ${late < played ? `latest ${whole(late)} of ${whole(played)}` : whole(played)} training games of the runs that are switched on above. The model still changes and tries things out in these.`
+    : "The games of the leaderboard test: the best model of each run that is switched on above, on 300 levels it never trains on. Level 12 is the same level for every run.";
+  if (!all.length) get("games-text").textContent += state.source === "training"
+    ? " There are none yet. Only runs trained since this was added have them."
+    : " There are none yet. A run gets them when its training ends, and python ppo.py --rank adds them to older runs.";
+  
+  fillOptions(get("kind"), [["", "all"], ...[...kinds.keys()].sort().map(kind => [kind, kind])], state.kind);
+  const names = [...plants.keys()].sort((a, b) => plantName(a).localeCompare(plantName(b)));
+  fillOptions(get("with"), [["", "any plant"], ...names.map(plant => [plant, plantName(plant)])], state.with);
+  get("result").value = state.result;
+  
+  fillSorted(get("kinds"), [...kinds.values()], KINDS, "sortKinds", fillGames);
+  fillSorted(get("plants"), [...plants.values()], PLANTS, "sortPlants", fillGames, (line, row) => {
+    line.style.cursor = "pointer";
+    line.classList.toggle("open", row.name === state.with);
+    line.addEventListener("click", () => { state.with = state.with === row.name ? "" : row.name; listed = PAGE; save(); fillGames(); });
+  });
+  fillList(games);
+}
+
+function fillList(games) {
+  const chosen = games.filter(game => (!state.result || game.won === (state.result === "won")) && (!state.with || game.chosen.includes(state.with)));
+  // The same level of different runs together, or the latest training games first
+  if (state.source === "training") chosen.sort((a, b) => b.steps - a.steps);
+  else chosen.sort((a, b) => a.level - b.level);
+  get("games-count").textContent = `${whole(chosen.length)} games, ${whole(sum(chosen.map(game => +game.won)))} won`;
+  const table = get("games");
+  table.replaceChildren();
+  const head = add(add(table, "thead"), "tr");
+  for (const [title, name] of [[state.source === "training" ? "At step" : "Level", ""], ["Run", "text"], ["Result", "text"], ["Kind of level", "text"], ["Zombies", ""], ["Waves that came", ""], ["Time", ""], ["Sun left", ""], ["Selected, and how many times it was planted", "text"]])
+    add(head, "th", {class: name}, title);
+  const body = add(table, "tbody");
+  for (const game of chosen.slice(0, listed)) {
+    const row = add(body, "tr", {class: "game", tabindex: 0});
+    add(row, "td", {}, game.level ?? whole(game.steps));
+    const run = add(row, "td", {class: "text"});
+    drawKey(run, game.run);
+    add(run, "span", {}, game.run.name);
+    add(row, "td", {class: "text " + (game.won ? "won" : "lost")}, resultOf(game));
+    add(row, "td", {class: "text"}, game.kind);
+    for (const text of [game.zombies, `${game.wave} of ${game.waves}`, clock(game.seconds), whole(game.sun)]) add(row, "td", {}, text);
+    add(row, "td", {class: "text plants"}, game.chosen.map(plant => `${plantName(plant)} ${game.planted[plant] ?? 0}`).join(", "));
+    const toggle = () => { open = open === game.id ? null : game.id; showOpen(); };
+    row.addEventListener("click", toggle);
+    row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
+    row.game = game;
+  }
+  get("more").hidden = chosen.length <= listed;
+  showOpen();
+}
+
+const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+// A game that was cut off because it took too long has neither won nor lost, but counts as not won
+const resultOf = game => game.won ? "won" : game.cut ? "cut off" : "lost";
+
+// Shows the lawn below the game that was clicked, and hides the previous one
+function showOpen() {
+  for (const old of document.querySelectorAll(".detail")) old.remove();
+  for (const row of get("games").querySelectorAll("tr.game")) {
+    const on = row.game.id === open;
+    row.classList.toggle("open", on);
+    row.setAttribute("aria-expanded", on);
+    if (!on) continue;
+    const line = document.createElement("tr");
+    line.className = "detail";
+    row.after(line);
+    drawLawn(add(line, "td", {colspan: row.children.length}), row.game);
+  }
+}
+
+function drawLawn(parent, game) {
+  const plants = {}, zombies = {};
+  for (const [plant, tiles] of Object.entries(game.lawn)) for (const tile of tiles) (plants[tile] ??= []).push(plantName(plant));
+  for (const [zombie, places] of Object.entries(game.left)) for (const [row, x] of places) {
+    const tile = row * LAWN.cols + Math.min(Math.max(Math.floor(x), 0), LAWN.cols - 1);
+    (zombies[tile] ??= {})[zombie] = (zombies[tile][zombie] ?? 0) + 1;
+  }
+  const left = sum(Object.values(game.left).map(places => places.length));
+  add(parent, "div", {}, `The lawn at the end, with the house on the left. ${sum(Object.values(game.lawn).map(tiles => tiles.length))} plants and ${left} zombies were on it, and ${game.waves - game.wave} waves had yet to come.`);
+  const table = add(add(parent, "table", {class: "lawn"}), "tbody");
+  for (let row = 0; row < LAWN.rows; row++) {
+    const line = add(table, "tr");
+    for (let col = 0; col < LAWN.cols; col++) {
+      const cell = add(line, "td"), tile = row * LAWN.cols + col;
+      for (const plant of plants[tile] ?? []) add(cell, "span", {class: "plant"}, plant);
+      for (const [zombie, number] of Object.entries(zombies[tile] ?? {})) add(cell, "span", {class: "zombie"}, `${number} \u00d7 ${zombie}`);
+    }
+  }
+}
+
 function draw() {
   shown = usable.filter(isShown);
   hover = null;
@@ -656,6 +895,7 @@ function draw() {
   fillReadout();
   fillTiles();
   fillTable();
+  fillGames();
   get("warnings").textContent = warnings();
 }
 
@@ -685,6 +925,16 @@ for (const [id, on] of [["all", true], ["none", false]]) get(id).addEventListene
   draw();
 });
 
+fillOptions(get("source"), [["test", "leaderboard test"], ["training", "training"]], state.source);
+for (const [id, key] of [["source", "source"], ["kind", "kind"], ["result", "result"], ["with", "with"]]) get(id).addEventListener("change", event => {
+  state[key] = event.target.value;
+  listed = PAGE;
+  open = null;
+  save();
+  fillGames();
+});
+get("more").addEventListener("click", () => { listed += PAGE; fillGames(); });
+
 // Explanations of the column names
 const tip = get("tip");
 function showTip(event) {
@@ -700,8 +950,8 @@ document.addEventListener("pointerover", showTip);
 document.addEventListener("focusin", showTip);
 
 get("written").textContent = `${DATA.folder}, read at ${DATA.written}. ` + (DATA.reload ? "Updates by itself." : "Run python charts.py again to update.");
-// Wait while someone is reading numbers off a chart
-if (DATA.reload) setInterval(() => { if (hover == null) location.reload(); }, DATA.reload * 1000);
+// Wait while someone is reading numbers off a chart or looking at a game
+if (DATA.reload) setInterval(() => { if (hover == null && open == null) location.reload(); }, DATA.reload * 1000);
 let width = 0;
 new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; draw(); } }).observe(document.body);
 draw();
