@@ -15,7 +15,8 @@
     "freeze_time": null,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "shots": 90, "seconds": 3, "pause": 1, "giant_damage": 600 }
   },
   "bloomerang": {
     "display_name": "Bloomerang",
@@ -33,7 +34,8 @@
     "freeze_time": null,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "throws": 16, "damage": 40, "seconds": 3.2 }
   },
   "bonkchoy": {
     "display_name": "Bonk Choy",
@@ -51,7 +53,8 @@
     "freeze_time": null,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "damage": 1500, "seconds": 2.5, "area": [1, 1, 1] }
   },
   "iceberglettuce": {
     "display_name": "Iceberg Lettuce",
@@ -70,7 +73,8 @@
     "sun_amount": null,
     "sun_interval": null,
     "blocks_zombies": false,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "freeze_time": 10 }
   },
   "twinsunflower": {
     "display_name": "Twin Sunflower",
@@ -88,7 +92,8 @@
     "freeze_time": null,
     "sun_amount": 100,
     "sun_interval": 34,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "sun": 250 }
   },
   "gravebuster": {
     "display_name": "Grave Buster",
