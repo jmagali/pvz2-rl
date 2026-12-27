@@ -32,9 +32,9 @@ DISCOUNT = 0.995
 # How strongly the reward reacts to zombies getting closer to the house
 THREAT_WEIGHT = 1.0
 
-# Whether the AI may dig up plants. It rarely needs to, and some runs learned to dig up everything.
-# The moves still exist, so that saved models keep working. People can always use the shovel in the window.
-AI_CAN_DIG = False
+# Whether the AI may dig up plants. Some runs learned to dig up everything, so it can only do this to make room for another
+# plant: see diggable. The moves still exist without this, so that saved models keep working.
+AI_CAN_DIG = True
 
 # The moves that a cell has next to placing each plant: removing one, firing the one that stands there, hitting the cell with
 # a plant that needs a target, plant food, and moving a minecart
@@ -179,7 +179,8 @@ class training_environemnt(gym.Env):
         allowed = np.zeros((self.rows, self.cols, self.choices), dtype=bool)
         if game.status in (PLAYING, PLANNING):
             if AI_CAN_DIG:
-                allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
+                for row, col in self.diggable():
+                    allowed[row, col, 0] = True
             self.allow_shots(allowed)
             if game.plant_food:
                 allowed[:, :, -2] = [[game.can_feed(row, col) for col in range(self.cols)] for row in range(self.rows)]
@@ -207,6 +208,27 @@ class training_environemnt(gym.Env):
         ]
         # Waiting gets the AI nowhere while it still has to choose or plan
         return np.concatenate(([game.status not in (CHOOSING, PLANNING)], allowed.ravel(), choose, mow, [game.status == PLANNING]))
+    
+    # The tiles where the AI may dig up a plant: only where it can put another kind of plant right now, that stays there.
+    # After that, it has to plant something before it can dig again. So it can swap plants, but not empty the lawn.
+    def diggable(self):
+        game = self.game
+        if game.status != PLAYING or self.has_dug:
+            return
+        others = [
+            other for other in set(game.chosen if game.belt is None else game.belt)
+            if not any(game.plant_types[other][name] for name in ("fits", "single_use", "fuse_time"))
+        ]
+        for plant in game.plants:
+            row, col = plant.row, plant.col
+            if plant in game.endangered or plant.fed or game.tops[row][col]:
+                continue
+            # Looks at the lawn as it would be without it, because some levels limit how many plants can stand there
+            game.grid[row][col] = None
+            swap = any(other != plant.type and game.can_place(row, col, other) for other in others)
+            game.grid[row][col] = plant
+            if swap:
+                yield row, col
     
     # Lets the AI fire the plants that wait for a click, but not when there is nothing to hit
     def allow_shots(self, allowed):
@@ -358,6 +380,8 @@ class training_environemnt(gym.Env):
         if len(self.game.chosen) >= self.game.slots:
             self.game.start()
         self.steps = 0
+        # Whether the AI dug up a plant and hasn't planted anything since
+        self.has_dug = False
         self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}
     
@@ -393,9 +417,10 @@ class training_environemnt(gym.Env):
             elif choice == self.choices - 4:
                 self.game.fire(row, col)
             elif choice > 0:
-                self.game.place(row, col, choice - 1)
-            else:
-                self.game.remove(row, col)
+                if self.game.place(row, col, choice - 1):
+                    self.has_dug = False
+            elif self.game.remove(row, col):
+                self.has_dug = True
         
         self.health_before = self.game.zombie_health_left
         self.threat_before = self.threat()

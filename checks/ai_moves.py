@@ -29,3 +29,12 @@ import torch; from learning.model import PlantModel,to_layers
 o=torch.from_numpy(to_layers(e.get_observations()))[None]; m=PlantModel(o.shape[1],e.choices); torch.nn.init.normal_(m.mower_scores[-1].weight); every=torch.ones(1,e.action_space.n,dtype=torch.bool)
 a,_=m(o,every); mower=slice(e.first_mower_action,e.first_mower_action+5);
 ok('the network scores each mower on its own',a.shape[1]==e.action_space.n and a[0,mower].std()>0)
+
+def bring(g,*names): g.chosen=[g.plant_names.index(n) for n in names]; g.recharge=[0]*len(g.plant_names)
+l,g,e=new(); n=g.plant_names.index; l.put(0,0,'sunflower'); p=l.put(1,0,'sunflower'); l.put(2,0,'repeater'); bring(g,'sunflower','repeater','cherrybomb'); g.sun=199
+ok('it can only dig where it has the sun for another kind of plant',moves(e,0)=={(2,0)}); g.sun=200; ok('with more sun it can swap more',moves(e,0)=={(0,0),(1,0),(2,0)} and g.grid[1][0] is p)
+g.recharge[n('repeater')]=5; ok('but not while that one recharges',moves(e,0)=={(2,0)}); g.recharge[n('repeater')]=0
+do(e,0,0,0); ok('it digs, and then has to plant first',g.grid[0][0] is None and g.sun==200 and not moves(e,0)); do(e,0,0,n('repeater')+1); g.sun=999; g.recharge=[0]*len(g.recharge); ok('after that it can dig again',g.grid[0][0].type==n('repeater') and moves(e,0)=={(0,0),(1,0),(2,0)})
+from simulation.challenges import CHALLENGES
+g.level['max_plants']=3; g.elements.append(CHALLENGES['max_plants']); ok('also when there may be no more plants',(1,0) in moves(e,0) and not moves(e,n('repeater')+1)); do(e,1,0,0); ok('and then the other one fits',(1,0) in moves(e,n('repeater')+1))
+g.endangered=[g.grid[2][0]]; e.has_dug=False; ok('never an endangered plant',(2,0) not in moves(e,0) and (0,0) in moves(e,0))
