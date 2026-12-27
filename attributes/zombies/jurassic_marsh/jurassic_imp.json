@@ -1,0 +1,8 @@
+{
+  "display_name": "Jurassic Imp",
+  "max_health": 100,
+  "speed": "speedy",
+  "share": 26,
+  "from": 0.1,
+  "damage_per_second": 200
+}
