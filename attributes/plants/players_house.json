@@ -15,7 +15,8 @@
     "freeze_time": null,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "shots": 60, "seconds": 2 }
   },
   "sunflower": {
     "display_name": "Sunflower",
@@ -33,7 +34,8 @@
     "freeze_time": null,
     "sun_amount": 50,
     "sun_interval": 24,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "sun": 150 }
   },
   "wallnut": {
     "display_name": "Wall-nut",
@@ -51,7 +53,8 @@
     "freeze_time": null,
     "sun_amount": null,
     "sun_interval": null,
-    "blocks_zombies": true
+    "blocks_zombies": true,
+    "plant_food": { "armor": 8000 }
   },
   "potatomine": {
     "display_name": "Potato Mine",
@@ -64,7 +67,8 @@
     "area": [0, 0, 0],
     "arm_time": 14,
     "single_use": true,
-    "on_pad": false
+    "on_pad": false,
+    "plant_food": { "copies": 2 }
   },
   "cabbagepult": {
     "display_name": "Cabbage-pult",
@@ -76,6 +80,7 @@
     "projectile_speed": 3,
     "range": "lane",
     "target": "first_zombie_in_lane",
-    "lobbed": true
+    "lobbed": true,
+    "plant_food": { "damage": 200 }
   }
 }
