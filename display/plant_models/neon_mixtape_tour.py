@@ -11,6 +11,19 @@ def draw_phat_beet(canvas):
     pygame.draw.ellipse(canvas, "#B8437C", (48, 82, 40, 22))
     draw_eyes(canvas, (78, 114, 17), (122, 114, 17))
 
+# "hidden" is 1 while it waits below the ground for zombies to pass
+def draw_celery_stalker(canvas, hidden=0):
+    down = 78 if hidden else 0
+    for x, y in ((62, 46), (84, 31), (112, 30), (138, 44)):
+        pygame.draw.circle(canvas, "#3F8F3A", (x, y + down), 19)
+    for x, height in ((58, 58), (142, 58), (79, 44), (121, 44), (100, 50)):
+        pygame.draw.rect(canvas, "#A9D86E", (x - 13, height + down, 26, 176 - height - down), border_radius=10)
+        pygame.draw.line(canvas, "#7DB548", (x, height + down + 12), (x, 170), 4)
+    draw_eyes(canvas, (82, 92 + down * 0.6, 16), (118, 92 + down * 0.6, 16), look=(-1, 0))
+    if hidden:
+        pygame.draw.ellipse(canvas, "#7A5230", (24, 154, 152, 34))
+
 MODELS = {
-    "phatbeet": draw_phat_beet
+    "phatbeet": draw_phat_beet,
+    "celerystalker": draw_celery_stalker
 }

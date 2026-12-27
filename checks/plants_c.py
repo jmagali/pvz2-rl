@@ -17,3 +17,9 @@ lost=lambda *zombies: [round(1290-z.health) for z in zombies]
 zs=[B(1,3),B(2,4.5),B(3,5.9),B(2,6.2),B(0,4),B(2,2.2)]; g=new(*zs); p=put(g,2,4,'phatbeet'); [setattr(z,'stunned',9999) for z in zs]
 g.tick(); ok(f'phat beet: 15 in 3x3 {lost(*zs)}',lost(*zs)==[15,15,15,0,0,0]); run(g,3.9); a=lost(*zs)[0]; g.tick(); ok(f'the fifth beat does 45: {a} and then {lost(*zs)[0]}',a==60 and lost(*zs)[0]==105); run(g,5); ok('the same again 5 s later',lost(*zs)[0]==210)
 g=new(B(2,8.5)); p=put(g,2,4,'phatbeet'); run(g,2); ok('waits while nobody is near',p.count==1 and p.timer==0)
+
+z=B(1,4.9); g=new(z); p=put(g,1,4,'celerystalker'); run(g,1.9); a=(z.health,p.count,p.health); ok('celery stalker is hidden, and zombies walk over it',a==(1290,0,1200) and z.x<4.6 and g.look(p)==1)
+z.x,z.stunned=4.5,9999; g.tick(); ok('hits a zombie that has passed it',z.health==1190 and g.look(p)==0); run(g,1); ok('100 every 0.5 s',z.health==990)
+b=B(1,4.8); g.zombies.append(b); run(g,1); ok(f'zombies from the right can eat it while it is up: {1200-p.health:.0f}',b.eating and abs(p.health-1100)<1e-6 and b.health==1290)
+g.zombies=[B(3,8)]; run(g,2.9); a=p.count; run(g,.6); ok('hides again after 3 s',a>0 and p.count==0)
+zs=[B(1,3.0),B(1,2.9),B(1,4.6),B(0,4)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); put(g,1,4,'celerystalker'); g.tick(); ok(f'reaches the tile to its left {lost(*zs)}',lost(*zs)==[100,0,0,0])

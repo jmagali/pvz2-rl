@@ -14,6 +14,31 @@ def phat_beet_act(game, plant):
     plant.timer = to_ticks(stats["attack_interval"])
     game.show_area("shockwave", plant.row, plant.col, *stats["area"], seconds=0.6 if strong else 0.3)
 
+# It hides until a zombie has walked over it, and then hits it from behind. "count" is how many more half seconds it stays
+# up without a target, so 0 means that it is hidden.
+def celery_stalker_act(game, plant):
+    stats = game.plant_types[plant.type]
+    passed = [
+        zombie for zombie in game.zombies_between(plant.row, plant.col - 1, plant.col + 0.5) if zombie.x >= plant.col - 1
+    ]
+    for zombie in passed:
+        game.damage(zombie, stats["damage"])
+    if passed:
+        plant.count = stats["max_count"]
+    elif plant.count:
+        plant.count -= 1
+    else:
+        return
+    plant.timer = to_ticks(stats["attack_interval"])
+
+# Zombies can only eat it from the right, while it is up
+def celery_stalker_blocks(game, plant, zombie):
+    return plant.count > 0 and zombie.x > plant.col + 0.5
+
+def celery_stalker_look(game, plant):
+    return int(plant.count == 0)
+
 RULES = {
-    "phatbeet": {"act": phat_beet_act}
+    "phatbeet": {"act": phat_beet_act},
+    "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look}
 }
