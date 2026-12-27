@@ -42,6 +42,7 @@ PLANT_DEFAULTS = {
     "fuse_time": None,      # Explodes once after this time
     "arm_time": None,       # Mines can't explode until this time has passed
     "life_time": None,      # Disappears after this time
+    "single_use": False,    # Whether doing its work uses it up, so that it can't be brought back after it was eaten
     # Numbers for the rules in plant_rules
     "butter_chance": 0, "butter_damage": None, "butter_time": None,
     "freeze_time": None,

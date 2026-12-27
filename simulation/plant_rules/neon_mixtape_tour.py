@@ -38,7 +38,18 @@ def celery_stalker_blocks(game, plant, zombie):
 def celery_stalker_look(game, plant):
     return int(plant.count == 0)
 
+# Sends every zombie back to where it came from, healed. A cone or bucket that was knocked off doesn't come back, and as long
+# as a zombie has some of it left, its body isn't hurt yet.
+def thyme_warp_placed(game, plant, before):
+    body = game.plant_types[plant.type]["body_health"]
+    for zombie in game.zombies:
+        game.push_back(zombie, game.cols)
+        zombie.health = max(zombie.health, min(body, game.zombie_types[zombie.name]["max_health"]))
+    game.show("shockwave", 0, 0, game.cols, game.rows)
+    game.lose(plant)
+
 RULES = {
     "phatbeet": {"act": phat_beet_act},
-    "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look}
+    "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look},
+    "thymewarp": {"placed": thyme_warp_placed}
 }

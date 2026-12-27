@@ -23,5 +23,13 @@
     "target": "zombies_behind_it",
     "count": 0,
     "max_count": 6
+  },
+  "thymewarp": {
+    "display_name": "Thyme Warp",
+    "sun_cost": 100,
+    "seed_recharge_time": 90,
+    "max_health": 300,
+    "body_health": 190,
+    "single_use": true
   }
 }

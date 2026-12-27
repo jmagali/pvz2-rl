@@ -23,7 +23,22 @@ def draw_celery_stalker(canvas, hidden=0):
     if hidden:
         pygame.draw.ellipse(canvas, "#7A5230", (24, 154, 152, 34))
 
+# A sprig that grows out of a sundial
+def draw_thyme_warp(canvas):
+    pygame.draw.polygon(canvas, "#7F8790", [(66, 150), (134, 150), (148, 186), (52, 186)])
+    pygame.draw.ellipse(canvas, "#B9C0C6", (20, 98, 160, 64))
+    for angle in range(0, 360, 45):
+        mark = pygame.Vector2(66, 0).rotate(angle)
+        pygame.draw.circle(canvas, "#5C646C", (100 + mark.x, 130 + mark.y * 0.36), 5)
+    pygame.draw.line(canvas, "#6E4A2A", (100, 128), (100, 30), 8)
+    for y, width in ((106, 34), (84, 30), (62, 24), (40, 18)):
+        for side in (-1, 1):
+            pygame.draw.ellipse(canvas, "#6DA06A", (100 + side * width / 2 - width / 2, y - 10, width, 18))
+    pygame.draw.circle(canvas, "#C9A3E0", (100, 26), 13)
+    draw_eyes(canvas, (80, 124, 14), (120, 124, 14))
+
 MODELS = {
     "phatbeet": draw_phat_beet,
-    "celerystalker": draw_celery_stalker
+    "celerystalker": draw_celery_stalker,
+    "thymewarp": draw_thyme_warp
 }

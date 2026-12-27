@@ -23,3 +23,6 @@ z.x,z.stunned=4.5,9999; g.tick(); ok('hits a zombie that has passed it',z.health
 b=B(1,4.8); g.zombies.append(b); run(g,1); ok(f'zombies from the right can eat it while it is up: {1200-p.health:.0f}',b.eating and abs(p.health-1100)<1e-6 and b.health==1290)
 g.zombies=[B(3,8)]; run(g,2.9); a=p.count; run(g,.6); ok('hides again after 3 s',a>0 and p.count==0)
 zs=[B(1,3.0),B(1,2.9),B(1,4.6),B(0,4)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); put(g,1,4,'celerystalker'); g.tick(); ok(f'reaches the tile to its left {lost(*zs)}',lost(*zs)==[100,0,0,0])
+
+zs=[B(0,2,'basic',40),B(1,5,'conehead',100),B(2,3,'buckethead',700),B(4,8.5,'buckethead',1290)]; g=new(*zs); ready(g); g.place(2,4,number(g,'thymewarp'))
+ok(f'thyme warp sends all zombies back and heals only their bodies {[z.health for z in zs]}',[z.health for z in zs]==[190,190,700,1290] and all(z.x==9 for z in zs)); ok('and is used up',g.grid[2][4] is None and g.recharge[number(g,'thymewarp')]==900)
