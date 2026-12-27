@@ -1,0 +1,8 @@
+{
+  "display_name": "Poncho Zombie with a grate",
+  "max_health": 1350,
+  "share": 4,
+  "from": 0.35,
+  "metal": true,
+  "without_metal": "poncho"
+}
