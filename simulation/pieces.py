@@ -62,9 +62,10 @@ class Zombie:
     x: float        # Front edge, the side that faces the house
     health: float
     eating: bool = False
-    # It can't move while one of these two is above 0. Fire only melts the ice.
+    # It can't move while one of these three is above 0. Fire only melts the ice.
     frozen: int = 0     # Ticks until the ice is gone
     stunned: int = 0    # Ticks until it recovers from butter, gas or a blow
+    rising: int = 0     # Ticks until it is out of the ground, for zombies from graves. It can be hurt already.
     buttered: bool = False  # Whether butter stunned it, which only changes how it looks
     # It walks and eats at half speed while one of these two is above 0. Fire only ends the chill.
     chilled: int = 0

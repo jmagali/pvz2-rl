@@ -97,6 +97,59 @@ ok("only on free tiles, and no more than fit", sorted(game.graves) == free and l
 run(game, 5)
 ok("and only once", not game.rising_graves)
 
+# ---- Zombies that come out of graves ----
+
+def ambushes(level):
+    starts = [wave["time"] for wave in level["waves"]] + [9999]
+    counts = [sum(spawn.get("grave", False) and start <= spawn["time"] < end for spawn in level["spawns"]) for start, end in zip(starts, starts[1:])]
+    sizes = [sum(start <= spawn["time"] < end for spawn in level["spawns"]) for start, end in zip(starts, starts[1:])]
+    return {wave + 1: (count, sizes[wave]) for wave, count in enumerate(counts) if count}
+haunted = [level for level in with_graves if ambushes(level)]
+ok(f"{len(haunted) / len(with_graves):.0%} of the levels with graves have ambushes", abs(len(haunted) / len(with_graves) - levels.AMBUSH_LEVELS) < 0.06)
+ok("two waves, 4 or 5 zombies or the whole wave", all(
+    len(ambushes(level)) == 2 and all(count in (4, 5) or count == size < 4 for count, size in ambushes(level).values()) for level in haunted
+))
+ok("waves 7 and 14 of 16, like Dark Ages 18", all(list(ambushes(level)) == [7, 14] for level in haunted if len(level["waves"]) == 16))
+ok("no other level has any", not any(ambushes(level) for level in made if "graves" not in level))
+
+game = new([(2, 4), (3, 7)])
+game.spawns = [{"time": 1, "zombie": "basic", "grave": True}, {"time": 1, "zombie": "basic"}, {"time": 9999, "zombie": "basic"}]
+run(game, 1)
+risen, walked = game.zombies
+place = risen.x
+ok("one rises from a grave, and the other comes from the right", (risen.row, int(risen.x)) in game.graves and walked.x > 8.9)
+run(game, 0.9)
+held = risen.x == place
+run(game, 0.1)
+ok("it can't move for 1 second, and then walks", held and risen.x < place)
+game = new()
+game.spawns = [{"time": 1, "zombie": "basic", "grave": True}, {"time": 9999, "zombie": "basic"}]
+run(game, 1)
+ok("without a grave it comes from the right", len(game.zombies) == 1 and game.zombies[0].x > 8.9 and not game.zombies[0].rising)
+risen = Zombie("basic", 2, 4.2, 190, rising=10)
+game = new([(2, 4)], [risen])
+game.charm(risen)
+run(game, 1)
+ok("a charmed zombie doesn't wait", risen in game.allies and risen.x > 4.2)
+
+# Every level ends in a win when enough zombies die, wherever they come from
+won = []
+for level in with_graves[:150]:
+    game = Game(5, 9, np.random.default_rng(0))
+    game.level, game.spawns = level, sorted(level["spawns"], key=lambda spawn: spawn["time"])
+    game.rising_graves = list(level["graves"]["rising"])
+    game.add_graves(level["graves"]["start"])
+    game.choose(0)
+    game.start()
+    seen = 0
+    while game.status == PLAYING:
+        game.tick()
+        for zombie in game.zombies:
+            seen += 1
+            zombie.health = 0
+    won.append(game.status == WON and seen == len(level["spawns"]))
+ok("the number of zombies stays the same, and the level can be won", all(won))
+
 # ---- Shots ----
 
 ok("a pea is stopped by a grave", one_attack("peashooter", [(2, 4)], [still(2, 6)]) == ([20], [0]))

@@ -5,8 +5,8 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import GRAVE_COLUMNS, random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, Grave, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
-    TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
+    BLAST_SECONDS, Effect, Grave, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_HOP,
+    SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
 
@@ -420,6 +420,7 @@ class Game:
     def charm(self, zombie):
         zombie.charmed = True
         zombie.eating = False
+        zombie.rising = 0
     
     # Shoots along a row from x, to the right or with direction -1 to the left. Returns the projectiles, so that rules can
     # still change them.
@@ -521,7 +522,12 @@ class Game:
             
             row = int(self.rng.integers(self.rows))
             health = self.zombie_types[spawn["zombie"]]["max_health"]
-            self.zombies.append(Zombie(spawn["zombie"], row, float(self.cols), health))
+            zombie = Zombie(spawn["zombie"], row, float(self.cols), health)
+            # Without a grave left, it comes from the right like the others
+            if spawn.get("grave") and self.graves:
+                grave = list(self.graves.values())[self.rng.integers(len(self.graves))]
+                zombie.row, zombie.x, zombie.rising = grave.row, grave.x, to_ticks(RISE_SECONDS)
+            self.zombies.append(zombie)
             self.next_spawn += 1
     
     def _sort_zombies(self):
@@ -684,7 +690,8 @@ class Game:
                 time /= 2
                 zombie.chilled = max(zombie.chilled - 1, 0)
                 zombie.slowed = max(zombie.slowed - 1, 0)
-            if zombie.frozen or zombie.stunned:
+            if zombie.frozen or zombie.stunned or zombie.rising:
+                zombie.rising = max(zombie.rising - 1, 0)
                 zombie.frozen = max(zombie.frozen - 1, 0)
                 zombie.stunned = max(zombie.stunned - 1, 0)
                 continue

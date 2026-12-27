@@ -45,6 +45,10 @@ GRAVE_COLUMNS = 6
 RISING_LEVELS = 0.5
 RISING_WAVES = 6 / 16, 13 / 16
 RISING_GRAVES = 3, 6
+# In some levels with graves, the wave after each of those (7 and 14 of 16) is a "Necromancy!" ambush: this many of its
+# zombies come out of graves instead of from the right
+AMBUSH_LEVELS = 0.5
+AMBUSH_ZOMBIES = 4, 5
 
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
@@ -66,13 +70,20 @@ def random_waves(rng, zombies):
     sizes[-1] = max(sizes[-1], max(sizes[:-1]) + 1)
     return sizes, flag_waves
 
-# How many graves there are at the start, and when others rise
-def random_graves(rng, waves):
+# How many graves there are at the start, and when others rise. It also marks the zombies that come out of them.
+def random_graves(rng, waves, spawns):
     graves = {"start": int(rng.integers(GRAVES[0], GRAVES[1] + 1)), "rising": []}
     if rng.random() < RISING_LEVELS:
         for share in RISING_WAVES:
             wave = waves[round(share * len(waves)) - 1]
             graves["rising"].append({"time": wave["time"], "graves": int(rng.integers(RISING_GRAVES[0], RISING_GRAVES[1] + 1))})
+    if rng.random() < AMBUSH_LEVELS:
+        for share in RISING_WAVES:
+            start = waves[round(share * len(waves))]["time"]
+            wave = [spawn for spawn in spawns if start <= spawn["time"] < start + WAVE_GAP[0]]
+            # The last ones in the list, so that whoever leads a wave still walks in from the right
+            for spawn in wave[-int(rng.integers(AMBUSH_ZOMBIES[0], AMBUSH_ZOMBIES[1] + 1)):]:
+                spawn["grave"] = True
     return graves
 
 # The share of a zombie type this far into the level, where 0 is the first wave and 1 the last
@@ -116,5 +127,5 @@ def random_level(rng, zombie_types):
         "spawns": spawns
     }
     if rng.random() < GRAVE_LEVELS:
-        level["graves"] = random_graves(rng, waves)
+        level["graves"] = random_graves(rng, waves, spawns)
     return level

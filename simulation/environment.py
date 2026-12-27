@@ -69,7 +69,7 @@ class training_environemnt(gym.Env):
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
-            # Zombies that can't move because of ice or a stun, and zombies at half speed
+            # Zombies that can't move because of ice, a stun or still rising from a grave, and zombies at half speed
             "zombie_held_grid": box(self.rows, self.cols),
             "zombie_slowed_grid": box(self.rows, self.cols),
             # Total health of the zombies that fight on our side
@@ -154,7 +154,7 @@ class training_environemnt(gym.Env):
             obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
             if zombie.eating:
                 obs["zombie_eating_grid"][zombie.row, col] = 1
-            if zombie.frozen or zombie.stunned:
+            if zombie.frozen or zombie.stunned or zombie.rising:
                 obs["zombie_held_grid"][zombie.row, col] = 1
             if zombie.chilled or zombie.slowed:
                 obs["zombie_slowed_grid"][zombie.row, col] = 1

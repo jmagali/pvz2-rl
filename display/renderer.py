@@ -436,7 +436,7 @@ def projectile_x(projectile, progress):
     return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
 
 def zombie_x(game, zombie, progress):
-    if zombie.eating or zombie.frozen or zombie.stunned:
+    if zombie.eating or zombie.frozen or zombie.stunned or zombie.rising:
         return zombie.x
     speed = game.zombie_types[zombie.name]["speed"]
     if zombie.chilled or zombie.slowed:
@@ -485,11 +485,12 @@ def draw_zombies(screen, game, size, progress):
         # Line the middle of the model up with the middle of the zombie's body
         centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
         y = zombie.row * size
-        still = zombie.frozen or zombie.stunned
+        still = zombie.frozen or zombie.stunned or zombie.rising
         model = make_model(draw_zombie, size, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)
-        screen.blit(model, (centre_x - size // 2, y))
+        risen = 1 - (zombie.rising + 1 - progress) * TICK_SECONDS / RISE_SECONDS if zombie.rising else 1
+        draw_rising(screen, model, (centre_x - size // 2, y), risen)
         if zombie.stunned and zombie.buttered:
             butter = make_model(draw_butter, size // 2)
             screen.blit(butter, butter.get_rect(center=(centre_x, y + size // 8)))
