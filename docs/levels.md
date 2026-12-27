@@ -4,7 +4,7 @@
 
 ## Zombies
 Basic 190 health, Conehead 560, Buckethead 1290, Knight 1790, Brickhead 2390, Gargantuar 3600, Flag zombie 190, Imp 190.
-"Basic" speed (basic, cone, bucket, flag): 5.0 seconds per tile = 0.2 tiles a second. Our zombies.json has 0.185, a placeholder. Eating damage per second: not stated.
+"Basic" speed (basic, cone, bucket, flag): 5.0 seconds per tile = 0.2 tiles a second. Eating damage per second: not stated.
 
 ## Zombies per wave (counted from the wave tables; our game only has basic, cone and bucket)
 Hard levels, late in their world:
@@ -16,7 +16,7 @@ Hard levels, late in their world:
 - Neon 30: 1 2 4 9 3 5 3 7 5 6 7 12 (12 waves, flags at 4, 8 and 12, 64: 5 plain, 6 cone, 7 bucket, 3 gargantuar, 43 special)
 - Jurassic 30: 1 4 9 5 2 9 7 10 9 8 9 16 (12 waves, flags at 3, 6, 9 and 12, 89: 12 plain, 18 cone, 6 bucket, 28 imp, 3 gargantuar, 22 special)
 - Modern Day 41: 1 3 2 2 3 2 3 4 4 4 4 6 (12 waves, flags at 6 and 12, 38: 10 plain, 3 cone, 1 bucket, 3 brick, 3 gargantuar, 18 special)
-- Big Wave Beach 30: 20 waves, flags at 5, 10, 15 and 20. Last wave about 17 zombies with 5 gargantuars.
+- Big Wave Beach 30: 20 waves, flags at 5, 10, 15 and 20. Two readings of its last wave differ: about 17 zombies with 5 gargantuars, or 10 with 1.
 Easier levels:
 - Pirate Seas 23 and 2: 1 1 1 2 1 3 3 4 5 11 (10 waves, 1 flag, 32: 18 plain, 5 cone, 9 special)
 - Wild West 2: 1 1 2 1 2 2 3 2 5 8 (10 waves, 1 flag, 27: 15 plain, 5 cone, 2 bucket, 5 special)
