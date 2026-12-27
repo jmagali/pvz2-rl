@@ -1,0 +1,8 @@
+{
+  "display_name": "Jetpack Zombie",
+  "max_health": 320,
+  "speed": 0.3,
+  "share": 21,
+  "from": 0.1,
+  "flying": "high"
+}
