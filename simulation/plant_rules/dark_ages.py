@@ -45,8 +45,13 @@ def bucket_fly(game, projectile):
     projectile.y += projectile.rise * TICK_SECONDS
     return (projectile.end - projectile.x) * projectile.speed > 0
 
+# It is smaller than other plants, so its spores leave lower. This only changes how it looks.
+def puff_shroom_shot(game, plant, projectile):
+    projectile.y += 0.2
+
 RULES = {
     "sunshroom": {"makes": sun_shroom_makes, "look": sun_shroom_size},
     "sunbean": {"eaten": sun_bean_eaten},
-    "magnetshroom": {"act": magnet_shroom_act, "fly": bucket_fly}
+    "magnetshroom": {"act": magnet_shroom_act, "fly": bucket_fly},
+    "puffshroom": {"shot": puff_shroom_shot}
 }
