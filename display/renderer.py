@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
-from display.plant_models import PLANT_MODELS, SHOT_MODELS
+from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
 LAWN_ONE = pygame.Color("#8DB63A")
@@ -315,6 +315,18 @@ def draw_sidebar(screen, game, controls, real_seconds):
             shade.fill((0, 0, 0, 90))
             screen.blit(shade, button)
 
+# What lies on the tiles. A fallen plant is a faint grey copy of it.
+def draw_ground(screen, game, size):
+    for patch in game.ground.values():
+        name, corner = game.plant_names[patch.type], (LAWN_LEFT + patch.col * size, patch.row * size)
+        if patch.kind == "fallen":
+            if game.grid[patch.row][patch.col] is None:
+                model = pygame.transform.grayscale(plant_model(name, size))
+                model.set_alpha(110)
+                screen.blit(model, corner)
+        elif name in GROUND_MODELS:
+            screen.blit(make_model(GROUND_MODELS[name], size), corner)
+
 def draw_plants(screen, game, size):
     for plant in game.plants:
         x, y = LAWN_LEFT + plant.col * size, plant.row * size
@@ -618,6 +630,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
         progress = 1.0
     
     draw_lawn(screen, game.rows, game.cols, size)
+    draw_ground(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)
     draw_plants(screen, game, size)

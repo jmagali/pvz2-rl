@@ -30,4 +30,5 @@ z=B(0,4.9); g=new(z); p=put(g,0,4,'wallnut',arm_time=3); ok('a mine is asleep fi
 g=new(); p=put(g,0,0,'wallnut',life_time=5); run(g,4.9); a=g.grid[0][0]; run(g,.2); ok('a plant with a life time disappears',a is p and g.grid[0][0] is None)
 g=new(); g.auto_collect=False; s=g.sun; g.make_sun(75,1,1); g.make_sun(25,1,1); ok('suns for a person add up',[q.amount for q in g.suns]==[50,25,25]); g.auto_collect=True; g.make_sun(75,1,1); ok('and for the AI',g.sun==s+75)
 z=B(1,3); g=new(z); g.tick(); g.move_row(z,2); ok('moving to another row',z.row==2 and z in g.in_row[2] and z not in g.in_row[1]); g.push_back(z,20); ok('pushed back, but not off the lawn',z.x==9)
-i=load_attributes('plants'); g=new(); g.status=CHOOSING; g.chosen=[]; g.plant_types[2]['needs']='water'; a=g.choose(2); g.level={**g.level,'water':{}}; ok('plants that need water stay home without it',not a and g.choose(2))
+g=new(); p=g.cover('lava',2,3,0,seconds=2,blocks=True); a=g.is_free(2,3); run(g,2); ok('lava blocks its tile until it is gone',not a and g.is_free(2,3) and not g.ground); g.cover('gold',1,1,0); run(g,60); ok('gold stays, and plants can go on it',g.has_patch('gold',1,1) and g.is_free(1,1))
+g=new(); g.status=CHOOSING; g.chosen=[]; g.plant_types[2]['needs']='water'; a=g.choose(2); g.level={**g.level,'water':{}}; ok('plants that need water stay home without it',not a and g.choose(2))

@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, MOWER_SPEED, MOWER_WIDTH, Mower, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
+    BLAST_SECONDS, Effect, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
     TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
@@ -51,6 +51,8 @@ PLANT_DEFAULTS = {
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
     "needs": None,          # "graves" or "water" for plants that can only be brought to levels with those
+    "swims": False,         # Whether it can stand in water without a Lily Pad
+    "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True
 }
 
@@ -132,6 +134,8 @@ class Game:
         self.allies = []
         self.projectiles = []
         self.effects = []
+        # What lies on the tiles, as {(kind, row, column): Patch}
+        self.ground = {}
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
     
@@ -181,7 +185,9 @@ class Game:
     
     # Whether an ordinary plant can stand on this tile
     def is_free(self, row, col):
-        return self.grid[row][col] is None
+        if self.grid[row][col] is not None:
+            return False
+        return not self.ground or not any(patch.blocks and (patch.row, patch.col) == (row, col) for patch in self.ground.values())
     
     # Whether this plant can go on this tile, apart from its sun and recharge
     def fits(self, row, col, plant_type):
@@ -262,6 +268,15 @@ class Game:
     def lose(self, plant):
         if self.grid[plant.row][plant.col] is plant:
             self.grid[plant.row][plant.col] = None
+    
+    # Covers a tile with something from GROUND, for some seconds or for good
+    def cover(self, kind, row, col, plant_type, seconds=None, blocks=False):
+        patch = Patch(kind, row, col, plant_type, None if seconds is None else to_ticks(seconds), blocks)
+        self.ground[kind, row, col] = patch
+        return patch
+    
+    def has_patch(self, kind, row, col):
+        return (kind, row, col) in self.ground
     
     # How long ago it was planted, in seconds
     def age(self, plant):
@@ -430,6 +445,7 @@ class Game:
         
         self._spawn_zombies()
         self._sort_zombies()
+        self._update_ground()
         self._update_plants()
         self._update_projectiles()
         self._update_zombies()
@@ -465,6 +481,16 @@ class Game:
         self.allies += [zombie for zombie in self.zombies if zombie.charmed and zombie.health > 0]
         self.zombies = [zombie for zombie in self.zombies if zombie.health > 0 and not zombie.charmed]
         self._sort_zombies()
+    
+    def _update_ground(self):
+        for key, patch in list(self.ground.items()):
+            rule = self.plant_types[patch.type]["lies"]
+            if rule and patch.kind != "fallen":
+                rule(self, patch)
+            if patch.ticks is not None:
+                patch.ticks -= 1
+                if patch.ticks <= 0:
+                    del self.ground[key]
     
     def _update_plants(self):
         # Where the back of the last zombie in each row is, which decides whether plants shoot

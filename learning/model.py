@@ -16,6 +16,7 @@ def to_layers(obs):
         "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "zombie_health_grid", "zombie_eating_grid",
         "zombie_held_grid", "zombie_slowed_grid", "ally_health_grid"
     )]
+    grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers")]
     grids += [number for name in ("sun", "sky_sun", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time") for number in obs[name]]

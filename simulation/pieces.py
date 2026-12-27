@@ -104,6 +104,20 @@ class Sun:
         x, y = (a + (b - a) * done for a, b in zip(self.start, self.landing))
         return x, y - self.hop * 4 * done * (1 - done)
 
+# What can lie on a tile, next to a plant
+GROUND = ("gold", "sap", "lava", "fallen")
+
+# Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot.
+@dataclass(eq=False)
+class Patch:
+    kind: str       # One of GROUND
+    row: int
+    col: int
+    type: int       # The plant that made it, or the plant that fell
+    ticks: int | None       # Ticks until it is gone, or None if it stays
+    blocks: bool = False    # Whether nothing can be planted on it
+    timer: int = 0          # For its rules, such as the ticks until gold makes sun again
+
 # Something that is only shown for a moment, such as an explosion. It has done its work already.
 @dataclass(eq=False)
 class Effect:
