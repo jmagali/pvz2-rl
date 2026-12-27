@@ -54,9 +54,10 @@ def gold_leaf_placed(game, plant, before):
     game.cover("gold", plant.row, plant.col, plant.type)
 
 # Gives sun when something was just planted on it, and again after every interval for as long as that plant stands there
+# and isn't in ice
 def gold_lies(game, patch):
     plant = game.grid[patch.row][patch.col]
-    if plant is None:
+    if plant is None or game.is_frozen(plant):
         return
     stats = game.plant_types[patch.type]
     # This runs for the first time one tick after planting

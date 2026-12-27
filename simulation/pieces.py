@@ -11,6 +11,15 @@ ZOMBIE_WIDTH = 0.6
 
 # How much damage a grave can take
 GRAVE_HEALTH = 700
+# How much damage the ice around a frozen plant can take
+ICE_HEALTH = 600
+# How many cold winds it takes until a plant is frozen solid. Before that it only has frost on it, and works as usual.
+FROST_STAGES = 3
+# How much health one pulse of heat from a fire plant takes from that ice
+MELT_DAMAGE = ICE_HEALTH / 3
+# How long a cold wind is seen coming before it hits, and how long it is shown blowing after that, in seconds
+WIND_WARNING = 2
+WIND_SECONDS = 1.5
 # How long something takes to come out of the ground, in seconds
 RISE_SECONDS = 1
 
@@ -58,6 +67,7 @@ class Plant:
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
     since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
     ready_at: int = 0   # The tick it can attack in again, for plants whose rules have to run in every tick
+    frost: int = 0      # How many cold winds hit it, always less than FROST_STAGES. With the last one it gets an Ice block instead.
 
 @dataclass(eq=False)
 class Zombie:
@@ -106,20 +116,29 @@ class Projectile:
     # For projectiles that follow a zombie
     target: Zombie | None = None
     expires: int | None = None  # The tick it disappears in if it hasn't hit anything
-    over_graves: bool = False   # Whether it flies over graves, like lobbed shots that are aimed at a zombie
+    over_obstacles: bool = False    # Whether it flies over graves and ice, like lobbed shots that are aimed at a zombie
 
-# A tombstone. It takes up its tile and stops straight shots, but zombies walk past it. It is as wide as a zombie and also
-# has an x, so that a shot can meet either of them.
+# Stops straight shots. It is as wide as a zombie and also has an x, so that a shot can meet either of them.
 @dataclass(eq=False)
-class Grave:
+class Obstacle:
     row: int
     col: int
-    health: float = GRAVE_HEALTH
-    born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
+    health: float
     
     @property
     def x(self):
         return self.col + (1 - ZOMBIE_WIDTH) / 2
+
+# A tombstone. It takes up its tile, but zombies walk past it.
+@dataclass(eq=False)
+class Grave(Obstacle):
+    health: float = GRAVE_HEALTH
+    born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
+
+# The block of ice around a frozen plant. Zombies have to get through it first.
+@dataclass(eq=False)
+class Ice(Obstacle):
+    health: float = ICE_HEALTH
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)

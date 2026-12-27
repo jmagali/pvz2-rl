@@ -50,11 +50,24 @@ def draw_rotobaga(canvas):
     pygame.draw.ellipse(canvas, "#A35CC0", (46, 88, 108, 34))
     draw_eyes(canvas, (82, 104, 16), (118, 104, 16))
 
+# A baked potato that glows from the inside
+def draw_hot_potato(canvas):
+    for x, height in ((62, 34), (100, 16), (138, 34)):
+        pygame.draw.lines(canvas, "#FFD65A", False, [(x, height + 34), (x - 9, height + 22), (x + 7, height + 12), (x, height)], 9)
+    pygame.draw.ellipse(canvas, "#B5682E", (22, 64, 156, 114))
+    pygame.draw.ellipse(canvas, "#D98A45", (36, 72, 104, 50))
+    # Cracks with heat in them
+    for points in ([(40, 142), (62, 152), (76, 144), (92, 160)], [(166, 100), (150, 112), (158, 128), (140, 146)]):
+        pygame.draw.lines(canvas, "#F0562A", False, points, 12)
+        pygame.draw.lines(canvas, "#FFC63B", False, points, 5)
+    draw_eyes(canvas, (78, 112, 18), (120, 112, 18))
+
 MODELS = {
     "pepperpult": draw_pepper_pult,
     "chardguard": draw_chard_guard,
     "stunion": draw_stunion,
-    "rotobaga": draw_rotobaga
+    "rotobaga": draw_rotobaga,
+    "hotpotato": draw_hot_potato
 }
 
 # It flies to the right, so its flames point to the left

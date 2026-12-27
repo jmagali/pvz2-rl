@@ -7,7 +7,7 @@ All plants: recharge 5 s and toughness 300 unless noted. Sun = cost. "Every n s"
 No Plant Food, no upgrades, no flying zombies, no machines, no ice blocks in our game: ignore those parts.
 JSON key = name in lower case without spaces or punctuation (`akee`, like the existing `bonkchoy` and `iceberglettuce`).
 
-Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Blover, E.M.Peach, Tile Turnip, Hot Potato (they only act on things our game does not have).
+Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Blover, E.M.Peach, Tile Turnip (they only act on things our game does not have).
 
 ## Group A: players_house, wild_west, far_future (12)
 - potatomine (players_house): sun 25, recharge 20. Arms in 14 s, then explodes when a zombie touches it: 1800 to all zombies on its tile, used up. Zombies can eat it before it is armed.
@@ -81,3 +81,6 @@ Left out on purpose: Magnifying Grass, Banana Launcher (need a player's tap). Bl
 ## With water (big_wave_beach)
 - lilypad: sun 25. Only on water or on sand the tide can reach. Other plants go on top of it. Not on top: potatomine, celerystalker, primalpotatomine, tanglekelp. Zombies can eat it only when there is water under it, and only when nothing stands on it (G).
 - tanglekelp: sun 25, recharge 20. Only in water, without a Lily Pad. Pulls the first zombie that touches it under (killed), used up. Disappears when the tide leaves its tile.
+
+## With cold winds (frostbite_caves)
+- hotpotato: sun 0, recharge 10, toughness 300. Only on a plant in a block of ice. Melts it in 2.5 s and frees the plant, used up. It can't prevent freezing. More in levels.md.

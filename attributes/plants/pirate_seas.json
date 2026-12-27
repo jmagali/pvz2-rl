@@ -25,6 +25,8 @@
     "target": "all_zombies_in_area",
     "area": [1, 0, 2],
     "thaws": true,
+    "fire": true,
+    "warm_interval": 6,
     "effect": "flames"
   },
   "spikeweed": {
@@ -83,6 +85,7 @@
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
     "thaws": true,
+    "fire": true,
     "fuse_time": 1,
     "blocks_zombies": false
   },

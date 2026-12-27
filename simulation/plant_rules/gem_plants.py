@@ -88,7 +88,7 @@ def sweet_potato_act(game, plant):
     front = plant.col + 1
     for row in game.rows_near(plant.row, 1):
         beside = game.grid[row][plant.col]
-        if beside is not None and beside.type == plant.type:
+        if beside is not None and beside.type == plant.type and not game.is_frozen(beside):
             continue
         for zombie in game.zombies_between(row, front, front + 1):
             if front <= zombie.x < front + 1:
@@ -150,18 +150,19 @@ def electric_currant_act(game, plant):
         electric_fences(game, plant, stats)
 
 # The fences to the next Electric Currant to its right and to the next one below it. Together that covers all pairs.
+# One in ice doesn't count, so the fence goes on to the next.
 def electric_fences(game, plant, stats):
     targets = []
     for col in range(plant.col + 1, game.cols):
         other = game.grid[plant.row][col]
-        if other is not None and other.type == plant.type:
+        if other is not None and other.type == plant.type and not game.is_frozen(other):
             if col > plant.col + 1:
                 targets += game.zombies_between(plant.row, plant.col + 1, col)
             game.show("lightning", plant.col + 0.5, plant.row + 0.5, col - plant.col, 0, stats["fence_interval"])
             break
     for row in range(plant.row + 1, game.rows):
         other = game.grid[row][plant.col]
-        if other is not None and other.type == plant.type:
+        if other is not None and other.type == plant.type and not game.is_frozen(other):
             for between in range(plant.row + 1, row):
                 targets += game.zombies_between(between, plant.col, plant.col + 1)
             game.show("lightning", plant.col + 0.5, plant.row + 0.5, 0, row - plant.row, stats["fence_interval"])

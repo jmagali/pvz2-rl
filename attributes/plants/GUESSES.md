@@ -28,6 +28,15 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Water washes away sap and lava, so Sap-fling does nothing there. Gold tiles stay, and Gold Leaf can also go on a Lily Pad. The plant on that pad then gives sun, but the pad alone doesn't.
 - Spore-shroom doesn't spread to water, only to dry tiles and Lily Pads. Intensive Carrot only brings a plant back in water if that plant can swim.
 
+## Cold winds
+- Time stands still for a plant in ice: it doesn't grow, load or run out of time, and gold under it gives no sun.
+- A plant in ice doesn't help others: no power from Moonflower, no fence from Electric Currant, and Sweet Potato pulls nothing.
+- A new head on a Pea Pod keeps its frost. A Pea Pod in ice can't get one.
+- Digging up a plant takes its ice along.
+- Pepper-pult, Fire Peashooter and Snapdragon: one pulse of heat takes away one stage of frost, or a third of the health of the ice. The wiki only says every 6 s for the first two, so Snapdragon doing the same is a guess. The first pulse comes 6 s after planting.
+- Cherry Bomb and Jalapeno: immune, because all fire plants are. The wiki doesn't mention them, and only says of Lava Guava that it can bring warmth. That their explosions end all frost and ice in their area is a guess.
+- Hot Potato: melts the ice evenly over its 2.5 s, also when the ice was damaged already. It is used up as well when something else breaks the ice first. Zombies bite it before the ice, so several of them can stop it.
+
 ## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City
 - Sun-shroom: its first sun comes 34 s after planting. It has grown by then, so it never makes its smallest sun of 25.
 - Puff-shroom: shoots every 1.4 s.

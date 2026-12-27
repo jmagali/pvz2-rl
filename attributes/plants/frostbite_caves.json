@@ -12,6 +12,8 @@
     "target": "first_zombie_in_lane",
     "lobbed": true,
     "thaws": true,
+    "fire": true,
+    "warm_interval": 6,
     "effect": "flames"
   },
   "chardguard": {
@@ -48,5 +50,16 @@
     "range": "diagonals",
     "target": "first_zombie_on_diagonal",
     "swims": true
+   },
+  "hotpotato": {
+    "display_name": "Hot Potato",
+    "sun_cost": 0,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "melt_time": 2.5,
+    "fire": true,
+    "single_use": true,
+    "on_ice": true,
+    "needs": "wind"
   }
 }

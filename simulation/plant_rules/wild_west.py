@@ -2,15 +2,15 @@
 import math
 from simulation.pieces import ZOMBIE_WIDTH, to_ticks
 
-# Each of its heads only shoots when a zombie or grave is on that side
+# Each of its heads only shoots when a zombie, grave or ice is on that side
 def split_pea_act(game, plant):
     zombies = game.in_row[plant.row]
-    if not zombies and not game.graves:
+    if not zombies and not game.obstacles:
         return
     stats = game.plant_types[plant.type]
     x = plant.col + 0.5
-    ahead = any(zombie.x + ZOMBIE_WIDTH >= x for zombie in zombies) or game.graves_between(plant.row, x, game.cols)
-    behind = any(zombie.x <= x for zombie in zombies) or game.graves_between(plant.row, 0, x)
+    ahead = any(zombie.x + ZOMBIE_WIDTH >= x for zombie in zombies) or game.obstacles_between(plant.row, x, game.cols)
+    behind = any(zombie.x <= x for zombie in zombies) or game.obstacles_between(plant.row, 0, x)
     if not ahead and not behind:
         return
     if ahead:
@@ -31,24 +31,25 @@ def chili_bean_bitten(game, plant, zombie):
 # How far apart its heads are, in rows. The same as in its drawing.
 HEAD_GAP = 0.15
 
-# It can also go on a Pea Pod that still has room for a head
+# It can also go on a Pea Pod that still has room for a head and isn't frozen
 def pea_pod_fits(game, row, col):
     plant = game.grid[row][col]
     if plant is None:
         return game.is_free(row, col)
     stats = game.plant_types[plant.type]
-    return stats["act"] is pea_pod_act and plant.count < stats["max_count"]
+    return stats["act"] is pea_pod_act and plant.count < stats["max_count"] and not game.is_frozen(plant)
 
-# The new one takes the place of the old one, so it is back to full health
+# The new one takes the place of the old one, so it is back to full health. Frost on it stays.
 def pea_pod_placed(game, plant, before):
     if before is not None:
         plant.count = before.count + 1
         plant.timer = before.timer
+        plant.frost = before.frost
 
 # One pea from every head at the same time
 def pea_pod_act(game, plant):
     x = plant.col + 0.5
-    if any(zombie.x + ZOMBIE_WIDTH >= x for zombie in game.in_row[plant.row]) or game.graves_between(plant.row, x, game.cols):
+    if any(zombie.x + ZOMBIE_WIDTH >= x for zombie in game.in_row[plant.row]) or game.obstacles_between(plant.row, x, game.cols):
         for i in range(plant.count):
             pea = game.shoot(plant, plant.row, x)[0]
             pea.y += 0.09 + (i - (plant.count - 1) / 2) * HEAD_GAP
@@ -69,9 +70,9 @@ def lightning_reed_act(game, plant):
     ]
     hurt = game.damage
     if not near:
-        # Without zombies it hits a grave
-        hurt = game.damage_grave
-        near = [grave for lane in game.rows_near(row, stats["rows_each_side"]) for grave in game.graves_between(lane, x, game.cols)]
+        # Without zombies it hits a grave or ice
+        hurt = game.damage_obstacle
+        near = [block for lane in game.rows_near(row, stats["rows_each_side"]) for block in game.obstacles_between(lane, x, game.cols)]
     if not near:
         return
     plant.timer = to_ticks(stats["attack_interval"])

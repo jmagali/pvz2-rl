@@ -19,6 +19,7 @@
     "target": "all_zombies_in_area",
     "area": [0, 9, 9],
     "thaws": true,
+    "fire": true,
     "effect": "flames",
     "fuse_time": 1,
     "blocks_zombies": false
@@ -105,7 +106,9 @@
     "projectile_speed": 1.5,
     "range": "lane",
     "target": "first_zombie_in_lane",
-    "thaws": true
+    "thaws": true,
+    "fire": true,
+    "warm_interval": 6
   },
   "hurrikale": {
     "display_name": "Hurrikale",
@@ -127,6 +130,7 @@
     "range": "contact",
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
+    "fire": true,
     "lava_damage": 20,
     "lava_time": 12,
     "single_use": true

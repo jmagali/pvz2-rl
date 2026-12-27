@@ -67,6 +67,18 @@ RISING_GRAVES = 3, 6
 AMBUSH_LEVELS = 0.5
 AMBUSH_ZOMBIES = 4, 5
 
+# Share of the levels with cold winds, like Frostbite Caves. They come only by day, without water and without graves.
+COLD_LEVELS = 0.15
+# The winds come together with some of the waves after this share of them, and this is how many of those have one. This
+# follows days 14 and 28 there: 4 winds in 15 waves and 5 in 12, the first one with wave 5.
+WIND_START = 0.3
+WINDS = 1 / 3, 1 / 2
+# None means that every wind blows over the whole lawn. The tables on the wiki list rows for each wind instead. To get that,
+# say how many rows a wind hits and how often that happens: {1: 0.1, 2: 0.8, 4: 0.1} is like days 14 and 28.
+WIND_ROWS = None
+# With such rows, this is how often a wind blows over the same ones as the wind before
+WIND_RETURNS = 0.5
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
 
@@ -122,9 +134,24 @@ def random_water(rng, waves):
             tides.append(int(rng.choice([tide for tide in range(TIDE, line + 1) if tide != tides[-1]])))
     return {"tide_line": line, "tides": tides[:waves]}
 
+# When the cold winds come, and which rows they hit
+def random_winds(rng, waves, rows):
+    late = waves[round(len(waves) * WIND_START):]
+    number = max(round(len(late) * rng.uniform(*WINDS)), 1)
+    winds = []
+    for i in sorted(rng.choice(len(late), number, replace=False)):
+        hit = list(range(rows))
+        if WIND_ROWS and winds and rng.random() < WIND_RETURNS:
+            hit = winds[-1]["rows"]
+        elif WIND_ROWS:
+            most = min(int(rng.choice(list(WIND_ROWS), p=list(WIND_ROWS.values()))), rows)
+            hit = sorted(int(row) for row in rng.choice(rows, most, replace=False))
+        winds.append({"time": late[i]["time"], "rows": list(hit)})
+    return winds
+
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
 # Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
-def random_level(rng, zombie_types):
+def random_level(rng, zombie_types, rows=5):
     # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
     hardness = rng.random() ** 0.5
     sizes, flag_waves = random_waves(rng, ZOMBIES[0] + (ZOMBIES[1] - ZOMBIES[0]) * hardness)
@@ -163,7 +190,7 @@ def random_level(rng, zombie_types):
         "spawns": spawns
     }
     # Only levels that have something special mention it. As in the real game, only graves can come together with the night,
-    # and graves and water are never in the same level.
+    # and graves, water and cold winds are never in the same level.
     night = rng.random() < NIGHT_SHARE
     if night:
         level["night"] = True
@@ -172,4 +199,7 @@ def random_level(rng, zombie_types):
         level["water"] = random_water(rng, len(waves))
     if "water" not in level and rng.random() < (NIGHT_GRAVES if night else DAY_GRAVES):
         level["graves"] = random_graves(rng, waves, spawns)
+    plain_levels = (1 - NIGHT_SHARE - WATER_LEVELS) * (1 - DAY_GRAVES)
+    if not night and "water" not in level and "graves" not in level and rng.random() < COLD_LEVELS / plain_levels:
+        level["wind"] = random_winds(rng, waves, rows)
     return level
