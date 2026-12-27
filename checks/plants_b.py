@@ -50,3 +50,17 @@ ok('magnet-shroom: leaves a basic zombie with 190 health, only one at a time',(a
 run(g,9.9); n=b.name; asleep=g.is_asleep(p); g.tick(); ok('the next one after 10 s',n=='buckethead' and asleep and (b.name,b.health)==('basic',190)); run(g,15); ok('reaches 3 columns, and only takes buckets that are still there',c.name=='buckethead' and e.name=='buckethead' and not g.projectiles)
 for row,x,good in ((0,6.9,True),(4,-.5,True),(3,-.7,False),(2,7.1,False)):
     z=B(row,x); g=new(z); g.mowers=[None]*5; put(g,2,3,'magnetshroom'); g.tick(); ok(f'zombie in row {row} at {x} is {"in" if good else "out of"} range',(z.name=='basic')==good)
+
+stats('bowlingbulb',200,5,300)
+z=B(2,3); g=new(z); put(g,2,1,'bowlingbulb'); got=[]
+for i in range(100):
+    before=len(g.projectiles),z.health; g.tick()
+    if z.health<before[1]: got.append((round(before[1]-z.health),i))
+ok(f'bowling bulb: 40, 120 and 180 in turn, every 2.1 s {got}',[d for d,_ in got]==[40,120,180,40,120] and {b-a for (_,a),(_,b) in zip(got,got[1:])}=={21})
+a,b,c,d,e,f=zs=[B(2,3),B(1,4.5),B(2,6),B(3,8),B(1,2),B(3,5)]; g=new(*zs); p=put(g,2,1,'bowlingbulb'); g.tick(); p.timer=9999; run(g,6); ok(f'bounces to the next lane twice, only further ahead {lost(*zs)}',lost(*zs)==[40,40,40,0,0,0] and not g.projectiles)
+zs=[B(0,3),B(1,3.05),B(1,3.4),B(0,3.6)]; g=new(*zs); p=put(g,0,1,'bowlingbulb'); g.tick(); p.timer=9999; run(g,6); ok(f'also when they are close together {lost(*zs)}',sorted(lost(*zs))==[0,40,40,40] and not g.projectiles)
+zs=[B(2,3),B(2,3.1),B(2,5)]; g=new(*zs); p=put(g,2,1,'bowlingbulb'); g.tick(); p.timer=9999; run(g,6); ok(f'stops at the first when nobody is next door {lost(*zs)}',sum(lost(*zs))==40)
+hits=0
+for s in range(200):
+    r=np.random.default_rng(s); zs=[B(int(r.integers(1,4)),float(r.uniform(3,8.5)),still=False) for _ in range(3)]; zs[0].row,zs[0].x=2,3.; zs[1].row=1; zs[2].row=2; zs[1].x,zs[2].x=sorted((zs[1].x,zs[2].x)); g=new(*zs); p=put(g,2,1,'bowlingbulb'); g.tick(); p.timer=9999; run(g,6); hits+=lost(*zs)==[40,40,40]
+ok(f'walking zombies are hit too ({hits} of 200 times all three)',hits==200)

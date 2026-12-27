@@ -1,3 +1,39 @@
 """Special rules of the plants from Big Wave Beach. See plant_rules/__init__.py."""
+from simulation.pieces import to_ticks
 
-RULES = {}
+# Throws its three bulbs in turn. "count" is the number of the next one. A bulb is back 4 s after it was thrown, which is
+# always before its next turn, so there is no need to keep track of that.
+def bowling_bulb_act(game, plant):
+    stats = game.plant_types[plant.type]
+    x = plant.col + 0.5
+    if not game.zombies_between(plant.row, x, game.cols):
+        return
+    bulb = game.shoot(plant, plant.row, x)[0]
+    bulb.damage = stats["bulb_damage"][plant.count - 1]
+    bulb.look = plant.count - 1
+    plant.count = plant.count % 3 + 1
+    plant.timer = to_ticks(stats["attack_interval"])
+
+# Bounces on to the closest zombie further ahead in a lane next to this one
+def bowling_bulb_hit(game, projectile, zombie):
+    if len(projectile.hit) > game.plant_types[projectile.type]["bounces"]:
+        return
+    ahead = [
+        other for row in game.rows_near(zombie.row, 1) if row != zombie.row
+        for other in game.zombies_between(row, zombie.x, game.cols) if other.x > zombie.x and other not in projectile.hit
+    ]
+    if ahead:
+        target = min(ahead, key=lambda other: other.x)
+        # It is in the middle of the other lane when it gets there. That takes a moment, even for a zombie that is very close.
+        distance = max(target.x - projectile.x, 0.3)
+        projectile.y = zombie.row + 0.5
+        projectile.rise = (target.row - zombie.row) * projectile.speed / distance
+        projectile.targets = 1
+
+# Which bulb it threw just now, or 0
+def bowling_bulb_look(game, plant):
+    return (plant.count - 2) % 3 + 1 if plant.timer > 0 else 0
+
+RULES = {
+    "bowlingbulb": {"act": bowling_bulb_act, "hit": bowling_bulb_hit, "look": bowling_bulb_look}
+}
