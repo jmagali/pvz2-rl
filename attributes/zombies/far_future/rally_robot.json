@@ -1,0 +1,8 @@
+{
+  "display_name": "Robo-Rally Zombie",
+  "max_health": 350,
+  "speed": "speedy",
+  "share": 2,
+  "from": 0.4,
+  "damage_per_second": 150
+}
