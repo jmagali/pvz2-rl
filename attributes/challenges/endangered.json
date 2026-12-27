@@ -1,0 +1,46 @@
+{
+  "ancient_egypt": [
+    { "sunflower": 3 },
+    { "sunflower": 4 },
+    { "bonkchoy": 2 }
+  ],
+  "pirate_seas": [
+    { "springbean": 2 },
+    { "springbean": 2 },
+    { "rotobaga": 3 }
+  ],
+  "wild_west": [
+    { "wallnut": 1 },
+    { "wallnut": 3 },
+    { "wintermelon": 2 }
+  ],
+  "far_future": [
+    { "citron": 3 },
+    { "sapfling": 5 }
+  ],
+  "dark_ages": [
+    { "puffshroom": 5 },
+    { "magnetshroom": 3 }
+  ],
+  "big_wave_beach": [
+    { "potatomine": 5 },
+    { "guacodile": 5 }
+  ],
+  "frostbite_caves": [
+    { "pepperpult": 2 },
+    { "chardguard": 5 },
+    { "rotobaga": 3 }
+  ],
+  "lost_city": [
+    { "akee": 2 }
+  ],
+  "neon_mixtape_tour": [
+    { "phatbeet": 2, "wallnut": 2 },
+    { "phatbeet": 5 },
+    { "sporeshroom": 4 }
+  ],
+  "modern_day": [
+    { "primalwallnut": 2 },
+    { "moonflower": 3 }
+  ]
+}
