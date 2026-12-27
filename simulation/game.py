@@ -483,9 +483,20 @@ class Game:
     def _remove_zombies(self):
         if all(zombie.health > 0 and not zombie.charmed for zombie in self.zombies):
             return
+        for zombie in self.zombies:
+            if zombie.contagious and zombie.poisoned and zombie.health <= 0:
+                self._spread_poison(zombie)
         self.allies += [zombie for zombie in self.zombies if zombie.charmed and zombie.health > 0]
         self.zombies = [zombie for zombie in self.zombies if zombie.health > 0 and not zombie.charmed]
         self._sort_zombies()
+    
+    # The zombies around it get the poison for the time that was left, and can pass it on again
+    def _spread_poison(self, zombie):
+        col = min(max(int(zombie.x + ZOMBIE_WIDTH / 2), 0), self.cols - 1)
+        for other in self.zombies_in_area(zombie.row, col, 1, 1, 1):
+            self.poison(other, zombie.poisoned * TICK_SECONDS, zombie.poison)
+            other.contagious = True
+        self.show_area("gas", zombie.row, col, 1, 1, 1)
     
     def _update_ground(self):
         for key, patch in list(self.ground.items()):

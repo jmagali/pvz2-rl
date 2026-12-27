@@ -67,6 +67,7 @@ class Zombie:
     slowed: int = 0
     poisoned: int = 0   # Ticks until the poison wears off
     poison: float = 0   # Damage the poison does per second
+    contagious: bool = False    # Whether its poison goes on to the zombies around it when it dies
     weakness: float = 1 # How many times the normal damage it takes
     bite: float = 1     # How many times the normal damage its bites do
     charmed: bool = False   # Whether it changed sides, and now walks to the right to fight other zombies
