@@ -24,5 +24,15 @@
     "knockback": 3.125,
     "count": 3,
     "max_count": 3
+  },
+  "stunion": {
+    "display_name": "Stunion",
+    "sun_cost": 25,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "target": "all_zombies_in_area",
+    "trigger_distance": 0.5,
+    "area": [0, 0, 1],
+    "stun_time": 12
   }
 }

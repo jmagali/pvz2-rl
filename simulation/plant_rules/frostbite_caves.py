@@ -17,6 +17,16 @@ def chard_guard_act(game, plant):
 def chard_guard_look(game, plant):
     return game.plant_types[plant.type]["max_count"] - plant.count
 
+# Used up as soon as a zombie is close. The gas covers its own tile and the one ahead.
+def stunion_act(game, plant):
+    stats = game.plant_types[plant.type]
+    if game.zombies_between(plant.row, plant.col, plant.col + 1 + stats["trigger_distance"]):
+        for zombie in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
+            game.stun(zombie, stats["stun_time"])
+        game.show("gas", plant.col, plant.row, 2, 1)
+        game.lose(plant)
+
 RULES = {
-    "chardguard": {"act": chard_guard_act, "look": chard_guard_look}
+    "chardguard": {"act": chard_guard_act, "look": chard_guard_look},
+    "stunion": {"act": stunion_act}
 }

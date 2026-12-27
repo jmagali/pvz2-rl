@@ -91,3 +91,10 @@ for _ in range(600):
     before=z.x; g.tick()
     if z.x>before: times.append(round(z.x-before,3))
 ok(f'three times (minus one step of walking), then it is a wall that gets eaten {times}',times==[3.105]*3 and p.count==0 and z.eating)
+
+stats('stunion',25,20,300)
+a,b,c,d=zs=[B(2,x,still=False) for x in (5.6,5.9,6.3)]+[B(1,5,still=False)]; g=new(*zs); p=put(g,2,4,'stunion'); g.tick(); a_waits=g.grid[2][4] is p; run(g,.6); ok(f'stunion: gas in its tile and the next once a zombie is within half a tile {[z.stunned for z in zs]}',a_waits and g.grid[2][4] is None and [z.stunned>0 for z in zs]==[True,True,False,False])
+x=a.x; run(g,11.4); y=a.x; run(g,1); ok('stunned for 12 s, and then they walk on',x==y and a.x<y and p.health==300)
+z=B(2,5.5,still=False); g=new(z); put(g,2,4,'stunion'); ticks=0
+while not ticks or z.stunned: g.tick(); ticks+=1
+ok('exactly 12 s',ticks==120)

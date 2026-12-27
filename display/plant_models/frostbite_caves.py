@@ -1,4 +1,5 @@
 """Drawings of the plants from Frostbite Caves."""
+import math
 import pygame
 from display.plant_models.shared import LEAF, draw_eyes, draw_pult_arm
 
@@ -24,9 +25,20 @@ def draw_chard_guard(canvas, used=0):
         pygame.draw.line(canvas, "#F2A0AC", (x, 150), (x, 168), 7)
     draw_eyes(canvas, (82, 122, 16), (118, 122, 16), look=(1, 0))
 
+def draw_stunion(canvas):
+    for tip in ((64, 26), (100, 14), (136, 26)):
+        pygame.draw.line(canvas, "#6DB04F", (100, 84), tip, 13)
+    pygame.draw.polygon(canvas, "#B98AD6", [(100, 50), (60, 104), (140, 104)])
+    pygame.draw.ellipse(canvas, "#B98AD6", (34, 78, 132, 100))
+    pygame.draw.ellipse(canvas, "#E6D2F2", (72, 80, 56, 98))
+    for x in (46, 140):
+        pygame.draw.arc(canvas, "#8E5BB5", (x, 92, 16, 72), 0.5 * math.pi if x < 100 else -0.5 * math.pi, 1.5 * math.pi if x < 100 else 0.5 * math.pi, 5)
+    draw_eyes(canvas, (83, 122, 16), (117, 122, 16), look=(1, 0))
+
 MODELS = {
     "pepperpult": draw_pepper_pult,
-    "chardguard": draw_chard_guard
+    "chardguard": draw_chard_guard,
+    "stunion": draw_stunion
 }
 
 # It flies to the right, so its flames point to the left
