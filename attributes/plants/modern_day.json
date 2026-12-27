@@ -26,5 +26,15 @@
     "count": 3,
     "max_count": 3,
     "night": true
+  },
+  "shadowshroom": {
+    "display_name": "Shadow-shroom",
+    "sun_cost": 50,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "poison_damage": 30,
+    "poison_time": 30,
+    "single_use": true,
+    "night": true
   }
 }

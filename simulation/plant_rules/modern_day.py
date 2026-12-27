@@ -50,7 +50,14 @@ def nightshade_act(game, plant):
 def nightshade_look(game, plant):
     return game.plant_types[plant.type]["max_count"] - plant.count
 
+# Poisons the zombie that ate it. With power, the poison goes on to others when that zombie dies.
+def shadow_shroom_eaten(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    game.poison(zombie, stats["poison_time"], stats["poison_damage"])
+    zombie.contagious = zombie.contagious or has_power(game, plant)
+
 RULES = {
     "moonflower": {"makes": moonflower_makes},
-    "nightshade": {"act": nightshade_act, "look": nightshade_look}
+    "nightshade": {"act": nightshade_act, "look": nightshade_look},
+    "shadowshroom": {"eaten": shadow_shroom_eaten}
 }

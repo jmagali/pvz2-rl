@@ -1,6 +1,6 @@
 """Drawings of the plants from Modern Day."""
 import pygame
-from display.plant_models.shared import draw_eyes, draw_stem
+from display.plant_models.shared import draw_eyes, draw_mushroom, draw_stem
 
 def draw_moonflower(canvas):
     draw_stem(canvas)
@@ -25,9 +25,18 @@ def draw_nightshade(canvas, missing=0):
     pygame.draw.circle(canvas, "#33224F", (100, 78), 38)
     draw_eyes(canvas, (84, 76, 14), (116, 76, 14), look=(1, 0))
 
+def draw_shadow_shroom(canvas):
+    draw_mushroom(canvas, "#4A3A78", 0.9, "#B7A9CF")
+    # A cap that ends in a bent tip, with a drop of poison at the end
+    pygame.draw.polygon(canvas, "#4A3A78", [(52, 66), (104, 14), (158, 36), (128, 48), (152, 78)])
+    pygame.draw.circle(canvas, "#9BE36A", (160, 46), 11)
+    for x, y, radius in ((62, 86, 9), (92, 60, 11), (130, 82, 8)):
+        pygame.draw.circle(canvas, "#9BE36A", (x, y), radius)
+
 MODELS = {
     "moonflower": draw_moonflower,
-    "nightshade": draw_nightshade
+    "nightshade": draw_nightshade,
+    "shadowshroom": draw_shadow_shroom
 }
 
 def draw_thrown_leaf(canvas):

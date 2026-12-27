@@ -82,3 +82,10 @@ zs=[B(1,4.5),B(1,5.9),B(1,6.1),B(0,4.5)]; [setattr(z,'stunned',9999) for z in zs
 run(g,3.9); a=lost(*zs)[0]; g.tick(); b=lost(*zs)[0]; run(g,30); ok(f'three times, every 4 s ({a}, {b}, {lost(*zs)[0]})',(a,b,lost(*zs)[0],p.count,g.look(p))==(200,400,600,0,3) and not g.projectiles)
 z=B(1,8.5); z.stunned=9999; g=new(z); p=put(g,1,4,'nightshade'); run(g,2); a=p.count; put(g,2,3,'moonflower'); run(g,3.5); ok('with power it throws leaves for 100',a==3 and lost(z)==[100] and p.count==2)
 g=new(B(3,8)); g.zombies[0].stunned=9999; p=put(g,1,4,'nightshade'); p.count=0; run(g,10); a=p.count; put(g,2,3,'moonflower'); run(g,4.9); b=p.count; run(g,.2); c=p.count; run(g,30); ok(f'and one leaf grows back every 5 s ({a}, {b}, {c}, {p.count})',(a,b,c,p.count)==(0,0,1,3))
+
+z,q=B(1,4.9),B(1,6); q.stunned=9999; g=new(z,q); p=put(g,1,4,'shadowshroom'); run(g,3); a=z.poisoned; ok('shadow-shroom poisons the zombie that ate it',g.grid[1][4] is None and z.poisoned==300 and q.poisoned==0 and not z.contagious); h=z.health; run(g,10); ok(f'30 damage a second ({h-z.health:.0f} in 10 s)',abs(h-z.health-300)<1e-6); z.x=8.9; run(g,30); ok('for 30 s: 900 in all',abs(lost(z)[0]-900)<=0 and z.poisoned==0)
+def spread(power):
+    zs=[B(1,4.9,'basic',190),B(0,5.5),B(2,5.9),B(1,7.1),B(3,4.9)]; g=new(*zs); [setattr(z,'stunned',9999) for z in zs[1:]]; p=put(g,1,4,'shadowshroom'); p.health=10; power and put(g,2,3,'moonflower'); g.tick(); zs[0].stunned=9999
+    while zs[0] in g.zombies: g.tick()
+    return [z.poisoned for z in zs[1:]]
+a=spread(False),spread(True); ok(f'with power it spreads for the time that was left {a}',a[0]==[0]*4 and a[1][0]==a[1][1]>230 and a[1][2:]==[0,0])
