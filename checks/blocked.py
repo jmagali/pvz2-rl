@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,'.')
 import pygame; from display import renderer
 from simulation.game import *; from simulation.environment import *; from display.window import Window
 def ok(name,good): print('ok  ' if good else 'FAIL',name)
-BLOCKED={'lilypad':lambda l:'water' not in l,'tanglekelp':lambda l:'water' not in l,'gravebuster':lambda l:'graves' not in l,'hotpotato':lambda l:'wind' not in l,
+BLOCKED={'lilypad':lambda l:'water' not in l,'tanglekelp':lambda l:'water' not in l,'gravebuster':lambda l:'graves' not in l,'hotpotato':lambda l:'wind' not in l,'perfumeshroom':lambda l:'dinosaurs' not in l,
          'sunflower':lambda l:'night' in l,'twinsunflower':lambda l:'night' in l,'primalsunflower':lambda l:'night' in l}
 e=training_environemnt(level='random'); w=Window(e); right={name:0 for name in ('ai','person','chooser')}; levels=300; kinds=set()
 for seed in range(levels):

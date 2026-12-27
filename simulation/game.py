@@ -55,7 +55,8 @@ PLANT_DEFAULTS = {
     "revives": False,       # Whether it brings back eaten plants. The game only remembers those when it was brought along.
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
-    "needs": None,          # "graves", "water" or "wind" for plants that can only be brought to levels with those
+    # "graves", "water" or "wind" for plants that can only be brought to levels with those. No level has "dinosaurs" yet.
+    "needs": None,
     "swims": False,         # Whether it can stand in water without a Lily Pad
     "on_land": True,        # Whether it can stand on dry tiles
     "on_pad": True,         # Whether it can stand on a Lily Pad

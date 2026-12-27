@@ -24,11 +24,9 @@
     "sun_cost": 150,
     "seed_recharge_time": 30,
     "max_health": 300,
-    "damage": 0,
-    "projectile_speed": 2.5,
-    "max_kicks": 5,
     "single_use": true,
-    "night": true
+    "night": true,
+    "needs": "dinosaurs"
   },
   "primalsunflower": {
     "display_name": "Primal Sunflower",

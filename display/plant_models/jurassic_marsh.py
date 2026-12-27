@@ -71,21 +71,6 @@ def draw_stone_pea(canvas):
     pygame.draw.polygon(canvas, "#7E9187", [(30, 60), (90, 14), (160, 36), (186, 110), (140, 180), (60, 176), (16, 120)])
     pygame.draw.polygon(canvas, "#A9BAB0", [(50, 70), (92, 36), (120, 56), (80, 96)])
 
-# The dinosaur that comes for the scent
-def draw_runner(canvas):
-    pygame.draw.polygon(canvas, "#3FA7A0", [(76, 92), (10, 62), (70, 136)])
-    for hip, foot in ((78, (50, 178)), (104, (140, 172))):
-        pygame.draw.line(canvas, "#2F857F", (hip, 126), foot, 17)
-        pygame.draw.line(canvas, "#2F857F", foot, (foot[0] + 20, foot[1]), 13)
-    pygame.draw.ellipse(canvas, "#3FA7A0", (52, 78, 86, 66))
-    pygame.draw.ellipse(canvas, "#F2D48A", (78, 104, 52, 36))
-    pygame.draw.line(canvas, "#3FA7A0", (118, 98), (136, 58), 30)
-    pygame.draw.ellipse(canvas, "#3FA7A0", (104, 20, 80, 56))
-    for x, y in ((106, 26), (94, 50), (84, 76)):
-        pygame.draw.circle(canvas, "#F08A5A", (x, y), 11)
-    draw_eyes(canvas, (130, 42, 13), (158, 42, 13), look=(1, 0))
-
 SHOTS = {
-    "primalpeashooter": (draw_stone_pea, 0.24, True),
-    "perfumeshroom": (draw_runner, 0.95, False)
+    "primalpeashooter": (draw_stone_pea, 0.24, True)
 }
