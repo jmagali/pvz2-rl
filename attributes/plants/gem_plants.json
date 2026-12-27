@@ -1,1 +1,11 @@
-{}
+{
+  "squash": {
+    "display_name": "Squash",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "damage": 1800,
+    "range": "close",
+    "target": "all_zombies_in_cell"
+  }
+}
