@@ -608,10 +608,18 @@ def zombie_look(zombie):
         return "poisoned"
     return "chilled" if zombie.chilled else None
 
-def draw_projectiles(screen, game, size, progress):
+# Whether a projectile is still inside the plant that shot it
+def is_leaving(game, projectile, x):
+    plant = game.grid[projectile.row][min(int(projectile.home), game.cols - 1)]
+    return plant is not None and plant.type == projectile.type and abs(x - projectile.home) < 0.45
+
+# Draws either the projectiles that are still leaving their own plant, or all the others
+def draw_projectiles(screen, game, size, progress, leaving):
     for projectile in game.projectiles:
-        # Level with the peashooter's snout
         x = projectile_x(projectile, progress)
+        if is_leaving(game, projectile, x) != leaving:
+            continue
+        # Level with the peashooter's snout
         centre = (LAWN_LEFT + round(x * size), round((projectile.row + 0.39) * size))
         if game.plant_types[projectile.type]["lobbed"]:
             flown = min(max((x - projectile.home) / max(projectile.aim - projectile.home, 0.1), 0), 1)
@@ -808,9 +816,10 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
         progress = 1.0
     
     draw_lawn(screen, game.rows, game.cols, size)
-    # Peas go behind the plants, so they appear to come out of the snout
-    draw_projectiles(screen, game, size, progress)
+    # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
+    draw_projectiles(screen, game, size, progress, leaving=True)
     draw_plants(screen, game, size)
+    draw_projectiles(screen, game, size, progress, leaving=False)
     draw_mowers(screen, game, size, progress)
     draw_zombies(screen, game, size, progress)
     draw_effects(screen, game, size)
