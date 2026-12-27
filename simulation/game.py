@@ -51,7 +51,7 @@ PLANT_DEFAULTS = {
     "needs": None,
     "swims": False,         # Whether it can stand in water without a Lily Pad
     "on_land": True,        # Whether it can stand on dry tiles
-    "on_pad": True,         # Whether it can stand on a Lily Pad
+    "on_pad": True,         # Whether it can stand on a Lily Pad or a plank
     "on_ice": False,        # Whether it goes on top of a plant in ice, like Hot Potato
     "carries": False,       # Whether other plants can stand on it, like on a Lily Pad
     "night": False,         # Whether it belongs to the night, like mushrooms
@@ -286,10 +286,10 @@ class Game:
     def is_swimming(self, plant):
         return self.is_wet(plant.col) and self.pads[plant.row][plant.col] is None
     
-    # Whether this plant can stand on what is there: a Lily Pad, water or dry ground
+    # Whether this plant can stand on what is there: a Lily Pad, a plank, water or dry ground
     def can_stand(self, row, col, plant_type):
         stats = self.plant_types[plant_type]
-        if self.pads[row][col] is not None:
+        if self.pads[row][col] is not None or self.tile_kind(row, col) == "plank":
             return stats["on_pad"]
         return stats["swims"] if self.is_wet(col) else stats["on_land"]
     
@@ -800,8 +800,18 @@ class Game:
         zombie.wind = cells / seconds
         zombie.eating = False
     
+    # Nobody goes into the water between the planks by himself
+    def can_walk(self, row, x):
+        return self.tile_kind(row, min(int(x + ZOMBIE_WIDTH / 2), self.cols - 1)) != "sea"
+    
+    # Sends it to one of the rows next to its own, if there is one it can walk on
+    def change_lane(self, zombie):
+        rows = [row for row in self.rows_near(zombie.row, 1) if row != zombie.row and self.can_walk(row, zombie.x)]
+        if rows:
+            self.move_row(zombie, rows[int(self.rng.integers(len(rows)))])
+    
     def move_row(self, zombie, row):
-        if self.resists(zombie, "lane"):
+        if self.resists(zombie, "lane") or not self.can_walk(row, zombie.x):
             return
         if zombie in self.in_row[zombie.row]:
             self.in_row[zombie.row].remove(zombie)

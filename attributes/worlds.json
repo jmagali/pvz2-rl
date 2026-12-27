@@ -9,7 +9,8 @@
   "pirate_seas": {
     "display_name": "Pirate Seas",
     "mix": { "basic": 19, "conehead": 12, "buckethead": 4 },
-    "food": 0.28
+    "food": 0.28,
+    "elements": { "raiding_party": 0.52, "planks": 1.0 }
   },
   "wild_west": {
     "display_name": "Wild West",

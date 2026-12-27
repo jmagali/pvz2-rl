@@ -7,3 +7,11 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - "Sandstorm!" (Ancient Egypt): 21 of 32 levels, 1 to 7 times, mostly 3 to 6 zombies. 202 plain, 33 cone, 19 bucket, 29 Explorer, 13 Ra, 9 Tomb Raiser, 6 Camel, 4 Gargantuar, 2 Pharaoh. The storm pushes them "through your defenses", "extremely fast". They can be hurt in it. In the endless zone they get as far as the third column.
 - "Snowstorm!" (Frostbite Caves): 13 of 29 levels, 1 to 10 times, mostly 2 to 4 zombies. 57 Yeti Imp, 55 plain, 54 cone, 11 bucket, 8 Blockhead, 2 Weasel Hoarder, 2 Hunter. The same, and slider tiles don't affect zombies in it.
 - (G) for both: the zombies land in columns 4 to 7, at 2 cells per second. All ambushes are announced 2 seconds before they come, and take the place of other zombies of their wave.
+- "Raiding Party!" (Pirate Seas): 17 of 33 levels, 1 to 7 times, mostly 3 to 8 zombies, all Swashbucklers.
+
+## Planks (Pirate Seas)
+- The first five columns are the deck. After that there is a plank in 2 rows (14 levels), 3 (5), 4 (9), 5 (2) or none (1). Which rows: random in the endless zone.
+- Nothing can be planted in the water, not even plants that swim. "Underground plants", such as Potato Mine, can't be on planks.
+- Zombies "instantly die if they land in the water". Pushing them there is a tactic, for example with Spring Bean, Chard Guard or Primal Peashooter.
+- Swashbucklers and seagulls come in any row, and Imp Cannons in rows without a plank.
+- (G): zombies never go into the water by themselves, for example because of Garlic. Left out: 5% of the Swashbucklers fall into the water.

@@ -12,10 +12,9 @@ def big_beat(game, plant, food):
 
 # Everything in front of it goes to a row next to this one, and stands still there for a while
 def big_stink(game, plant, food):
-    rows = [row for row in game.rows_near(plant.row, 1) if row != plant.row]
     for zombie in game.zombies_between(plant.row, plant.col, game.cols):
         if not game.resists(zombie, "lane"):
-            game.move_row(zombie, rows[int(game.rng.integers(len(rows)))])
+            game.change_lane(zombie)
             game.stun(zombie, food["stun_time"])
     game.show("gas", plant.col, plant.row, game.cols - plant.col, 1)
 

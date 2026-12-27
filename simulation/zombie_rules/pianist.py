@@ -14,8 +14,7 @@ def act(game, zombie, time):
         game.show("music", zombie.x - 0.5, zombie.row, 1.5, 1, 1)
         for dancer in list(game.zombies):
             if dancer.name in DANCERS and dancer.flight is None and not (dancer.frozen or dancer.stunned or dancer.charmed or dancer.rising):
-                rows = [row for row in game.rows_near(dancer.row, 1) if row != dancer.row]
-                game.move_row(dancer, rows[int(game.rng.integers(len(rows)))])
+                game.change_lane(dancer)
     return False
 
 def meets(game, zombie, plant, time):

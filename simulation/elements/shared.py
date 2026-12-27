@@ -25,6 +25,8 @@ def make_ambushes(rng, level, name, times, sizes, zombies, zombie_types):
         size = int(rng.integers(sizes[0], sizes[1] + 1))
         # Whoever leads a wave with a flag still walks in from the right, and so does at least one zombie of any other wave
         others = [spawn for spawn in level["spawns"] if time <= spawn["time"] < end][1:]
+        # Those with a row belong to a group, which stays together
+        others = [spawn for spawn in others if "row" not in spawn]
         gone = {id(spawn) for spawn in others[max(len(others) - size, 0):]}
         level["spawns"][:] = [spawn for spawn in level["spawns"] if id(spawn) not in gone]
         level["spawns"] += [{"time": time, "zombie": pick(rng, zombies), "ambush": name} for _ in range(size)]
