@@ -115,5 +115,17 @@
     "knockback": 5,
     "blow_time": 3,
     "chill_time": 8
+  },
+  "lavaguava": {
+    "display_name": "Lava Guava",
+    "sun_cost": 75,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "damage": 200,
+    "range": "contact",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "lava_damage": 20,
+    "lava_time": 12
   }
 }

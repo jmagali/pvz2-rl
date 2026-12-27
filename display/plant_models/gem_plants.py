@@ -124,6 +124,18 @@ def draw_hurrikale(canvas):
     pygame.draw.circle(canvas, "#56B89C", (100, 112), 42)
     draw_eyes(canvas, (84, 110, 16), (118, 110, 16), look=(1, 0))
 
+def draw_lava_guava(canvas):
+    pygame.draw.ellipse(canvas, "#6FA03A", (28, 54, 144, 128))
+    # Lava that boils over the top
+    pygame.draw.ellipse(canvas, "#F0562A", (50, 42, 100, 40))
+    for x, bottom in ((58, 96), (100, 88), (142, 104)):
+        pygame.draw.line(canvas, "#F0562A", (x, 62), (x, bottom), 18)
+        pygame.draw.circle(canvas, "#F0562A", (x, bottom), 9)
+    pygame.draw.ellipse(canvas, "#FFC63B", (68, 48, 64, 22))
+    for x, y, radius in ((76, 34, 11), (120, 26, 9)):
+        pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
+    draw_eyes(canvas, (80, 126, 17), (122, 126, 17))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -134,7 +146,8 @@ MODELS = {
     "sweetpotato": draw_sweet_potato,
     "sapfling": draw_sap_fling,
     "firepeashooter": draw_fire_peashooter,
-    "hurrikale": draw_hurrikale
+    "hurrikale": draw_hurrikale,
+    "lavaguava": draw_lava_guava
 }
 
 def draw_thistle_thorn(canvas):
@@ -164,6 +177,13 @@ def draw_sap_puddle(canvas):
     for box in ((36, 88, 56, 22), (112, 76, 40, 18), (96, 126, 48, 18)):
         pygame.draw.ellipse(canvas, "#F9C467", box)
 
+def draw_lava(canvas):
+    pygame.draw.rect(canvas, "#6B2A1E", (16, 22, 168, 158), border_radius=44)
+    pygame.draw.rect(canvas, "#F0562A", (28, 34, 144, 134), border_radius=36)
+    for x, y, radius in ((66, 74, 20), (124, 62, 13), (134, 116, 23), (76, 136, 14)):
+        pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
+
 GROUND = {
-    "sapfling": draw_sap_puddle
+    "sapfling": draw_sap_puddle,
+    "lavaguava": draw_lava
 }

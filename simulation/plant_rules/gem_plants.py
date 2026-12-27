@@ -113,6 +113,16 @@ def hurrikale_placed(game, plant, before):
     game.show("wind", 0, plant.row, game.cols, 1, stats["blow_time"])
     game.lose(plant)
 
+# Bursts under the first zombie that steps on it, and leaves lava on its tile
+def lava_guava_stepped_on(game, plant, zombie):
+    game.explode(plant)
+    game.cover("lava", plant.row, plant.col, plant.type, game.plant_types[plant.type]["lava_time"], blocks=True)
+    return True
+
+def lava_guava_lies(game, patch):
+    for zombie in game.zombies_between(patch.row, patch.col, patch.col + 1):
+        game.damage(zombie, game.plant_types[patch.type]["lava_damage"] * TICK_SECONDS)
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
@@ -121,5 +131,6 @@ RULES = {
     "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look},
     "sweetpotato": {"act": sweet_potato_act},
     "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies},
-    "hurrikale": {"placed": hurrikale_placed}
+    "hurrikale": {"placed": hurrikale_placed},
+    "lavaguava": {"stepped_on": lava_guava_stepped_on, "lies": lava_guava_lies}
 }
