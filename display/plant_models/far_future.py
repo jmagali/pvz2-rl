@@ -1,3 +1,55 @@
 """Drawings of the plants from Far Future."""
+import pygame
+from display.plant_models.shared import LEAF, draw_ball, draw_eyes
 
-MODELS = {}
+# The laser comes out of its eyes, which glow red
+def draw_laser_bean(canvas):
+    pygame.draw.ellipse(canvas, LEAF, (50, 160, 96, 22))
+    for x, y, radius in ((110, 62, 40), (92, 80, 40), (86, 100, 40), (92, 122, 40), (108, 138, 38)):
+        pygame.draw.circle(canvas, "#A6CF42", (x, y), radius)
+    pygame.draw.line(canvas, "#D9F08E", (62, 88), (62, 112), 9)
+    pygame.draw.line(canvas, LEAF, (108, 28), (92, 18), 9)
+    for x in (104, 140):
+        pygame.draw.circle(canvas, "#E8452A", (x, 74), 25)
+    draw_eyes(canvas, (104, 74, 14), (140, 74, 14), look=(1, 0))
+
+# "empty" is 1 while it charges its shot
+def draw_citron(canvas, empty=0):
+    pygame.draw.ellipse(canvas, LEAF, (38, 158, 116, 24))
+    pygame.draw.circle(canvas, "#F28A1C", (94, 104), 66)
+    pygame.draw.circle(canvas, "#F9B04A", (70, 70), 15)
+    pygame.draw.line(canvas, LEAF, (94, 42), (94, 24), 10)
+    pygame.draw.ellipse(canvas, "#4E9A35", (94, 14, 52, 24))
+    # Its shot, or only a spark of it
+    pygame.draw.circle(canvas, "#9C4F10", (150, 82), 30)
+    if empty:
+        pygame.draw.circle(canvas, "#3FB7C9", (152, 82), 9)
+    else:
+        pygame.draw.circle(canvas, "#3FD0E0", (154, 82), 27)
+        pygame.draw.circle(canvas, "#D9FBFF", (154, 82), 14)
+    draw_eyes(canvas, (64, 90, 16), (100, 90, 16), look=(1, 0))
+
+# A nut made of light, which gets paler while it is "damaged"
+def draw_infi_nut(canvas, damaged=0):
+    pygame.draw.polygon(canvas, "#59636E", [(44, 184), (58, 160), (142, 160), (156, 184)])
+    pygame.draw.ellipse(canvas, "#8FF2FF", (60, 152, 80, 18))
+    pygame.draw.ellipse(canvas, "#A9D9E8" if damaged else "#35B5E0", (46, 16, 108, 142))
+    pygame.draw.ellipse(canvas, "#C9ECF5" if damaged else "#7ADCF5", (60, 30, 42, 84))
+    for y in range(36, 150, 20):
+        half = 50 * (1 - ((y - 87) / 71) ** 2) ** 0.5
+        pygame.draw.line(canvas, "#8CC3D6" if damaged else "#1F8FC0", (100 - half, y), (100 + half, y), 3)
+    draw_eyes(canvas, (80, 78, 17), (120, 78, 17))
+
+MODELS = {
+    "laserbean": draw_laser_bean,
+    "citron": draw_citron,
+    "infinut": draw_infi_nut
+}
+
+def draw_plasma(canvas):
+    draw_ball(canvas, "#3FD0E0", "#8CEBF5")
+    pygame.draw.circle(canvas, "#D9FBFF", (108, 104), 44)
+
+SHOTS = {
+    "citron": (draw_plasma, 0.34, False)
+}
