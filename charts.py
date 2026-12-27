@@ -1,6 +1,6 @@
 """Draws the .csv files of the runs in models/ as one web page, to follow a run and to compare several.
 
-The page needs no internet and nothing installed. Its layout and code are in charts_template.html, and
+The page needs no internet and nothing installed. Its layout and code are in display/charts_template.html, and
 this file only fills in the numbers.
 """
 import argparse
@@ -11,11 +11,11 @@ import math
 import time
 import webbrowser
 from pathlib import Path
-from game import RANDOM_LEVEL
+from simulation.game import RANDOM_LEVEL
 from ppo import MAX_KL, PICK_SEEDS
-from runs import HISTORY, MODELS, fits_game, read_run, replace_file
+from learning.runs import HISTORY, MODELS, fits_game, read_run, replace_file
 
-TEMPLATE = Path(__file__).parent / "charts_template.html"
+TEMPLATE = Path(__file__).parent / "display" / "charts_template.html"
 PAGE = "charts.html"
 # Different looks for a line: 8 colours, each with 3 kinds of dashes and dots. Must match the template.
 LOOKS = 24

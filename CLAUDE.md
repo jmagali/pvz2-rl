@@ -29,7 +29,7 @@ A new run is 3 million steps, or as many as you give with `--steps`. By default 
 
 - **Stop:** press Ctrl+C once. It finishes the round, tests the model, saves and exits. Pressing it twice quits without saving.
 - **Resume:** `python ppo.py --resume` continues the run that was trained last, and `--resume run_001` a specific one. It keeps using the same file. Without `--steps`, a run that was stopped finishes its planned steps.
-- **Several at once:** `python ppo.py --runs 3` trains 3 new runs side by side and ends with their average and worst. Use this to judge a change. Ctrl+C stops and saves all of them.
+- **Several at once:** `python ppo.py --runs 3` trains 3 new runs side by side and ends with their average and worst. Use this to judge a change. A table shows how each run is doing and is updated in place. When the output goes to a file, every run prints its own lines instead, starting with its name. Ctrl+C stops and saves all of them.
 - **Older models:** adding plants or changing the observations changes the shape of the network, so older models can't play or be resumed. The leaderboard lists them last.
 - **Compare:** `models/leaderboard.txt` ranks all runs by their wins on 300 random test levels, tested when training ends or is stopped. Until then a run says `untested`, and `test_wins` in its `.csv` shows how it is doing. The best model within a run is picked on 200 other levels, so a lucky pick doesn't raise its rank. Differences of a few points between runs are still luck. After changing the game or `levels.py`, run `python ppo.py --rank` to test every model again, because old scores no longer compare.
 - **Graphs:** `python charts.py` opens a page in the browser that graphs the `.csv` of every run, to see how each one developed and to compare them. `python charts.py run_002 run_003` starts with only those, and the others can be switched on in the page. `--watch` keeps the page up to date while training is going on, `--folder` reads another folder, and `--no-open` only writes the page. Its main number is `test_wins`. Two tests a few points apart are the same as far as we can tell.
@@ -70,7 +70,8 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - `attributes/zombies.json`: stats for the zombies. Health and speed come from plantsvszombies.wiki.gg. The damage they do while eating is a guess.
 - `attributes/levels.json`: starting sun, falling sun and when each zombie spawns. The level is made up, easy, and has no `waves`. Random levels are not in here.
 - `checks/`: small test scripts. `run_all.py` runs them all, and `docs/all_worlds/HANDOFF.md` describes the others.
-- `charts.py`: reads the `.csv` and `.pt` files and writes `models/charts.html`, one page that needs no internet. How the page looks and what it calculates is in `charts_template.html`, in plain JavaScript without libraries. A run's colour and dashes come from the number in its name, so they stay the same when other runs are added or hidden.
+- `charts.py`: the command that draws the training runs. It reads the `.csv` and `.pt` files and writes `models/charts.html`, one page that needs no internet. How the page looks and what it calculates is in `display/charts_template.html`, in plain JavaScript without libraries. A run's colour and dashes come from the number in its name, so they stay the same when other runs are added or hidden.
+- `learning/progress.py`: the table with the progress of several runs (`RunsProgress`). `ppo.py` gives each of those runs the hidden option `--report`, so that it prints its news in a form this file can read. New numbers for the table go through `say` in `train`.
 
 `test.py` is in `.gitignore`, so changes to it are never committed.
 
