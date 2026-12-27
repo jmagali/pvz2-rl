@@ -42,3 +42,8 @@ Each has a message, and brings zombies to another place than the right edge. Not
 - 16 of 29 levels start with some: 14 with plants and 4 with zombies, 2 to 9 in all and mostly 2 or 3 of a kind. The plants are most often Wall-nut, Sunflower, Twin Sunflower, Cabbage-pult and Split Pea. 600 health, like the ice from the winds.
 - "If there are any frozen zombies left throughout the level, they will die automatically once the level ends."
 - (G): plants are in columns 1 to 5 and zombies in columns 6 to 9. Zombies that come out of the ice don't count for the reward of the AI, because nobody has to free them.
+
+## Gold tiles (Lost City)
+- 3 to 13 of them, mostly 5 to 8. A plant on one gives 50 sun at once and 50 more every 20 seconds, until it is gone. A new plant gives the first 50 again.
+- Imp Porters set up their tents there. A plant that zombies have to eat keeps them away.
+- (G): they are in columns 2 to 8.

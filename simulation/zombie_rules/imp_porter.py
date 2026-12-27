@@ -1,17 +1,15 @@
 """Imp Porter: sets up a tent that more zombies come out of. If he dies before that, his backpack falls on a plant."""
 from simulation.pieces import to_ticks
 
-# In the real game he does that on gold tiles, which our game only has from Gold Leaf. So he also does it when he gets this far
-# (in cells from the house). This and the time he needs, in seconds, are guesses.
-CAMP = 6
+# He does that on the first gold tile without a plant in his way. The time he needs, in seconds, is a guess.
 BUILD_TIME = 2
 
-# "stage" is 1 while he builds, and 2 once he has no backpack anymore
+# "stage" is 1 while he builds, and 2 once he is done
 def act(game, zombie, time):
     if zombie.stage == 2 or not 0 <= zombie.x < game.cols:
         return False
     row, col = zombie.row, int(zombie.x)
-    if zombie.stage == 0 and game.grid[row][col] is None and (zombie.x <= CAMP or game.has_patch("gold", row, col)):
+    if zombie.stage == 0 and game.grid[row][col] is None and game.has_patch("gold", row, col):
         zombie.stage, zombie.timer = 1, to_ticks(BUILD_TIME)
     if zombie.stage != 1:
         return False
@@ -19,9 +17,9 @@ def act(game, zombie, time):
     zombie.timer -= 1
     if zombie.timer <= 0:
         game.add_zombie("tent", row, col + 0.2)
-        # Without his backpack he is an ordinary imp
+        # The tent is all that is left of him
         zombie.stage = 2
-        zombie.health = min(zombie.health, 190)
+        zombie.health = 0
     return True
 
 def died(game, zombie):
@@ -33,4 +31,4 @@ def died(game, zombie):
         game.crush(plant)
     game.add_zombie("backpack", zombie.row, col + 0.2)
 
-RULES = {"act": act, "died": died, "look": lambda game, zombie: int(zombie.stage == 2)}
+RULES = {"act": act, "died": died}
