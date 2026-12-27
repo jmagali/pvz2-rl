@@ -57,3 +57,10 @@ ok(f'primal peashooter: 50 damage, {stunned} stunned for 0.5 s and {pushed} push
 z=B(0,3.5); g=new(z); put(g,0,2,'primalpeashooter'); g.tick(); run(g,2.8); a=len(g.projectiles); run(g,.1); ok('shoots every 2.9 s',a==0 and len(g.projectiles)==1)
 
 z=B(0,4.9); g=new(z); p=put(g,0,4,'primalwallnut'); run(g,30); a=p.health; run(g,10.2); ok('primal wall-nut holds one zombie for 40 s',abs(a-1000)<1e-3 and g.grid[0][4] is None and g.recharge[p.type]==0); g=new(); g.sun=75; ok('and costs 75',g.place(0,0,number(g,'primalwallnut')) and g.sun==0 and g.recharge[number(g,'primalwallnut')]==50)
+
+kicked=[]
+for s in range(60):
+    zs=[B(1,x) for x in (2,3,4,5,6,7,8)]+[B(0,3)]; g=new(*zs,seed=s); [setattr(z,'stunned',999) for z in zs]; ready(g); g.place(1,6,number(g,'perfumeshroom')); a=g.grid[1][6]; run(g,4); kicked.append(8-len(g.zombies)); assert g.zombies==zs[kicked[-1]:] and a is None and not g.projectiles
+ok(f'perfume-shroom: the first 1 to 5 zombies in the row are gone {[kicked.count(i) for i in range(1,6)]}',set(kicked)=={1,2,3,4,5})
+g=new(B(3,5)); ready(g); g.place(1,0,number(g,'perfumeshroom')); run(g,3.4); a=len(g.projectiles); run(g,.4); ok('the runner leaves when the row is empty',a==1 and not g.projectiles and len(g.zombies)==1)
+g=new(B(1,5)); g.next_spawn=1; ready(g); g.place(1,0,number(g,'perfumeshroom')); run(g,3); ok('kicked zombies count as defeated',g.status==WON)

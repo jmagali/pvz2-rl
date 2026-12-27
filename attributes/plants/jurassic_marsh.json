@@ -18,5 +18,16 @@
     "sun_cost": 75,
     "seed_recharge_time": 5,
     "max_health": 4000
+  },
+  "perfumeshroom": {
+    "display_name": "Perfume-shroom",
+    "sun_cost": 150,
+    "seed_recharge_time": 30,
+    "max_health": 300,
+    "damage": 0,
+    "projectile_speed": 2.5,
+    "max_kicks": 5,
+    "single_use": true,
+    "night": true
   }
 }
