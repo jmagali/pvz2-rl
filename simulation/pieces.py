@@ -49,6 +49,7 @@ class Plant:
     count: int = 1  # Heads, leaves or charges it has, for plants with more than one
     made_sun: bool = False  # Whether it made sun in the latest tick
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
+    since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
 
 @dataclass(eq=False)
 class Zombie:
