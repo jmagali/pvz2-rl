@@ -1186,7 +1186,7 @@ SPECIAL_LEVELS = {
     "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
     "graves": "Graves stop straight shots. Grave Buster removes them.",
     "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
-    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others, and Hot Potato melts the ice.",
+    "wind": "Cold winds freeze plants. Fire plants and Hot Potato melt the ice.",
     "jams": "The music makes zombies faster or slower, and some of them only use their talent during their own music."
 }
 
@@ -1202,7 +1202,10 @@ def draw_chooser(screen, game, playing):
     texts = SPECIAL_LEVELS | {name: model.ABOUT for name, model in ELEMENT_MODELS.items() if hasattr(model, "ABOUT")}
     special = [text for name, text in texts.items() if name in game.level]
     draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
-    draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
+    # Smaller letters when there is a lot to say
+    special = "   ".join(special)
+    letters = next((number for number in range(24, 14, -1) if get_font(number).size(special)[0] < screen.get_width() - LAWN_LEFT - 20), 14)
+    draw_text(screen, special, letters, SUN_COLOUR, center=(middle, 56))
     
     bar = pygame.Rect(LAWN_LEFT, screen.get_height() - UPCOMING_HEIGHT, screen.get_width() - LAWN_LEFT, UPCOMING_HEIGHT)
     draw_box(screen, SIDEBAR_COLOUR, bar)
