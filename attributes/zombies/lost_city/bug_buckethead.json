@@ -1,0 +1,8 @@
+{
+  "display_name": "Bug Zombie with a buckethead",
+  "max_health": 350,
+  "speed": "speedy",
+  "share": 1,
+  "from": 0.5,
+  "flying": "high"
+}

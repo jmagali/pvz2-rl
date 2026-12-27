@@ -1,0 +1,8 @@
+{
+  "display_name": "Bug Zombie with a conehead",
+  "max_health": 350,
+  "speed": "speedy",
+  "share": 3,
+  "from": 0.35,
+  "flying": "high"
+}
