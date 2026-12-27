@@ -9,10 +9,12 @@ class Controls:
         self.speed = 1
         # True when a person plays instead of the AI
         self.playing = False
-        # The plant number that was picked up, renderer.SHOVEL, renderer.FOOD, renderer.CART, or None
+        # The plant number that was picked up, renderer.SHOVEL, renderer.FOOD, renderer.CART, renderer.AIM, or None
         self.selected = None
         # Which column the minecart that was picked up is in
         self.cart_column = None
+        # Where the plant stands that is being aimed, as (row, column)
+        self.aiming = None
 
     # Reacts to a key or a click. Returns True when a new game should start.
     def handle(self, event, screen, game, size):
@@ -107,14 +109,20 @@ class Controls:
     # Follows the same rules as the AI. The choice is kept when the move isn't allowed.
     def use_selected(self, game, row, col):
         if self.selected is None:
-            # An empty hand fires the Coconut Cannon, and picks up a minecart
-            if not game.fire(row, col) and game.tile_kind(row, col) == "cart":
+            # An empty hand fires plants such as Coconut Cannon, or first aims them, and picks up a minecart
+            if game.can_fire(row, col) and game.plant_types[game.grid[row][col].type]["aimed"]:
+                self.selected, self.aiming = renderer.AIM, (row, col)
+            elif not game.fire(row, col) and game.tile_kind(row, col) == "cart":
                 self.selected = renderer.CART
                 self.cart_column = col
             return
         elif self.selected == renderer.CART:
             # Clicking anywhere in its column is close enough
             done = game.move_cart(row, self.cart_column) or game.tile_kind(row, col) == "cart"
+        elif self.selected == renderer.AIM:
+            # The plant can be gone by now
+            game.fire(*self.aiming, target=(row, col))
+            done = True
         elif self.selected == renderer.SHOVEL:
             done = game.remove(row, col)
         elif self.selected == renderer.FOOD:

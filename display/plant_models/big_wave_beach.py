@@ -55,7 +55,19 @@ def draw_tangle_kelp(canvas):
     pygame.draw.ellipse(canvas, "#3F9A4A", (38, 92, 124, 88))
     draw_eyes(canvas, (82, 126, 17), (120, 126, 17))
 
+# "empty" is 1 while it reloads
+def draw_banana_launcher(canvas, empty=0):
+    for x, turn in ((52, -1), (148, 1)):
+        pygame.draw.polygon(canvas, "#4E9A35", [(100, 184), (100 + turn * 18, 150), (x + turn * 14, 164)])
+    pygame.draw.polygon(canvas, "#F2C93A", [(70, 178), (58, 120), (74, 62), (112, 26), (138, 40), (122, 88), (128, 132), (134, 178)])
+    pygame.draw.polygon(canvas, "#FBE27A", [(78, 164), (70, 120), (84, 70), (108, 44), (92, 92), (92, 164)])
+    pygame.draw.polygon(canvas, "#6B4A1E", [(106, 32), (120, 14), (142, 26), (138, 44)])
+    if not empty:
+        pygame.draw.circle(canvas, "#E8452A", (130, 24), 13)
+    draw_eyes(canvas, (82, 112, 15), (114, 112, 15), look=(1, 0))
+
 MODELS = {
+    "bananalauncher": draw_banana_launcher,
     "bowlingbulb": draw_bowling_bulb,
     "guacodile": draw_guacodile,
     "lilypad": draw_lily_pad,
@@ -84,7 +96,13 @@ def draw_guacodile_shot(canvas, rushing=0):
     pygame.draw.circle(canvas, "#24481F", (178, 136), 5)
     draw_eyes(canvas, (112, 118, 13), (138, 118, 13), look=(1, 0))
 
+def draw_banana(canvas):
+    pygame.draw.polygon(canvas, "#F2C93A", [(52, 44), (78, 60), (100, 118), (150, 148), (136, 166), (82, 146), (54, 96)])
+    for x, y in ((52, 46), (146, 158)):
+        pygame.draw.circle(canvas, "#6B4A1E", (x, y), 13)
+
 SHOTS = {
+    "bananalauncher": (draw_banana, 0.45, False),
     "bowlingbulb": (draw_bulb, 0.34, True),
     "guacodile": (draw_guacodile_shot, 1, False)
 }

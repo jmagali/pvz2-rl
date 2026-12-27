@@ -75,6 +75,8 @@ SHOVEL = "shovel"
 FOOD = "food"
 # The same for a minecart
 CART = "cart"
+# For a plant that was clicked and still needs a target, such as Banana Launcher
+AIM = "aim"
 FOOD_COLOUR = pygame.Color("#5BD93A")
 # How big one piece of it is in the counter, in pixels
 FOOD_SIZE = 30
@@ -1296,6 +1298,11 @@ def draw_selected(screen, game, size, selected):
         # Green where it can be used
         if game.can_feed(row, col):
             screen.blit(food_glow(size), corner)
+    elif selected == AIM:
+        pygame.draw.circle(screen, REMOVED_COLOUR, (corner[0] + size // 2, corner[1] + size // 2), size // 3, 6)
+        for x, y in ((1, 0), (0, 1)):
+            middle = pygame.Vector2(corner) + (size / 2, size / 2)
+            pygame.draw.line(screen, REMOVED_COLOUR, middle - pygame.Vector2(x, y) * size * 0.45, middle + pygame.Vector2(x, y) * size * 0.45, 6)
     elif selected == CART:
         for (cart_row, cart_col), tile in game.tiles.items():
             if tile.kind == "rail" and cart_col == col:

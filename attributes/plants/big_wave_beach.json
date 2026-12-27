@@ -55,5 +55,19 @@
     "on_pad": false,
     "single_use": true,
     "plant_food": { "zombies": 5, "damage": 1800 }
+  },
+  "bananalauncher": {
+    "display_name": "Banana Launcher",
+    "sun_cost": 500,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 1200,
+    "attack_interval": 20,
+    "range": "anywhere",
+    "target": "clicked_tile",
+    "area": [0, 1, 1],
+    "manual": true,
+    "on_cart": false,
+    "plant_food": { "shots": 4 }
   }
 }

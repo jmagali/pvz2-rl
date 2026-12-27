@@ -67,7 +67,25 @@ def tangle_kelp_stepped_on(game, plant, zombie):
     game.lose(plant)
     return True
 
+# How long the banana is in the air, in seconds
+BANANA_TIME = 1
+
+# Lands on the tile that a person picked, over everything that is in the way
+def banana_launcher_aimed(game, plant, row, col):
+    game.show("falling_shot", col, row, 1, 1, BANANA_TIME).type = plant.type
+    game.let_run(land(game, plant, row, col))
+
+def land(game, plant, row, col):
+    for _ in range(to_ticks(BANANA_TIME)):
+        yield
+    stats = game.plant_types[plant.type]
+    for zombie in game.zombies_in_area(row, col, *stats["area"]):
+        game.damage(zombie, stats["damage"])
+    game.damage_obstacles(row, col, *stats["area"], stats["damage"])
+    game.show_area("blast", row, col, *stats["area"])
+
 RULES = {
+    "bananalauncher": {"aimed": banana_launcher_aimed},
     "bowlingbulb": {"act": bowling_bulb_act, "hit": bowling_bulb_hit, "look": bowling_bulb_look},
     "guacodile": {"act": guacodile_act, "bitten": guacodile_bitten},
     "lilypad": {"fits": lily_pad_fits, "look": lily_pad_look},
