@@ -22,8 +22,8 @@ def to_layers(obs):
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
     grids += [obs[name][:, None] for name in ("zombie_front", "mowers", "windy_rows")]
     grids += [number for name in (
-        "sun", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time",
-        "level_progress", "next_wave", "next_wave_flag", "next_flag"
+        "sun", "sky_sun", "world", "jam", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_coming",
+        "level_progress", "next_wave_flag", "next_flag"
     ) for number in obs[name]]
     
     # Filling in one array is quicker than stacking many small ones
