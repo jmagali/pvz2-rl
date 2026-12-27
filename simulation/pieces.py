@@ -86,6 +86,9 @@ class Projectile:
     look: int = 0   # Which version of its drawing it shows, such as butter instead of corn
     returns: bool = False   # Whether it still has to turn around, like a boomerang
     hit: set = field(default_factory=set)   # The zombies it already hit in this direction
+    # For projectiles that follow a zombie
+    target: Zombie | None = None
+    expires: int | None = None  # The tick it disappears in if it hasn't hit anything
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)
