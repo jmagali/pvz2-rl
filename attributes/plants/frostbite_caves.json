@@ -34,5 +34,18 @@
     "trigger_distance": 0.5,
     "area": [0, 0, 1],
     "stun_time": 12
+  },
+  "rotobaga": {
+    "display_name": "Rotobaga",
+    "sun_cost": 150,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 10,
+    "attack_interval": 1.4,
+    "projectile_speed": 1.5,
+    "projectiles": 3,
+    "range": "diagonals",
+    "target": "first_zombie_on_diagonal",
+    "swims": true
   }
 }

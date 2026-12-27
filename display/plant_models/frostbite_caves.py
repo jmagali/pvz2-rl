@@ -1,7 +1,7 @@
 """Drawings of the plants from Frostbite Caves."""
 import math
 import pygame
-from display.plant_models.shared import LEAF, draw_eyes, draw_pult_arm
+from display.plant_models.shared import LEAF, draw_ball, draw_eyes, draw_pult_arm
 
 def draw_pepper_pult(canvas):
     draw_pult_arm(canvas, "#F7922E")
@@ -35,10 +35,26 @@ def draw_stunion(canvas):
         pygame.draw.arc(canvas, "#8E5BB5", (x, 92, 16, 72), 0.5 * math.pi if x < 100 else -0.5 * math.pi, 1.5 * math.pi if x < 100 else 0.5 * math.pi, 5)
     draw_eyes(canvas, (83, 122, 16), (117, 122, 16), look=(1, 0))
 
+# It has a snout for every diagonal
+def draw_rotobaga(canvas):
+    middle = pygame.Vector2(100, 104)
+    for angle in (45, 135, 225, 315):
+        out = pygame.Vector2(1, 0).rotate(angle)
+        pygame.draw.line(canvas, "#8E4BA8", middle, middle + out * 78, 34)
+        pygame.draw.circle(canvas, LEAF, middle + out * 80, 24)
+        pygame.draw.circle(canvas, "#1D4415", middle + out * 86, 13)
+    for tip in ((82, 18), (118, 18)):
+        pygame.draw.line(canvas, "#6DB04F", (100, 64), tip, 13)
+    pygame.draw.circle(canvas, "#F2DFA6", middle, 54)
+    pygame.draw.circle(canvas, "#A35CC0", middle, 54, draw_top_left=True, draw_top_right=True)
+    pygame.draw.ellipse(canvas, "#A35CC0", (46, 88, 108, 34))
+    draw_eyes(canvas, (82, 104, 16), (118, 104, 16))
+
 MODELS = {
     "pepperpult": draw_pepper_pult,
     "chardguard": draw_chard_guard,
-    "stunion": draw_stunion
+    "stunion": draw_stunion,
+    "rotobaga": draw_rotobaga
 }
 
 # It flies to the right, so its flames point to the left
@@ -47,6 +63,10 @@ def draw_burning_pepper(canvas):
     pygame.draw.circle(canvas, "#F7B23B", (122, 102), 70)
     pygame.draw.circle(canvas, "#D8302A", (132, 104), 48)
 
+def draw_rotobaga_shot(canvas):
+    draw_ball(canvas, "#A35CC0", "#E6D2F2")
+
 SHOTS = {
-    "pepperpult": (draw_burning_pepper, 0.32, False)
+    "pepperpult": (draw_burning_pepper, 0.32, False),
+    "rotobaga": (draw_rotobaga_shot, 0.15, False)
 }
