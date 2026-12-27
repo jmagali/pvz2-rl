@@ -43,7 +43,8 @@
     "seed_recharge_time": 20,
     "max_health": 50,
     "sun_per_damage": 0.2,
-    "most_sun": 300
+    "most_sun": 300,
+    "single_use": true
   },
   "magnetshroom": {
     "display_name": "Magnet-shroom",

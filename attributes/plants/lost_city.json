@@ -43,7 +43,8 @@
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
     "slow_time": 12,
-    "blocks_zombies": false
+    "blocks_zombies": false,
+    "single_use": true
   },
   "goldleaf": {
     "display_name": "Gold Leaf",
@@ -51,6 +52,7 @@
     "seed_recharge_time": 50,
     "max_health": 300,
     "gold_sun": 50,
-    "gold_interval": 20
+    "gold_interval": 20,
+    "single_use": true
   }
 }

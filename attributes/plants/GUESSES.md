@@ -16,6 +16,20 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Citron: has to load for 9.5 s after planting.
 - Infi-nut: back to full health at once after 15 s without damage.
 
+## Dark Ages, Big Wave Beach, Frostbite Caves and Lost City
+- Sun-shroom: its first sun comes 34 s after planting. It has grown by then, so it never makes its smallest sun of 25.
+- Puff-shroom: shoots every 1.4 s.
+- Sun Bean: sun drops for every 25 damage. A second bean on the same zombie adds nothing.
+- Magnet-shroom: reaches 2 rows up and down and 3 tiles to each side, and takes the closest bucket.
+- Bowling Bulb: its three bulbs always go in turn. Each hits up to 3 zombies, always further to the right.
+- Guacodile: runs at 3 tiles a second, and bites each zombie once.
+- Chard Guard: waits at least 1 s between throws, and reacts to zombies within 1 tile.
+- Stunion: goes off when a zombie is within half a tile.
+- Rotobaga: shoots every 1.4 s.
+- A.K.E.E.: only bounces to zombies further to the right.
+- Stallia: fire doesn't end its slowness.
+- Gold Leaf: also gives sun for single-use plants, unless they are used up at once.
+
 ## Neon Mixtape Tour, Jurassic Marsh and Modern Day
 - Phat Beet: every 5th beat is the strong one. The count waits while no zombie is near.
 - Celery Stalker: hits every 0.5 s, all zombies that have passed it and are at most one tile further. Zombies can't eat it while it hides.

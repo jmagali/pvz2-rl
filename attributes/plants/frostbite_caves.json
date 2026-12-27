@@ -33,7 +33,8 @@
     "target": "all_zombies_in_area",
     "trigger_distance": 0.5,
     "area": [0, 0, 1],
-    "stun_time": 12
+    "stun_time": 12,
+    "single_use": true
   },
   "rotobaga": {
     "display_name": "Rotobaga",
