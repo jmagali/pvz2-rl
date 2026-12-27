@@ -51,21 +51,41 @@ ok('but not dry plants and plants that swim',g.grid[0][3] is not None and g.grid
 ok('plants that the water took were not eaten',('fallen',0,4) not in g.ground); ok('nothing can be planted there',where(g,'peashooter')==[0,1,2])
 run(g,9.9); a=g.tide; g.tick(); ok('it goes out with the next wave',a==5 and g.tide==1 and where(g,'peashooter')==[0,1,2,4,5,6,7] and g.grid[1][4] is swims); run(g,30); ok('and stays like that after the last wave',g.tide==1)
 
+# Lily Pad
+g=G(tides=(3,),line=5); ok('Lily Pads go on water and on the sand it can reach',where(g,'lilypad')==[4,5,6,7,8] and g.plant_types[N['lilypad']]['sun_cost']==25)
+g.sun=9999; g.place(0,7,N['lilypad']); pad=g.pads[0][7]; ok('it is below the other plants',g.grid[0][7] is None and g.lily_pads==[pad] and not can(g,0,7,'lilypad'))
+no=[n for n in N if not can(g,0,7,n)]; ok(f'only these can not stand on it: {no}',set(no)=={n for n in ('potatomine','celerystalker','primalpotatomine','tanglekelp','lilypad','intensivecarrot') if n in N})
+ok('mines go on wet sand',can(g,0,4,'potatomine') and not can(g,0,8,'potatomine'))
+put(g,0,7,'peapod'); put(g,0,7,'peapod'); ok('Pea Pod grows on it',g.grid[0][7].count==2)
+ok('the shovel takes the plant first, then the pad',g.remove(0,7) and g.grid[0][7] is None and g.pads[0][7] is pad and g.remove(0,7) and g.pads[0][7] is None and not g.remove(0,7))
+z=B(0,7.5); g=G(z); g.sun=9999; g.place(0,7,N['lilypad']); nut=put(g,0,7,'sunflower'); pad=g.pads[0][7]; run(g,2); a=300-nut.health; ok(f'zombies eat the plant on it, and not the pad: {a:.0f} damage in 2 s',a==200 and pad.health==300 and z.eating)
+run(g,1); a=pad.health; run(g,2.9); b=pad.health; run(g,.2); ok(f'then the pad stays, and is eaten after that: {a:.0f}, {b:.0f} health left',g.grid[0][7] is None and a>=290 and 0<b<=20 and g.pads[0][7] is None); x=z.x; run(g,1); ok('and the zombie walks on',z.x<x)
+g=G(); g.chosen=[N['intensivecarrot']]; g.sun=9999; g.put(0,7,N['lilypad']); nut=g.put(0,7,N['wallnut']); g._bite(B(0,7.5),nut,9999); ok('Intensive Carrot brings back the plant on it',g.grid[0][7] is None and can(g,0,7,'intensivecarrot') and g.place(0,7,N['intensivecarrot']) and g.grid[0][7].type==N['wallnut'] and g.pads[0][7] is not None)
+z=B(0,4.5); g=G(z); g.sun=9999; g.place(0,4,N['lilypad']); run(g,2); ok('zombies walk over one on dry sand',not z.eating and g.pads[0][4].health==300 and z.x<4.5)
+g=T(); g.sun=9999; g.place(0,4,N['lilypad']); p=put(g,0,4,'peashooter'); run(g,20.5); ok('a plant on a pad stays when the water comes and goes',g.grid[0][4] is p and g.pads[0][4] is not None)
+z=B(0,7.5); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); put(g,0,7,'lavaguava'); g.tick(); ok('Lava Guava on a pad: 200 damage, no lava, and the pad stays',z.health==1090 and not g.ground and g.grid[0][7] is None and g.pads[0][7] is not None)
+z=B(0,7.5,h=50); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); g.shoot(g.put(0,5,N['sporeshroom']),0,5.5); g.plants[0].timer=999; run(g,2); ok('Spore-shroom grows on an empty pad',not g.zombies and g.grid[0][7] is not None)
+g=Game(5,9,np.random.default_rng(0)); ok('nobody can bring it to a level without water',not g.choose(N['lilypad']))
+
 # Plays random games: the masks have to match what the game allows, for every plant on every tile
-e=training_environemnt(level='random'); games=steps=0; seed=0
+e=training_environemnt(level='random'); games=steps=both=0; seed=0
 while games<12:
     seed+=1; o=e.reset(seed=seed)[0]; g=e.game
     if not g.tide_line: continue
     games+=1; r=np.random.default_rng(seed); wrong=0
+    for n in ('lilypad','tanglekelp','sunflower'):
+        if n in N: o=e.step(e.first_choose_action+N[n])[0]
     while True:
         m=e.action_masks()
         if steps%7==0 and g.status==PLAYING:
             seen=m[1:e.first_choose_action].reshape(5,9,-1)[:,:,1:]
             wrong+=any(seen[y,x,p]!=g.can_place(y,x,p) for y in range(5) for x in range(9) for p in range(len(N)))
             wrong+=o['water_grid'].sum()!=5*g.tide or o['tide_grid'].sum()!=5*g.tide_line or o['water_grid'][0,8]!=(g.tide>0)
-            to_layers(o)
+            wrong+=any((o['plant_position_grid'][y,x,N['lilypad']]>0)!=(g.pads[y][x] is not None) or bool(o['plant_position_grid'][y,x].sum()-1>0)!=bool(g.grid[y][x] and g.pads[y][x]) for y in range(5) for x in range(9))
+            both+=sum(bool(g.pads[p.row][p.col]) for p in g.plants); to_layers(o)
         o,_,t,u,_=e.step(int(r.choice(np.flatnonzero(m))) if not m[0] or r.random()<.3 else 0); steps+=1
         if not all(v.min()>=0 and v.max()<=1 for v in o.values()): wrong+=1
         if t or u: break
     if wrong: ok(f'the AI sees the right moves in game {seed}: {wrong} wrong',False)
 ok(f'masks and observations match the game in {games} random games with water, {steps} steps',games==12)
+ok(f'plants stood on pads {both} times',both>20)

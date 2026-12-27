@@ -113,12 +113,12 @@ class training_environemnt(gym.Env):
         allowed = np.zeros((self.rows, self.cols, self.choices), dtype=bool)
         if game.status == PLAYING:
             if AI_CAN_DIG:
-                allowed[:, :, 0] = [[plant is not None for plant in row] for row in game.grid]
+                allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
             # Most plants can go on the same tiles, so those are only worked out once
             tiles = {}
             for plant in game.chosen:
                 if game.is_ready(plant):
-                    kind = tuple(game.plant_types[plant][name] for name in ("fits", "swims"))
+                    kind = tuple(game.plant_types[plant][name] for name in ("fits", "swims", "on_land", "on_pad"))
                     if kind not in tiles:
                         tiles[kind] = game.tiles_for(plant)
                     allowed[:, :, plant + 1] = tiles[kind]
@@ -154,7 +154,8 @@ class training_environemnt(gym.Env):
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         
-        for plant in game.plants:
+        # A tile can have a Lily Pad with a plant on it. The other grids are then about the plant, because it comes last.
+        for plant in game.lily_pads + game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
             obs["plant_health_grid"][plant.row, plant.col] = plant.health / plant.max_health
             obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)

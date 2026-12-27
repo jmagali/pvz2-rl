@@ -63,7 +63,8 @@
     "target": "all_zombies_in_cell",
     "area": [0, 0, 0],
     "arm_time": 14,
-    "single_use": true
+    "single_use": true,
+    "on_pad": false
   },
   "cabbagepult": {
     "display_name": "Cabbage-pult",

@@ -48,6 +48,7 @@
     "target": "all_zombies_in_area",
     "area": [1, 1, 1],
     "arm_time": 5,
-    "single_use": true
+    "single_use": true,
+    "on_pad": false
   }
 }

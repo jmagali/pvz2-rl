@@ -22,7 +22,8 @@
     "range": "close",
     "target": "zombies_behind_it",
     "count": 0,
-    "max_count": 6
+    "max_count": 6,
+    "on_pad": false
   },
   "thymewarp": {
     "display_name": "Thyme Warp",

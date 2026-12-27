@@ -502,11 +502,14 @@ def draw_ground(screen, game, size):
             screen.blit(make_model(GROUND_MODELS[name], size), corner)
 
 def draw_plants(screen, game, size):
-    for plant in game.plants:
+    # Lily Pads lie below the plants that stand on them
+    for plant in game.lily_pads + game.plants:
         x, y = LAWN_LEFT + plant.col * size, plant.row * size
         look = game.look(plant)
         details = (look,) if look else ()
         screen.blit(plant_model(game.plant_names[plant.type], size, *details), (x, y))
+        if game.is_swimming(plant):
+            pygame.draw.arc(screen, WAVE_COLOUR, (x + size * 0.14, y + size * 0.82, size * 0.72, size * 0.14), math.pi, 2 * math.pi, max(size // 40, 1))
         
         fraction = plant.health / plant.max_health
         if fraction < 1:
