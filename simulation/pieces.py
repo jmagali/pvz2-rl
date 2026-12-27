@@ -47,7 +47,6 @@ class Plant:
     max_health: float
     born: int       # The tick it was planted in
     count: int = 1  # Heads, leaves or charges it has, for plants with more than one
-    made_sun: bool = False  # Whether it made sun in the latest tick
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
 
 @dataclass(eq=False)

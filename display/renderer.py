@@ -557,14 +557,14 @@ def draw_suns(screen, game, size, progress):
     y = (cell.randrange(game.rows) + 0.5) * size
     draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size // 2)
 
-# The suns that plants made for the AI: a list of (plant, sun number, amount, when). This uses real time instead of game
+# The suns that popped out for the AI: a list of (x, y, sun number, amount, when). This uses real time instead of game
 # time, because at higher speeds they would be gone before anyone sees them.
 def draw_popped_suns(screen, size, popped):
     now = pygame.time.get_ticks()
-    for plant, i, amount, time in popped:
+    for x, y, i, amount, time in popped:
         left = SUN_POP + SUN_REST + SUN_FLY - (now - time) / 1000
         if left > 0:
-            x, y = LAWN_LEFT + (plant.col + 0.5) * size, (plant.row + 0.4) * size
+            x, y = LAWN_LEFT + x * size, y * size
             landing = (x + (0.25 - i * 0.5) * size, y + 0.35 * size)
             draw_moving_sun(screen, (x, y), landing, left, SUN_POP, size * 0.6, sun_size(amount, size), glow=True)
 

@@ -124,6 +124,8 @@ class Game:
         # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
         self.auto_collect = True
         self.suns = []
+        # The suns the AI got in the latest tick as (amount, x, y), so that the window can show them
+        self.new_suns = []
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
         self.grid = [[None] * cols for _ in range(rows)]
@@ -303,6 +305,7 @@ class Game:
     def make_sun(self, amount, x, y):
         if self.auto_collect:
             self.sun += amount
+            self.new_suns.append((amount, x, y))
             return
         for i, piece in enumerate(sun_pieces(amount)):
             self.suns.append(Sun(piece, (x, y), (x + 0.25 - i * 0.5, y + 0.35), to_ticks(SUN_POP), SUN_HOP))
@@ -423,6 +426,7 @@ class Game:
             return
         
         self.ticks += 1
+        self.new_suns = []
         self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
         
         if self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
@@ -503,13 +507,11 @@ class Game:
                 continue
             
             plant.timer = max(plant.timer - 1, 0)
-            plant.made_sun = False
             if plant.timer > 0:
                 continue
             
             if stats["sun_amount"]:
                 self.make_sun(self.sun_from(plant), plant.col + 0.5, plant.row + 0.4)
-                plant.made_sun = True
                 plant.timer = to_ticks(stats["sun_interval"])
             
             if stats["act"]:
