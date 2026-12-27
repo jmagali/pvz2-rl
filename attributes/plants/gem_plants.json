@@ -92,5 +92,17 @@
     "target": "first_zombie_in_lane",
     "lobbed": true,
     "sap_time": 7
+  },
+  "firepeashooter": {
+    "display_name": "Fire Peashooter",
+    "sun_cost": 175,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 1.4,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "thaws": true
   }
 }

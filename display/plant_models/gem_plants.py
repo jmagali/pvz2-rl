@@ -102,6 +102,16 @@ def draw_sap_fling(canvas):
     pygame.draw.line(canvas, "#7A4A24", (112, 144), (114, 172), 5)
     draw_eyes(canvas, (86, 106, 15), (118, 106, 15), look=(1, 0))
 
+def draw_fire_peashooter(canvas):
+    draw_stem(canvas)
+    # Flames on its head
+    pygame.draw.polygon(canvas, "#F7922E", [(48, 74), (18, 50), (46, 46), (44, 16), (74, 34), (94, 14), (106, 38), (130, 28), (128, 60)])
+    pygame.draw.polygon(canvas, "#FFD65A", [(62, 60), (44, 44), (62, 44), (66, 32), (80, 46), (94, 32), (102, 56)])
+    pygame.draw.rect(canvas, "#D8362A", (100, 62, 74, 40))
+    pygame.draw.rect(canvas, "#8E1F1A", (164, 56, 14, 52), border_radius=5)
+    pygame.draw.circle(canvas, "#D8362A", (94, 86), 42)
+    draw_eyes(canvas, (82, 76, 15), (116, 76, 15), look=(1, 0))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -110,7 +120,8 @@ MODELS = {
     "homingthistle": draw_homing_thistle,
     "ghostpepper": draw_ghost_pepper,
     "sweetpotato": draw_sweet_potato,
-    "sapfling": draw_sap_fling
+    "sapfling": draw_sap_fling,
+    "firepeashooter": draw_fire_peashooter
 }
 
 def draw_thistle_thorn(canvas):
@@ -122,9 +133,16 @@ def draw_thistle_thorn(canvas):
 def draw_sap(canvas):
     draw_ball(canvas, "#F2A02C", "#FFD98A")
 
+# A pea in a flame that trails behind it
+def draw_fire_pea(canvas):
+    pygame.draw.polygon(canvas, "#E8452A", [(120, 44), (56, 34), (72, 60), (14, 74), (50, 100), (14, 128), (72, 142), (56, 168), (120, 156)])
+    pygame.draw.circle(canvas, "#E8452A", (128, 100), 56)
+    pygame.draw.circle(canvas, "#FFC63B", (130, 100), 40)
+
 SHOTS = {
     "homingthistle": (draw_thistle_thorn, 0.24, True),
-    "sapfling": (draw_sap, 0.24, False)
+    "sapfling": (draw_sap, 0.24, False),
+    "firepeashooter": (draw_fire_pea, 0.27, False)
 }
 
 def draw_sap_puddle(canvas):
