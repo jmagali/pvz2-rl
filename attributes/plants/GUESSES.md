@@ -21,6 +21,7 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Before the first wave, the tide is the same as in that wave. After that it changes at the time of a wave, all at once.
 - Plants that the water takes don't count as eaten, so Intensive Carrot can't bring them back.
 - Lily Pad: zombies can only eat it while nothing stands on it. Intensive Carrot can't bring it back.
+- Tangle Kelp: a zombie touches it once its front is on the same tile.
 - Water washes away sap and lava, so Sap-fling does nothing there. Gold tiles stay.
 - Spore-shroom doesn't spread to water, only to dry tiles and Lily Pads. Intensive Carrot only brings a plant back in water if that plant can swim.
 

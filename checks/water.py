@@ -67,6 +67,13 @@ z=B(0,7.5); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); put(g,0,7,'lavaguava');
 z=B(0,7.5,h=50); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); g.shoot(g.put(0,5,N['sporeshroom']),0,5.5); g.plants[0].timer=999; run(g,2); ok('Spore-shroom grows on an empty pad',not g.zombies and g.grid[0][7] is not None)
 g=Game(5,9,np.random.default_rng(0)); ok('nobody can bring it to a level without water',not g.choose(N['lilypad']))
 
+# Tangle Kelp
+g=G(); ok('Tangle Kelp only goes in water',where(g,'tanglekelp')==[6,7,8]); g.put(0,7,N['lilypad']); ok('and not on a Lily Pad',where(g,'tanglekelp')==[6,8])
+a,b,c=B(0,8.1),B(0,8.1),B(1,7.9); a.weakness=2; g=G(a,b,c); p=put(g,0,7,'tanglekelp'); run(g,.5); ok('it waits until a zombie reaches it',len(g.zombies)==3 and g.grid[0][7] is p and p.health==300)
+run(g,.2); ok('kills only the first one, whatever its health, and is used up',g.zombies==[b,c] and b.health==1290 and g.grid[0][7] is None and not a.eating); x=b.x; run(g,1); ok('the next one walks on',abs(x-b.x-types['buckethead']['speed'])<1e-9)
+g=T(); p=put(g,0,7,'tanglekelp'); q=put(g,0,8,'tanglekelp'); run(g,19.9); a=len(g.plants); g.tick(); ok('it disappears when the water leaves its tile',a==2 and g.plants==[q])
+ok('it costs 25 and recharges in 20 s',[g.plant_types[N['tanglekelp']][k] for k in ('sun_cost','seed_recharge_time')]==[25,20])
+
 # Plays random games: the masks have to match what the game allows, for every plant on every tile
 e=training_environemnt(level='random'); games=steps=both=0; seed=0
 while games<12:

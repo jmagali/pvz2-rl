@@ -9,5 +9,19 @@
     "on_pad": false,
     "carries": true,
     "single_use": true
+  },
+  "tanglekelp": {
+    "display_name": "Tangle Kelp",
+    "sun_cost": 25,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "close",
+    "target": "first_zombie_that_touches_it",
+    "needs": "water",
+    "night": false,
+    "swims": true,
+    "on_land": false,
+    "on_pad": false,
+    "single_use": true
   }
 }
