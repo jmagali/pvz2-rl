@@ -33,10 +33,23 @@ def draw_perfume_shroom(canvas):
     for x, y, radius in ((150, 28, 13), (170, 44, 9), (128, 18, 8)):
         pygame.draw.circle(canvas, "#D7C2F0", (x, y), radius)
 
+def draw_primal_sunflower(canvas):
+    pygame.draw.rect(canvas, "#6B4A2B", (91, 110, 18, 72))
+    for side in (-1, 1):
+        pygame.draw.polygon(canvas, "#4C7A3A", [(100, 180), (100 + side * 66, 146), (100 + side * 50, 184)])
+    middle = pygame.Vector2(100, 78)
+    for length, turn, colour in ((68, 18, "#D9622B"), (62, 0, "#F6B32E")):
+        for angle in range(0, 360, 36):
+            petal = [pygame.Vector2(length, 0), pygame.Vector2(30, -14), pygame.Vector2(30, 14)]
+            pygame.draw.polygon(canvas, colour, [middle + point.rotate(angle + turn) for point in petal])
+    pygame.draw.circle(canvas, "#5B3A22", middle, 38)
+    draw_eyes(canvas, (84, 76, 14), (116, 76, 14))
+
 MODELS = {
     "primalpeashooter": draw_primal_peashooter,
     "primalwallnut": draw_primal_wallnut,
-    "perfumeshroom": draw_perfume_shroom
+    "perfumeshroom": draw_perfume_shroom,
+    "primalsunflower": draw_primal_sunflower
 }
 
 def draw_stone_pea(canvas):

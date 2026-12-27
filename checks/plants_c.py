@@ -64,3 +64,6 @@ for s in range(60):
 ok(f'perfume-shroom: the first 1 to 5 zombies in the row are gone {[kicked.count(i) for i in range(1,6)]}',set(kicked)=={1,2,3,4,5})
 g=new(B(3,5)); ready(g); g.place(1,0,number(g,'perfumeshroom')); run(g,3.4); a=len(g.projectiles); run(g,.4); ok('the runner leaves when the row is empty',a==1 and not g.projectiles and len(g.zombies)==1)
 g=new(B(1,5)); g.next_spawn=1; ready(g); g.place(1,0,number(g,'perfumeshroom')); run(g,3); ok('kicked zombies count as defeated',g.status==WON)
+
+g=new(B(4,8.9)); g.zombies[0].stunned=9999; g.level={**g.level,'sky_sun_amount':0}; p=put(g,0,0,'primalsunflower'); s=g.sun; run(g,33.9); a=g.sun-s; g.tick(); b=g.sun-s; run(g,34); ok(f'primal sunflower: 75 sun every 34 s ({a}, {b}, {g.sun-s})',(a,b,g.sun-s)==(0,75,150))
+g.auto_collect=False; run(g,34); ok('in full for a person too',sum(s.amount for s in g.suns if s.amount)==75)

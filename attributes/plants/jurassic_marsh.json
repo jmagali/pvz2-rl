@@ -29,5 +29,13 @@
     "max_kicks": 5,
     "single_use": true,
     "night": true
+  },
+  "primalsunflower": {
+    "display_name": "Primal Sunflower",
+    "sun_cost": 75,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "sun_amount": 75,
+    "sun_interval": 34
   }
 }
