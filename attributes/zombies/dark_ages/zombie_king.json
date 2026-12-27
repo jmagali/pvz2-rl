@@ -1,0 +1,8 @@
+{
+  "display_name": "Zombie King",
+  "max_health": 1000,
+  "share": 2,
+  "from": 0.5,
+  "most": 1,
+  "immune": ["push", "lane"]
+}
