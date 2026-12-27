@@ -38,17 +38,23 @@ def is_on_diagonal(game, plant, right, down):
         row, x = row + down, x + right
     return False
 
+# Shoots along one diagonal, and returns the shots
+def shoot_diagonal(game, plant, right, down, projectiles=None):
+    shots = game.shoot(plant, plant.row, plant.col + 0.5, right, projectiles)
+    for i, shot in enumerate(shots):
+        shot.rise = down * game.plant_types[plant.type]["projectile_speed"]
+        # They fly behind each other on the same line, and all start on its own tile
+        shot.x = plant.col + 0.5 - right * i * DIAGONAL_GAP
+        shot.y = plant.row + 0.5 - down * i * DIAGONAL_GAP
+    return shots
+
 # Shoots along each diagonal that has a zombie
 def rotobaga_act(game, plant):
     stats = game.plant_types[plant.type]
     for right in (-1, 1):
         for down in (-1, 1):
             if is_on_diagonal(game, plant, right, down):
-                for i, shot in enumerate(game.shoot(plant, plant.row, plant.col + 0.5, right)):
-                    shot.rise = down * stats["projectile_speed"]
-                    # They fly behind each other on the same line, and all start on its own tile
-                    shot.x = plant.col + 0.5 - right * i * DIAGONAL_GAP
-                    shot.y = plant.row + 0.5 - down * i * DIAGONAL_GAP
+                shoot_diagonal(game, plant, right, down)
                 plant.timer = to_ticks(stats["attack_interval"])
 
 # Only on a plant in ice, one at a time

@@ -14,7 +14,8 @@
     "thaws": true,
     "fire": true,
     "warm_interval": 6,
-    "effect": "flames"
+    "effect": "flames",
+    "plant_food": { "shots": 3, "damage": 310, "splash": 300 }
   },
   "chardguard": {
     "display_name": "Chard Guard",
@@ -25,7 +26,8 @@
     "target": "all_zombies_in_front",
     "knockback": 3.125,
     "count": 3,
-    "max_count": 3
+    "max_count": 3,
+    "plant_food": { "damage": 60, "area": [1, -1, 2] }
   },
   "stunion": {
     "display_name": "Stunion",
@@ -36,7 +38,8 @@
     "trigger_distance": 0.5,
     "area": [0, 0, 1],
     "stun_time": 12,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "stun_time": 18, "area": [1, -1, 4] }
   },
   "rotobaga": {
     "display_name": "Rotobaga",
@@ -49,8 +52,9 @@
     "projectiles": 3,
     "range": "diagonals",
     "target": "first_zombie_on_diagonal",
-    "swims": true
-   },
+    "swims": true,
+    "plant_food": { "shots": 15, "damage": 70, "seconds": 2 }
+  },
   "hotpotato": {
     "display_name": "Hot Potato",
     "sun_cost": 0,
