@@ -66,6 +66,9 @@ class training_environemnt(gym.Env):
             "plant_count_grid": box(self.rows, self.cols),
             # What lies on each tile, in the order of GROUND
             "ground_grid": box(self.rows, self.cols, len(GROUND)),
+            # Tiles that are under water now, and all the tiles that the tide can reach
+            "water_grid": box(self.rows, self.cols),
+            "tide_grid": box(self.rows, self.cols),
             # Total health of the zombies in each cell
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
@@ -112,10 +115,13 @@ class training_environemnt(gym.Env):
             if AI_CAN_DIG:
                 allowed[:, :, 0] = [[plant is not None for plant in row] for row in game.grid]
             # Most plants can go on the same tiles, so those are only worked out once
-            free = [[game.is_free(row, col) for col in range(self.cols)] for row in range(self.rows)]
+            tiles = {}
             for plant in game.chosen:
                 if game.is_ready(plant):
-                    allowed[:, :, plant + 1] = game.tiles_for(plant) if game.plant_types[plant]["fits"] else free
+                    kind = tuple(game.plant_types[plant][name] for name in ("fits", "swims"))
+                    if kind not in tiles:
+                        tiles[kind] = game.tiles_for(plant)
+                    allowed[:, :, plant + 1] = tiles[kind]
         
         choose = np.zeros(self.number_of_plants, dtype=bool)
         if game.status == CHOOSING:
@@ -158,6 +164,8 @@ class training_environemnt(gym.Env):
         
         for kind, row, col in game.ground:
             obs["ground_grid"][row, col, GROUND.index(kind)] = 1
+        obs["water_grid"][:, self.cols - game.tide:] = 1
+        obs["tide_grid"][:, self.cols - game.tide_line:] = 1
         
         obs["zombie_front"][:] = 1
         for zombie in game.zombies:

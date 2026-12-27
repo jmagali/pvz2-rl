@@ -35,6 +35,10 @@ FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
 WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 
+# Share of the levels that have water, like Big Wave Beach, and how many columns from the right it can reach there
+WATER_LEVELS = 0.25
+TIDE_LINE = 4, 7
+
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
@@ -62,6 +66,11 @@ def random_waves(rng, zombies):
 def share_at(progress, hardness, easy, hard):
     easy, hard = (np.interp(progress, (0, 0.5, 1), shares) for shares in (easy, hard))
     return easy + (hard - easy) * hardness
+
+# "tides" has how many columns are under water. It never gets past the tide line.
+def random_water(rng):
+    line = int(rng.integers(TIDE_LINE[0], TIDE_LINE[1] + 1))
+    return {"tide_line": line, "tides": [line]}
 
 # Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
 def random_level(rng, zombie_types):
@@ -95,10 +104,14 @@ def random_level(rng, zombie_types):
             spawns.append({"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name})
         time += rng.uniform(*WAVE_GAP)
     
-    return {
+    level = {
         "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
         "waves": waves,
         "spawns": spawns
     }
+    # Only levels with water have this key
+    if rng.random() < WATER_LEVELS:
+        level["water"] = random_water(rng)
+    return level

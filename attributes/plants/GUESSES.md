@@ -16,6 +16,11 @@ The numbers come from the level 1 stats on plantsvszombies.wiki.gg. Everything b
 - Citron: has to load for 9.5 s after planting.
 - Infi-nut: back to full health at once after 15 s without damage.
 
+## Water
+- Zombies walk through water as fast as on land, and lawn mowers drive through it.
+- Water washes away sap and lava, so Sap-fling does nothing there. Gold tiles stay.
+- Spore-shroom doesn't spread to water. Intensive Carrot only brings a plant back in water if that plant can swim.
+
 ## Neon Mixtape Tour, Jurassic Marsh and Modern Day
 - Phat Beet: every 5th beat is the strong one. The count waits while no zombie is near.
 - Celery Stalker: hits every 0.5 s, all zombies that have passed it and are at most one tile further. Zombies can't eat it while it hides.

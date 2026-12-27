@@ -58,6 +58,7 @@
     "seed_recharge_time": 20,
     "max_health": 300,
     "revives": true,
+    "swims": true,
     "revived_health": 0.5
   }
 }

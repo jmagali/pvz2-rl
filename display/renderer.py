@@ -10,6 +10,9 @@ from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, dra
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
+SAND_COLOURS = "#D9BE84", "#CDB075"
+WATER_COLOURS = "#3E9BCB", "#3590C0"
+WAVE_COLOUR = pygame.Color("#CFEFFA")
 SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
 CARD_COLOUR = pygame.Color("#E8D9A8")
 TEXT_LIGHT = pygame.Color("#FFF6D6")
@@ -66,6 +69,11 @@ SPEEDS_PER_ROW = 4
 # One full walking or chewing movement takes this many seconds, split into this many poses
 CYCLE_SECONDS = 0.8
 POSES = 16
+
+# How long a wave on the water takes to move back and forth, in seconds
+WAVE_SECONDS = 3
+# How deep zombies are in the water, in cells
+WATER_DEPTH = 0.2
 
 # How long a sun lies still before it is collected for the AI, in seconds
 SUN_REST = 0.8
@@ -238,6 +246,41 @@ def draw_lawn(screen, rows, cols, size):
                 pygame.draw.rect(screen, LAWN_ONE, cell)
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
+
+# How far the water has come, in columns from the right
+def shoreline(game, progress):
+    return game.tide
+
+# One tile of water with two small waves, which move with the pose. The sand below shines through a bit.
+@lru_cache(maxsize=None)
+def water_tile(size, colour, pose):
+    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile.fill((*pygame.Color(colour)[:3], 225))
+    for x, y in ((0.12, 0.3), (0.5, 0.74)):
+        x += 0.06 * math.sin(2 * math.pi * (pose / POSES + y))
+        for i in range(2):
+            pygame.draw.arc(tile, WAVE_COLOUR, ((x + i * 0.16) * size, y * size, 0.18 * size, 0.12 * size), math.pi, 2 * math.pi, max(size // 45, 1))
+    return tile
+
+# The wet sand that the tide can reach, and the water where it is now
+def draw_water(screen, game, size, progress):
+    if not game.tide_line:
+        return
+    for row in range(game.rows):
+        for col in range(game.cols - game.tide_line, game.cols):
+            pygame.draw.rect(screen, SAND_COLOURS[(row + col) % 2], (LAWN_LEFT + col * size, row * size, size, size))
+    
+    pose = int((game.seconds - (1 - progress) * TICK_SECONDS) / WAVE_SECONDS * POSES) % POSES
+    shore = LAWN_LEFT + round((game.cols - shoreline(game, progress)) * size)
+    edge = LAWN_LEFT + game.cols * size
+    for row in range(game.rows):
+        # From the right edge, up to the tile that is only partly under water
+        for left in range(edge - size, shore - size, -size):
+            col = (left - LAWN_LEFT) // size
+            tile = water_tile(size, WATER_COLOURS[(row + col) % 2], pose)
+            hidden = max(shore - left, 0)
+            screen.blit(tile, (left + hidden, row * size), (hidden, 0, size, size))
+    pygame.draw.rect(screen, WAVE_COLOUR, (shore, 0, max(size // 20, 1), game.rows * size))
 
 def window_size(rows, cols, size):
     return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
@@ -596,7 +639,17 @@ def draw_zombies(screen, game, size, progress):
         model = make_model(draw_zombie, height, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)
-        screen.blit(model, (centre_x - height // 2, y))
+        # In water it stands deeper, and its legs can't be seen. It walks in and out of it slowly.
+        under = min(max((centre_x - LAWN_LEFT) / size - game.cols + shoreline(game, progress), 0) * 2, 1)
+        if under:
+            deep = round(WATER_DEPTH * height * under)
+            y += deep
+            screen.blit(model, (centre_x - height // 2, y), (0, 0, height, round(height * 0.92) - deep))
+            ripple = pygame.Rect(0, 0, round(height * 0.62), round(height * 0.12))
+            ripple.center = (centre_x, y - deep + round(height * 0.92))
+            pygame.draw.arc(screen, WAVE_COLOUR, ripple, math.pi, 2 * math.pi, max(size // 40, 1))
+        else:
+            screen.blit(model, (centre_x - height // 2, y))
         if zombie.stunned and zombie.buttered:
             butter = make_model(draw_butter, height // 2)
             screen.blit(butter, butter.get_rect(center=(centre_x, y + height // 8)))
@@ -609,7 +662,7 @@ def draw_zombies(screen, game, size, progress):
         
         fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
         if fraction < 1:
-            draw_health_bar(screen, centre_x, y + height - 8, size // 2, fraction)
+            draw_health_bar(screen, centre_x, (zombie.row + 1) * size - 8, size // 2, fraction)
 
 def draw_mowers(screen, game, size, progress):
     model = make_model(draw_mower, round(size * 0.53))
@@ -804,6 +857,7 @@ def draw_removed(screen, size, removed):
 
 # Everything on the lawn, from bottom to top. The window with all training games uses this too.
 def draw_pieces(screen, game, size, progress):
+    draw_water(screen, game, size, progress)
     draw_ground(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)

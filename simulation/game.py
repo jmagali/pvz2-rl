@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
+    BLAST_SECONDS, Effect, LIQUIDS, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
     TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
@@ -142,6 +142,10 @@ class Game:
         self.ground = {}
         # One for each row. A used mower is None.
         self.mowers = [Mower(row) for row in range(rows)]
+        # How many columns from the right are under water now, and how many the water can reach. Most levels have none.
+        water = self.level.get("water")
+        self.tide = water["tides"][0] if water else 0
+        self.tide_line = water["tide_line"] if water else 0
     
     @property
     def seconds(self):
@@ -208,8 +212,17 @@ class Game:
             return False
         return not self.ground or not any(patch.blocks and (patch.row, patch.col) == (row, col) for patch in self.ground.values())
     
+    def is_wet(self, col):
+        return col >= self.cols - self.tide
+    
+    # Whether the ground there suits this plant: in water, only plants that can swim
+    def can_stand(self, row, col, plant_type):
+        return self.plant_types[plant_type]["swims"] or not self.is_wet(col)
+    
     # Whether this plant can go on this tile, apart from its sun and recharge
     def fits(self, row, col, plant_type):
+        if self.tide_line and not self.can_stand(row, col, plant_type):
+            return False
         rule = self.plant_types[plant_type]["fits"]
         return rule(self, row, col) if rule else self.is_free(row, col)
 
@@ -291,10 +304,11 @@ class Game:
         if self.grid[plant.row][plant.col] is plant:
             self.grid[plant.row][plant.col] = None
     
-    # Covers a tile with something from GROUND, for some seconds or for good
+    # Covers a tile with something from GROUND, for some seconds or for good. Sap and lava don't last in water.
     def cover(self, kind, row, col, plant_type, seconds=None, blocks=False):
         patch = Patch(kind, row, col, plant_type, None if seconds is None else to_ticks(seconds), blocks)
-        self.ground[kind, row, col] = patch
+        if kind not in LIQUIDS or not self.is_wet(col):
+            self.ground[kind, row, col] = patch
         return patch
     
     def has_patch(self, kind, row, col):
