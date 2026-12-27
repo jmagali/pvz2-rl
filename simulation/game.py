@@ -1,8 +1,6 @@
 """The simulated game. It knows nothing about pygame or Gymnasium, so it can run at full speed."""
-import json
 import math
-from functools import lru_cache
-from pathlib import Path
+from simulation.attributes import load_attributes
 from simulation.levels import GRAVE_COLUMNS, NIGHT_SHARE, random_level
 from simulation.pieces import (
     BLAST_SECONDS, Effect, FROST_STAGES, Grave, ICE_HEALTH, Ice, LIQUIDS, MELT_DAMAGE, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, RISE_SECONDS, SMALLEST_SUN,
@@ -10,15 +8,6 @@ from simulation.pieces import (
     Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
-
-ATTRIBUTES = Path(__file__).parent.parent / "attributes"
-
-# Each world has a file with its plants in attributes/plants. A plant's number is its position in all of these
-# files together, in this order, so adding a plant also changes the numbers of the plants in later worlds.
-WORLDS = (
-    "players_house", "ancient_egypt", "pirate_seas", "wild_west", "far_future", "dark_ages", "big_wave_beach",
-    "frostbite_caves", "lost_city", "neon_mixtape_tour", "jurassic_marsh", "modern_day", "gem_plants"
-)
 
 # Most plants that can be brought into a level
 SEED_SLOTS = 7
@@ -77,32 +66,6 @@ LOST = "lost"
 
 # The level name that makes up a new level for every game
 RANDOM_LEVEL = "random"
-
-# Like dict(), but refuses equal names. JSON quietly keeps only the last one, so a plant that was added twice
-# would lose its first stats without anyone noticing.
-def unique_names(pairs):
-    data = {}
-    for name, value in pairs:
-        if name in data:
-            raise ValueError(f"{name} is listed twice in the attributes folder")
-        data[name] = value
-    return data
-
-def read_json(name):
-    with open(ATTRIBUTES / f"{name}.json", encoding="utf-8") as file:
-        return json.load(file, object_pairs_hook=unique_names)
-
-# The files are only read once, because every training level creates a new Game. What was read is kept as text,
-# so that load_attributes gives everyone a copy of their own. Changing that copy can't affect another game.
-@lru_cache(maxsize=None)
-def attributes_text(name):
-    if name == "plants":
-        return json.dumps(unique_names(plant for world in WORLDS for plant in read_json(f"plants/{world}").items()))
-    return json.dumps(read_json(name))
-
-# "plants" gives the plants of all worlds together
-def load_attributes(name):
-    return json.loads(attributes_text(name))
 
 class Game:
     def __init__(self, rows, cols, rng, level="level_1", night_share=NIGHT_SHARE):
