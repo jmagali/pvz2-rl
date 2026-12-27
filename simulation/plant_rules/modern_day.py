@@ -56,8 +56,20 @@ def shadow_shroom_eaten(game, plant, zombie):
     game.poison(zombie, stats["poison_time"], stats["poison_damage"])
     zombie.contagious = zombie.contagious or has_power(game, plant)
 
+# With power it also throws at zombies in the rows next to its own
+def dusk_lobber_act(game, plant):
+    x = plant.col + 0.5
+    rows = [
+        row for row in game.rows_near(plant.row, int(has_power(game, plant))) if game.zombies_between(row, x, game.cols)
+    ]
+    for row in rows:
+        game.shoot(plant, row, x)
+    if rows:
+        plant.timer = to_ticks(game.plant_types[plant.type]["attack_interval"])
+
 RULES = {
     "moonflower": {"makes": moonflower_makes},
     "nightshade": {"act": nightshade_act, "look": nightshade_look},
-    "shadowshroom": {"eaten": shadow_shroom_eaten}
+    "shadowshroom": {"eaten": shadow_shroom_eaten},
+    "dusklobber": {"act": dusk_lobber_act}
 }

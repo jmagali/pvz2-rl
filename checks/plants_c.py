@@ -89,3 +89,6 @@ def spread(power):
     while zs[0] in g.zombies: g.tick()
     return [z.poisoned for z in zs[1:]]
 a=spread(False),spread(True); ok(f'with power it spreads for the time that was left {a}',a[0]==[0]*4 and a[1][0]==a[1][1]>230 and a[1][2:]==[0,0])
+
+zs=[B(1,5),B(0,5.5),B(2,4.2),B(1,6.9),B(3,5)]; [setattr(z,'stunned',9999) for z in zs]; g=new(*zs); p=put(g,1,2,'dusklobber'); run(g,2.5); ok(f'dusk lobber: 30, and 25 around it {lost(*zs)}',lost(*zs)==[30,25,25,25,0]); run(g,2.9); ok('every 2.9 s',lost(zs[0])==[60])
+zs=[B(0,8),B(1,8)]; g=new(*zs); p=put(g,1,2,'dusklobber'); g.tick(); a=[q.row for q in g.projectiles]; put(g,2,1,'moonflower'); p.timer=0; g.projectiles=[]; g.tick(); b=[q.row for q in g.projectiles]; ok(f'with power also in the rows next to it that have a zombie {a} {b}',a==[1] and b==[0,1])

@@ -1,6 +1,6 @@
 """Drawings of the plants from Modern Day."""
 import pygame
-from display.plant_models.shared import draw_eyes, draw_mushroom, draw_stem
+from display.plant_models.shared import draw_ball, draw_eyes, draw_mushroom, draw_pult_arm, draw_stem
 
 def draw_moonflower(canvas):
     draw_stem(canvas)
@@ -33,16 +33,31 @@ def draw_shadow_shroom(canvas):
     for x, y, radius in ((62, 86, 9), (92, 60, 11), (130, 82, 8)):
         pygame.draw.circle(canvas, "#9BE36A", (x, y), radius)
 
+def draw_dusk_lobber(canvas):
+    draw_pult_arm(canvas, "#F2865E")
+    # A bulb with the colours of the sky after sunset, in layers
+    pygame.draw.ellipse(canvas, "#F2865E", (46, 62, 124, 118))
+    pygame.draw.ellipse(canvas, "#B0508A", (56, 62, 104, 118))
+    pygame.draw.ellipse(canvas, "#3C3470", (68, 62, 80, 118))
+    for x in (92, 108, 124):
+        pygame.draw.polygon(canvas, "#6A5AA8", [(x - 9, 70), (x + 9, 70), (x + (x - 108) // 2, 34)])
+    draw_eyes(canvas, (92, 104, 15), (124, 104, 15), look=(1, 0))
+
 MODELS = {
     "moonflower": draw_moonflower,
     "nightshade": draw_nightshade,
-    "shadowshroom": draw_shadow_shroom
+    "shadowshroom": draw_shadow_shroom,
+    "dusklobber": draw_dusk_lobber
 }
 
 def draw_thrown_leaf(canvas):
     pygame.draw.polygon(canvas, "#7A5BA8", [(12, 100), (70, 48), (188, 100), (70, 152)])
     pygame.draw.line(canvas, "#B9A2E0", (30, 100), (160, 100), 10)
 
+def draw_dusk_ball(canvas):
+    draw_ball(canvas, "#3C3470", "#F2865E")
+
 SHOTS = {
-    "nightshade": (draw_thrown_leaf, 0.34, True)
+    "nightshade": (draw_thrown_leaf, 0.34, True),
+    "dusklobber": (draw_dusk_ball, 0.26, False)
 }

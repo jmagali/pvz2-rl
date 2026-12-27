@@ -36,5 +36,20 @@
     "poison_time": 30,
     "single_use": true,
     "night": true
+  },
+  "dusklobber": {
+    "display_name": "Dusk Lobber",
+    "sun_cost": 150,
+    "seed_recharge_time": 10,
+    "max_health": 300,
+    "damage": 30,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "effect": "shockwave",
+    "splash_damage": 25,
+    "night": true
   }
 }
