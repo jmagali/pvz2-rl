@@ -14,6 +14,13 @@ def run(g,seconds): [g.tick() for _ in range(round(seconds*10))]
 def B(row,x,name='buckethead',health=1290,still=True): return Zombie(name,row,x,health,stunned=99999 if still else 0)
 lost=lambda *zombies: [round(1290-z.health,6) for z in zombies]
 near=lambda a,b: abs(a-b)<1e-6
+# The seconds between its attacks, over 20 s
+def gaps(g,plant):
+    starts=[]
+    for _ in range(200):
+        g.tick()
+        if plant.timer==to_ticks(g.plant_types[plant.type]['attack_interval']): starts.append(g.ticks)
+    return {(b-a)/10 for a,b in zip(starts,starts[1:])}
 def stats(name,sun,recharge,health):
     s=PLANT_DEFAULTS|load_attributes('plants')[name]; ok(f'{name}: {sun} sun, {recharge} s, {health} health',(s['sun_cost'],s['seed_recharge_time'],s['max_health'])==(sun,recharge,health))
 
@@ -72,3 +79,7 @@ for i in range(90):
 ok(f'guacodile: a shot of 20 every 1.8 s ({shots:.0f} in 9 s)',near(shots,5) and lost(z)[0]%20==0)
 z,near_by,far,passed,other=B(2,4.5,still=False),B(2,4.3),B(2,8),B(2,2),B(1,6); g=new(z,near_by,far,passed,other); p=put(g,2,4,'guacodile'); p.timer=9999; g.tick(); a=g.grid[2][4]; run(g,3); ok(f'one bite and it rushes down the lane, 150 to each it passes {lost(z,near_by,far,passed,other)}',a is None and lost(z,near_by,far,passed,other)==[150,150,150,0,0] and not g.projectiles)
 g=new(B(2,4.5,still=False)); p=put(g,2,4,'guacodile'); p.timer=9999; g.tick(); x=g.projectiles[0].x; run(g,1); ok('at 3 cells a second',near(g.projectiles[0].x-x,3))
+
+stats('pepperpult',200,20,300)
+a,b,c,d=zs=[B(2,4.5),B(1,5.5),B(3,3.5),B(2,6.5)]; g=new(*zs); [g.freeze(z,99) or g.chill(z,99) for z in zs]; p=put(g,2,1,'pepperpult'); run(g,2.5); ok(f'pepper-pult: 50, and 10 splash in 3x3 {lost(*zs)}',lost(*zs)==[50,10,10,0]); ok('melts ice and chill where it hits',[z.frozen+z.chilled>0 for z in zs]==[False]*3+[True])
+g=new(B(2,4.5)); ok('every 2.9 s',gaps(g,put(g,2,1,'pepperpult'))=={2.9})
