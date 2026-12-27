@@ -33,3 +33,8 @@ for s in range(40):
     if s==0: a=[z.x for z in zs]; ok('garlic: every zombie bites once, is stunned and changes lanes',p.health==570 and all(z.row!=2 and z.stunned==10 and not z.eating for z in zs) and all(z in g.in_row[z.row] for z in zs) and len(g.zombies)==3); run(g,1); b=[z.x for z in zs]; g.tick(); ok('for 1 s',a==b and all(z.x<x for z,x in zip(zs,b)))
 ok(f'both lanes are as likely: {rows.count(1)} up, {rows.count(3)} down',set(rows)=={1,3} and 35<rows.count(1)<85)
 z=B(0,4.9); g=new(z); put(g,0,4,'garlic'); g.tick(); ok('from the top lane there is only one way',z.row==1)
+
+z,q=B(1,5),B(1,5.2); g=new(z,q); z.stunned=q.stunned=9999; p=put(g,1,2,'sporeshroom'); run(g,2.8); ok('spore-shroom: 50 to the first zombie',lost(z,q)==[50,0] and g.projectiles==[]); run(g,2.9); ok('every 2.9 s',lost(z,q)==[100,0])
+z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; p=put(g,1,2,'sporeshroom'); sun=g.sun; run(g,2); q=g.grid[1][5]; ok('a new one grows where a zombie died, for free',q is not None and q.type==p.type and z not in g.zombies and g.sun==sun)
+z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; put(g,1,2,'sporeshroom'); w=put(g,1,5,'wallnut'); run(g,2); ok('but not on top of another plant',g.grid[1][5] is w and z not in g.zombies)
+z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; put(g,1,2,'peashooter'); run(g,6); ok('and not where other plants killed a zombie',z not in g.zombies and g.grid[1][5] is None)

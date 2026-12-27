@@ -1,5 +1,5 @@
 """Special rules of the plants from Neon Mixtape Tour. See plant_rules/__init__.py."""
-from simulation.pieces import to_ticks
+from simulation.pieces import ZOMBIE_WIDTH, to_ticks
 
 # Every fifth beat is a strong one. "count" is the beat that comes next, from 1 to 5.
 def phat_beet_act(game, plant):
@@ -54,9 +54,16 @@ def garlic_bitten(game, plant, zombie):
     lanes = [row for row in game.rows_near(plant.row, 1) if row != plant.row]
     game.move_row(zombie, lanes[int(game.rng.integers(len(lanes)))])
 
+# A new one grows where its spore killed a zombie
+def spore_shroom_hit(game, projectile, zombie):
+    col = min(max(int(zombie.x + ZOMBIE_WIDTH / 2), 0), game.cols - 1)
+    if zombie.health <= 0 and game.fits(zombie.row, col, projectile.type):
+        game.put(zombie.row, col, projectile.type)
+
 RULES = {
     "phatbeet": {"act": phat_beet_act},
     "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look},
     "thymewarp": {"placed": thyme_warp_placed},
-    "garlic": {"bitten": garlic_bitten}
+    "garlic": {"bitten": garlic_bitten},
+    "sporeshroom": {"hit": spore_shroom_hit}
 }

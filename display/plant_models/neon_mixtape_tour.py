@@ -1,6 +1,6 @@
 """Drawings of the plants from Neon Mixtape Tour."""
 import pygame
-from display.plant_models.shared import draw_eyes
+from display.plant_models.shared import draw_eyes, draw_mushroom
 
 def draw_phat_beet(canvas):
     for x, tip in ((74, 34), (100, 16), (126, 34)):
@@ -48,9 +48,27 @@ def draw_garlic(canvas):
         pygame.draw.line(canvas, "#A98F6A", (x, 180), (x + (x - 100) // 8, 188), 5)
     draw_eyes(canvas, (82, 116, 16), (118, 116, 16))
 
+def draw_spore_shroom(canvas):
+    draw_mushroom(canvas, "#D9843B")
+    pygame.draw.ellipse(canvas, "#8C4A1E", (60, 30, 80, 30))
+    for x, y in ((40, 74), (66, 84), (134, 84), (160, 74)):
+        pygame.draw.circle(canvas, "#F6D9A0", (x, y), 9)
+    for x, y, radius in ((82, 36, 10), (104, 26, 13), (124, 40, 9)):
+        pygame.draw.circle(canvas, "#C6E07A", (x, y), radius)
+
 MODELS = {
     "phatbeet": draw_phat_beet,
     "celerystalker": draw_celery_stalker,
     "thymewarp": draw_thyme_warp,
-    "garlic": draw_garlic
+    "garlic": draw_garlic,
+    "sporeshroom": draw_spore_shroom
+}
+
+def draw_spore(canvas):
+    for i in range(8):
+        pygame.draw.circle(canvas, "#8FB244", pygame.Vector2(74, 0).rotate(i * 45) + (100, 100), 18)
+    pygame.draw.circle(canvas, "#C6E07A", (100, 100), 66)
+
+SHOTS = {
+    "sporeshroom": (draw_spore, 0.24, True)
 }
