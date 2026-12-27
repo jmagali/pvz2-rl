@@ -58,7 +58,7 @@ class training_environemnt(gym.Env):
         # Plants that have to be clicked to shoot, which the AI has no move for
         self.manual_plants = [i for i, stats in enumerate(load_attributes("plants").values()) if stats.get("manual")]
         # The zombies that levels are made of. The others only come out of something, such as imps and barrels.
-        waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0]
+        waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0 or stats["ambush"]]
         self.zombie_numbers = {name: i for i, name in enumerate(waves_have)}
         
         # TODO: Later, add releasing lawn mowers to the actions, and firing the Coconut Cannon

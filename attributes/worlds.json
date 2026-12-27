@@ -61,7 +61,8 @@
   "lost_city": {
     "display_name": "Lost City",
     "mix": { "basic": 33, "conehead": 14, "buckethead": 7 },
-    "food": 0.30
+    "food": 0.30,
+    "elements": { "parachute_rain": 0.52 }
   },
   "neon_mixtape_tour": {
     "display_name": "Neon Mixtape Tour",

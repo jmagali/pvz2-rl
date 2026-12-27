@@ -32,6 +32,7 @@ ZOMBIE_DEFAULTS = {
     "from": 0,                  # How far a level has to be before the first one comes, from 0 to 1
     "most": None,               # The most of them in one wave
     "group": None,              # Fewest and most that arrive together in one row
+    "ambush": False,            # Whether it only comes in an ambush, see simulation/elements
     # What it is made of
     "metal": False,             # Whether Magnet-shroom can pull something off it
     "without_metal": None,      # Which zombie that leaves behind, or None for a plain one. "" means that it dies.

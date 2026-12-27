@@ -6,7 +6,8 @@ Water, cold winds and graves are in `levels.md`. (G) marks a guess: the wiki doe
 Each has a message, and brings zombies to another place than the right edge. Not in Wild West, Neon Mixtape Tour, Jurassic Marsh and Modern Day.
 - "Sandstorm!" (Ancient Egypt): 21 of 32 levels, 1 to 7 times, mostly 3 to 6 zombies. 202 plain, 33 cone, 19 bucket, 29 Explorer, 13 Ra, 9 Tomb Raiser, 6 Camel, 4 Gargantuar, 2 Pharaoh. The storm pushes them "through your defenses", "extremely fast". They can be hurt in it. In the endless zone they get as far as the third column.
 - "Snowstorm!" (Frostbite Caves): 13 of 29 levels, 1 to 10 times, mostly 2 to 4 zombies. 57 Yeti Imp, 55 plain, 54 cone, 11 bucket, 8 Blockhead, 2 Weasel Hoarder, 2 Hunter. The same, and slider tiles don't affect zombies in it.
-- (G) for both: the zombies land in columns 4 to 7, at 2 cells per second. All ambushes are announced 2 seconds before they come, and take the place of other zombies of their wave.
+- "Parachute Rain!" (Lost City): 16 of 31 levels, 1 to 5 times, mostly 2 to 6 zombies. 123 Lost Pilot, who come in no other way, and 19 Relic Hunter.
+- (G) for both storms: the zombies land in columns 4 to 7, at 2 cells per second. All ambushes are announced 2 seconds before they come, and take the place of other zombies of their wave.
 - "Raiding Party!" (Pirate Seas): 17 of 33 levels, 1 to 7 times, mostly 3 to 8 zombies, all Swashbucklers.
 - "Bot Swarm!" (Far Future): 21 of 33 levels, 1 to 8 times, mostly 4 to 10 zombies. 438 Bug Bot Imps, 36 Jetpack and a few others. They fall from the sky "past your defenses" and take about a second to charge up. (G): they land in columns 4 to 8.
 - "Low Tide!" (Big Wave Beach): 22 of 31 levels, 1 to 3 times, mostly 5 to 10 zombies. 157 Imp Mermaid, 55 plain, 42 cone, 30 bucket, 11 Octo, 8 Surfer. The water goes out, and they come up in random lanes on the wet sand. (G): anywhere between the tide line and the water, and one column stays wet.
