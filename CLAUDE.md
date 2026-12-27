@@ -53,7 +53,7 @@ python -c "from gymnasium.utils.env_checker import check_env; from train import 
 - `runs.py`: saves and loads runs, and writes the leaderboard. Each file holds the best model and also where training stopped, to resume from.
 - `game.py`: the simulated game (`Game`). It does not use pygame or Gymnasium.
 - `levels.py`: makes up random levels (`random_level`). The numbers at the top set how hard they are. Every level starts with the same sun.
-- `renderer.py`: draws the game with pygame: the lawn, the zombies, the bar on the left and the plant chooser. It also decides where everything is in the window.
+- `renderer.py`: draws the game with pygame: the lawn, the zombies, the bar on the left and the plant chooser. It also decides where everything is in the window. The cards in the chooser (`choice_cards`) get smaller when there are more plants, so that all of them always fit without scrolling. With more than 24 plants there is no room for names, so the name appears when the mouse is over a card.
 - `plant_models/`: how the plants look, in one file per world, like `attributes/plants/`. A new plant needs a function in the file of its world and a line in `MODELS` there. Without those it gets a purple placeholder. Colours and shapes that several worlds use are in `shared.py`, such as pea heads, mushrooms and the arm of a -pult. Keep the models simple flat shapes. Plants and zombies have cute eyes (`draw_eyes`) with large pupils and a glint, but no mouths.
 - `window.py`: the window (`Window`). It draws, handles clicks and keys, and sets the speed. The environment knows nothing about it.
 - `controls.py`: what the person at the window clicks and presses (`Controls`): speed, playing yourself, and the picked-up plant or shovel. Only used by the window.
