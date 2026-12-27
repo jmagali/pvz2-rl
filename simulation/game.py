@@ -5,8 +5,8 @@ from functools import lru_cache
 from pathlib import Path
 from simulation.levels import random_level
 from simulation.pieces import (
-    BLAST_SECONDS, Effect, LIQUIDS, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, Sun,
-    TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
+    BLAST_SECONDS, Effect, LIQUIDS, MOWER_SPEED, MOWER_WIDTH, Mower, Patch, Plant, Projectile, SMALLEST_SUN, SUN_FALL, SUN_FLY,
+    SUN_HOP, SUN_POP, Sun, TICK_SECONDS, TICKS_PER_SECOND, ZOMBIE_WIDTH, Zombie, sun_pieces, to_ticks
 )
 from simulation.plant_rules import MOMENTS, RULES
 
@@ -131,6 +131,8 @@ class Game:
         # The AI gets its sun right away. For a person, it appears on the lawn to be picked up.
         self.auto_collect = True
         self.suns = []
+        # The suns the AI got in the latest tick as (amount, x, y), so that the window can show them
+        self.new_suns = []
         # Ticks until each plant can be placed again
         self.recharge = [0] * len(self.plant_types)
         self.grid = [[None] * cols for _ in range(rows)]
@@ -188,10 +190,14 @@ class Game:
     
     # ---- What a player does ----
     
-    # Whether the level has what the plant needs, such as graves
+    # Whether the plant can be brought to this level
     def allows(self, plant_type):
-        needs = self.plant_types[plant_type]["needs"]
-        return needs is None or needs in self.level
+        stats = self.plant_types[plant_type]
+        # Sunflowers stay at home at night, so that plants like Sun-shroom have to make the sun
+        if stats["sun_amount"] and not stats["night"] and "night" in self.level:
+            return False
+        # Some plants need something that only certain levels have, such as graves
+        return stats["needs"] is None or stats["needs"] in self.level
     
     # Takes a plant along, or puts it back. Returns whether that was allowed.
     def choose(self, plant_type):
@@ -361,6 +367,7 @@ class Game:
     def make_sun(self, amount, x, y):
         if self.auto_collect:
             self.sun += amount
+            self.new_suns.append((amount, x, y))
             return
         for i, piece in enumerate(sun_pieces(amount)):
             self.suns.append(Sun(piece, (x, y), (x + 0.25 - i * 0.5, y + 0.35), to_ticks(SUN_POP), SUN_HOP))
@@ -387,9 +394,26 @@ class Game:
     
     # "thaws" is for fire
     def damage(self, zombie, amount, thaws=False):
+        if zombie.sun_left > 0:
+            self._drop_sun(zombie, min(amount * zombie.weakness, zombie.health))
         zombie.health -= amount * zombie.weakness
         if thaws:
             zombie.frozen = zombie.chilled = 0
+    
+    # From now on, the zombie drops sun when it is hurt: "rate" for every point of damage, and never more than "most"
+    def fill_with_sun(self, zombie, rate, most):
+        # A second time changes nothing, because "most" counts for its whole life
+        if not zombie.sun_rate:
+            zombie.sun_rate, zombie.sun_left = rate, most
+    
+    def _drop_sun(self, zombie, hurt):
+        # Damage to a zombie that is dead already counts for nothing. Rounding hides that 0.2 isn't exact.
+        zombie.sun_owed = round(zombie.sun_owed + max(hurt, 0) * zombie.sun_rate, 6)
+        amount = min(int(zombie.sun_owed // SMALLEST_SUN) * SMALLEST_SUN, zombie.sun_left)
+        if amount:
+            zombie.sun_owed -= amount
+            zombie.sun_left -= amount
+            self.make_sun(amount, zombie.x + ZOMBIE_WIDTH / 2, zombie.row + 0.4)
     
     # Ice, which fire can melt
     def freeze(self, zombie, seconds):
@@ -488,9 +512,10 @@ class Game:
             return
         
         self.ticks += 1
+        self.new_suns = []
         self.recharge = [max(ticks - 1, 0) for ticks in self.recharge]
         
-        if self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
+        if self.level["sky_sun_amount"] and self.ticks % to_ticks(self.level["sky_sun_interval"]) == 0:
             if self.auto_collect:
                 self.sun += self.level["sky_sun_amount"]
             else:
@@ -594,13 +619,11 @@ class Game:
                 continue
             
             plant.timer = max(plant.timer - 1, 0)
-            plant.made_sun = False
             if plant.timer > 0:
                 continue
             
             if stats["sun_amount"]:
                 self.make_sun(self.sun_from(plant), plant.col + 0.5, plant.row + 0.4)
-                plant.made_sun = True
                 plant.timer = to_ticks(stats["sun_interval"])
             
             if stats["act"]:

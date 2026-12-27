@@ -13,6 +13,8 @@ LAWN_TWO = pygame.Color("#6E9A2C")
 SAND_COLOURS = "#D9BE84", "#CDB075"
 WATER_COLOURS = "#3E9BCB", "#3590C0"
 WAVE_COLOUR = pygame.Color("#CFEFFA")
+# Lies over the lawn at night, below the plants and zombies. The last number is how dark it is, out of 255.
+NIGHT_COLOUR = (22, 24, 78, 150)
 SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
 CARD_COLOUR = pygame.Color("#E8D9A8")
 TEXT_LIGHT = pygame.Color("#FFF6D6")
@@ -33,9 +35,9 @@ CARD_TOP = 68
 CARD_HEIGHT = 50
 CARD_GAP = 4
 
-# Room above and below the cards to choose plants from, for the title and for the upcoming zombies
+# Above and below the cards to choose plants from: the title, and the bar with the upcoming zombies
 TITLE_HEIGHT = 70
-UPCOMING_HEIGHT = 120
+UPCOMING_HEIGHT = 112
 CHOICE_GAP = 6
 # Cards that are at least this wide have room for the name of the plant
 NAME_WIDTH = 130
@@ -110,11 +112,14 @@ def draw_flames(canvas):
     for x, y, radius in ((40, 100, 20), (106, 82, 25), (148, 122, 22)):
         pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
 
-def draw_gas(canvas):
+def draw_gas(canvas, colour="#B9D65A", light="#DDEE9C"):
     for x, y, radius in ((56, 84, 44), (128, 66, 42), (150, 130, 42), (78, 138, 46), (104, 100, 40)):
-        pygame.draw.circle(canvas, "#B9D65A", (x, y), radius)
+        pygame.draw.circle(canvas, colour, (x, y), radius)
     for x, y, radius in ((60, 78, 20), (132, 70, 18), (100, 132, 22)):
-        pygame.draw.circle(canvas, "#DDEE9C", (x, y), radius)
+        pygame.draw.circle(canvas, light, (x, y), radius)
+
+def draw_fumes(canvas):
+    draw_gas(canvas, "#A874D6", "#D9BDF0")
 
 def draw_star(canvas):
     points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
@@ -373,8 +378,9 @@ def choice_text_height(width):
 # The cards to choose plants from before the level starts, as {plant number: box}.
 # The more plants there are, the smaller the cards, so all of them always fit without scrolling.
 def choice_cards(screen, game):
-    count = len(game.plant_types)
-    area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT)
+    plants = [plant for plant in range(len(game.plant_types)) if game.allows(plant)]
+    count = len(plants)
+    area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT - 8)
     
     # How large the cards can be with this many in a row. They are never taller than the picture and the text need.
     def card_size(per_row):
@@ -388,9 +394,9 @@ def choice_cards(screen, game):
     grid = pygame.Rect(0, 0, per_row * (width + CHOICE_GAP) - CHOICE_GAP, math.ceil(count / per_row) * (height + CHOICE_GAP) - CHOICE_GAP)
     grid.center = area.center
     cards = {}
-    for i in range(count):
+    for i, plant in enumerate(plants):
         row, col = divmod(i, per_row)
-        cards[i] = pygame.Rect(grid.x + col * (width + CHOICE_GAP), grid.y + row * (height + CHOICE_GAP), width, height)
+        cards[plant] = pygame.Rect(grid.x + col * (width + CHOICE_GAP), grid.y + row * (height + CHOICE_GAP), width, height)
     return cards
 
 def choice_at(screen, game, position):
@@ -400,7 +406,7 @@ def choice_at(screen, game, position):
     return None
 
 def start_button(screen):
-    button = pygame.Rect(0, 0, 260, 64)
+    button = pygame.Rect(0, 0, 240, 64)
     button.midright = (screen.get_width() - 24, screen.get_height() - UPCOMING_HEIGHT // 2)
     return button
 
@@ -535,6 +541,9 @@ def show_flames(screen, box, size, strength):
 def show_gas(screen, box, size, strength):
     show_tiles(screen, box, size, strength, draw_gas)
 
+def show_fumes(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_fumes)
+
 # A straight light along the middle of the box
 def show_beam(screen, box, size, strength):
     for colour, height in (("#E8452A", 0.2), ("#FFE9C9", 0.08)):
@@ -586,6 +595,7 @@ EFFECTS = {
     "blast": show_blast,
     "flames": show_flames,
     "gas": show_gas,
+    "fumes": show_fumes,
     "beam": show_beam,
     "shockwave": show_shockwave,
     "swipe": show_swipe,
@@ -758,6 +768,8 @@ def draw_suns(screen, game, size, progress):
     if not game.auto_collect:
         draw_lawn_suns(screen, game, size, progress)
         return
+    if not game.level["sky_sun_amount"]:
+        return
 
     # Time left in the current tick
     extra = (1 - progress) * TICK_SECONDS
@@ -771,14 +783,14 @@ def draw_suns(screen, game, size, progress):
     y = (cell.randrange(game.rows) + 0.5) * size
     draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size // 2)
 
-# The suns that plants made for the AI: a list of (plant, sun number, amount, when). This uses real time instead of game
+# The suns that popped out for the AI: a list of (x, y, sun number, amount, when). This uses real time instead of game
 # time, because at higher speeds they would be gone before anyone sees them.
 def draw_popped_suns(screen, size, popped):
     now = pygame.time.get_ticks()
-    for plant, i, amount, time in popped:
+    for x, y, i, amount, time in popped:
         left = SUN_POP + SUN_REST + SUN_FLY - (now - time) / 1000
         if left > 0:
-            x, y = LAWN_LEFT + (plant.col + 0.5) * size, (plant.row + 0.4) * size
+            x, y = LAWN_LEFT + x * size, y * size
             landing = (x + (0.25 - i * 0.5) * size, y + 0.35 * size)
             draw_moving_sun(screen, (x, y), landing, left, SUN_POP, size * 0.6, sun_size(amount, size), glow=True)
 
@@ -807,16 +819,26 @@ def draw_hovered_choice(screen, name, card):
     draw_box(screen, TEXT_LIGHT, label)
     draw_text(screen, name, 28, TEXT_DARK, center=label.center)
 
-# How many zombies of each type are coming, on one line around this point
-def draw_upcoming_zombies(screen, game, centre):
+# How many zombies of each type are coming, in the middle of this space
+def draw_upcoming_zombies(screen, game, space):
     counts = Counter(spawn["zombie"] for spawn in game.spawns)
     names = [name for name in game.zombie_types if counts[name]]
-    left, y = centre[0] - (210 + 160 * len(names)) // 2, centre[1]
-    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(left, y))
-    for i, name in enumerate(names):
-        model = make_model(draw_zombie, 100, name, 0, False, False)
-        screen.blit(model, model.get_rect(midleft=(left + 210 + i * 160, y)))
-        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(left + 306 + i * 160, y))
+    # Smaller and closer together if there are many types
+    step = min(160, (space.width - 220) // len(names))
+    size = min(100, step - 60)
+    x = space.centerx - (210 + step * len(names)) // 2
+    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(x, space.centery))
+    x += 210
+    for name in names:
+        model = make_model(draw_zombie, size, name, 0, False, False)
+        screen.blit(model, model.get_rect(midleft=(x, space.centery)))
+        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + size - 4, space.centery))
+        x += step
+
+# What makes a level special, as {name in the level: text for the plant chooser}
+SPECIAL_LEVELS = {
+    "night": "Night: no sun falls from the sky, and Sunflowers stay at home."
+}
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
 def draw_chooser(screen, game, playing):
@@ -825,15 +847,19 @@ def draw_chooser(screen, game, playing):
     screen.blit(shade, (LAWN_LEFT, 0))
     middle = (LAWN_LEFT + screen.get_width()) // 2
     title = "Choose your plants" if playing else "The AI is choosing its plants"
-    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 38))
+    special = [text for name, text in SPECIAL_LEVELS.items() if name in game.level]
+    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
+    draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
     
-    button = start_button(screen)
+    bar = pygame.Rect(LAWN_LEFT, screen.get_height() - UPCOMING_HEIGHT, screen.get_width() - LAWN_LEFT, UPCOMING_HEIGHT)
+    draw_box(screen, SIDEBAR_COLOUR, bar)
     if playing:
+        button = start_button(screen)
         draw_box(screen, SUN_COLOUR if game.chosen else SLOT_COLOUR, button)
         draw_text(screen, "Start the level", 36, TEXT_DARK if game.chosen else TEXT_FAINT, center=button.center)
-        # The zombies use the space that is left next to the button
-        middle = (LAWN_LEFT + button.left) // 2
-    draw_upcoming_zombies(screen, game, (middle, button.centery))
+        # The zombies use what is left of the bar
+        bar.width = button.left - bar.left
+    draw_upcoming_zombies(screen, game, bar)
     
     cards = choice_cards(screen, game)
     for plant_type, card in cards.items():
@@ -883,9 +909,16 @@ def draw_removed(screen, size, removed):
         if now - time < REMOVED_MILLISECONDS:
             pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
 
+def draw_night(screen, game, size):
+    shade = pygame.Surface((MOWER_STRIP + game.cols * size, game.rows * size), pygame.SRCALPHA)
+    shade.fill(NIGHT_COLOUR)
+    screen.blit(shade, (SIDEBAR_WIDTH, 0))
+
 # Everything on the lawn, from bottom to top. The window with all training games uses this too.
 def draw_pieces(screen, game, size, progress):
     draw_water(screen, game, size, progress)
+    if "night" in game.level:
+        draw_night(screen, game, size)
     draw_ground(screen, game, size)
     # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
     draw_projectiles(screen, game, size, progress, leaving=True)

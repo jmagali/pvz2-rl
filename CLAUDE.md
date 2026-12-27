@@ -78,6 +78,7 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 
 - The lawn is 5 rows by 9 columns. There are 16 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
 - A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. It can't bring plants with `manual`, which is only Coconut Cannon: a person fires it by clicking it, and the AI has no action for that.
+- About a quarter of the random levels are at night (`"night"` in the level, `NIGHT_SHARE` in `levels.py`). No sun falls from the sky then, and plants that make sun can only come if they belong to the night (`"night": true` in their stats, such as Sun-shroom). The AI sees whether it is night.
 - Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
 - An action is one number from 0 to 781. 0 waits. 1 to 765 go through every cell, with 17 choices each: remove the plant, or place plant number `choice - 1`. The last 16 choose a plant to bring, and only work before the level starts. `decode_action` turns a number into `(row, column, choice)`.
 - `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `environment.py`), because some runs learned to dig up everything.

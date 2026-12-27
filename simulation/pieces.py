@@ -22,6 +22,9 @@ SUN_HOP = 0.4
 # Plants drop one sun for every 50, and a smaller one for what is left
 NORMAL_SUN = 50
 
+# Hurt zombies that drop sun do so in steps of this much
+SMALLEST_SUN = 5
+
 # How long an explosion stays visible, in seconds
 BLAST_SECONDS = 0.6
 
@@ -47,7 +50,6 @@ class Plant:
     max_health: float
     born: int       # The tick it was planted in
     count: int = 1  # Heads, leaves or charges it has, for plants with more than one
-    made_sun: bool = False  # Whether it made sun in the latest tick
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
     since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
     ready_at: int = 0   # The tick it can attack in again, for plants whose rules have to run in every tick
@@ -75,6 +77,9 @@ class Zombie:
     weakness: float = 1 # How many times the normal damage it takes
     bite: float = 1     # How many times the normal damage its bites do
     charmed: bool = False   # Whether it changed sides, and now walks to the right to fight other zombies
+    sun_rate: float = 0 # Sun it drops for every point of damage it takes
+    sun_left: float = 0 # Sun it can still drop
+    sun_owed: float = 0 # Sun it should have dropped already, but that is too little to show
 
 @dataclass(eq=False)
 class Projectile:

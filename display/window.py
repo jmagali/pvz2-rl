@@ -40,7 +40,7 @@ class Window:
         self.env.game.auto_collect = not self.controls.playing
         # When the AI last removed a plant from each cell, so the window can point it out
         self.removed = {}
-        # The suns that plants just made for the AI, to show them popping out
+        # The suns that plants and zombies just gave the AI, to show them popping out
         self.popped = []
         # The latest message about a wave, and when it appeared
         self.message = None
@@ -67,14 +67,13 @@ class Window:
                 return
         self.env.finish_step()
     
-    # Remembers when plants made sun for the AI. A person's suns are pieces in the game already.
+    # Remembers when the AI got sun. A person's suns are pieces in the game already.
     def note_suns(self):
         game, now = self.env.game, pygame.time.get_ticks()
-        self.popped = [sun for sun in self.popped if now - sun[3] < 3000]
-        if game.auto_collect and game.status == PLAYING:
-            for plant in game.plants:
-                if plant.made_sun:
-                    self.popped += [(plant, i, amount, now) for i, amount in enumerate(sun_pieces(game.sun_from(plant)))]
+        self.popped = [sun for sun in self.popped if now - sun[-1] < 3000]
+        if game.status == PLAYING:
+            for amount, x, y in game.new_suns:
+                self.popped += [(x, y, i, piece, now) for i, piece in enumerate(sun_pieces(amount))]
     
     # Picks the message for this moment, if there is one. In a level without waves there is nothing to announce.
     def note_waves(self):

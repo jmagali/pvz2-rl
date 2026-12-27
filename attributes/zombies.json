@@ -15,7 +15,8 @@
     "display_name": "Buckethead Zombie",
     "max_health": 1290,
     "speed": 0.2,
-    "damage_per_second": 100
+    "damage_per_second": 100,
+    "metal": true
   },
   "flag": {
     "display_name": "Flag Zombie",

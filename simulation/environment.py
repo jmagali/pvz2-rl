@@ -90,6 +90,7 @@ class training_environemnt(gym.Env):
             "next_wave_flag": box(1),
             "next_flag": box(1),
             "sky_sun": box(1),
+            "night": box(1),
             "choosing": box(1),
             "game_time": box(1)
         })
@@ -139,6 +140,7 @@ class training_environemnt(gym.Env):
         obs["sun"][0] = game.sun / MAX_SUN
         obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
         obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
+        obs["night"][0] = "night" in game.level
         obs["choosing"][0] = game.status == CHOOSING
         obs["chosen"][game.chosen] = 1
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]

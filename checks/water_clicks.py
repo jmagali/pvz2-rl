@@ -11,7 +11,7 @@ def fresh(wet):
     return e.game
 tile=lambda g,c: (renderer.LAWN_LEFT+c*w.size+50,3*w.size+50)
 card=lambda n: renderer.choice_cards(w.screen,e.game)[N.index(n)].center
-g=fresh(False); click(card('lilypad')); ok('Lily Pad can not be chosen for a dry level',g.chosen==[])
+g=fresh(False); ok('Lily Pad can not be chosen for a dry level',N.index('lilypad') not in renderer.choice_cards(w.screen,g))
 g=fresh(True); names=['lilypad','peashooter','potatomine']+[n for n in ('tanglekelp',) if n in N]
 for n in names: click(card(n))
 ok('it can on a level with water',[N[i] for i in g.chosen]==names); click(renderer.start_button(w.screen).center); ok('the level starts',g.status==PLAYING)

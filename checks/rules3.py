@@ -10,5 +10,5 @@ for s in range(300):
     e.reset(seed=s)
     while e.game.status==CHOOSING: e.step(int(r.choice(np.flatnonzero(e.action_masks()))))
     seen|=set(e.game.chosen); assert len(e.game.chosen)==7
-ok('the AI brings every plant but the cannon',seen=={i for i in range(len(N)) if e.game.allows(i)}-{N['coconutcannon']})
+ok('the AI brings every plant but the cannon',seen==set(range(len(N)))-{N['coconutcannon']})
 e.reset(); e.step(e.first_choose_action+N['coconutcannon']); ok('not even by a forbidden move',e.game.chosen==[])

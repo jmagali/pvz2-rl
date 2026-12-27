@@ -48,6 +48,9 @@ LOW_TIDE, LOW_TIDE_WAVES, LOW_TIDE_CHANCE = 1, 3, 0.2
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
+# The share of levels that are at night. No sun falls from the sky then, and daytime plants that make sun stay at home.
+NIGHT_SHARE = 0.25
+
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
 
@@ -126,7 +129,10 @@ def random_level(rng, zombie_types):
         "waves": waves,
         "spawns": spawns
     }
-    # Only levels with water have this key
+    # Only levels that have something special mention it
+    if rng.random() < NIGHT_SHARE:
+        level["night"] = True
+        level["sky_sun_amount"] = 0
     if rng.random() < WATER_LEVELS:
         level["water"] = random_water(rng, len(waves))
     return level
