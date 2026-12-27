@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<!-- Layout and code of the page made by charts.py, which puts the numbers in at DATA below. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training runs</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, .10); --wash: rgba(11, 11, 11, .05);
+  --c0: #257de0; --c1: #f47230; --c2: #00b894; --c3: #f2a600; --c4: #ee7fac; --c5: #008a17; --c6: #6a4ce2; --c7: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, .10); --wash: rgba(255, 255, 255, .07);
+    --c0: #338ced; --c1: #e76624; --c2: #00a888; --c3: #d28e05; --c4: #e24d8b; --c5: #0aac23; --c6: #9887ef; --c7: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 20px 24px 48px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 14px; }
+.controls label { display: inline-flex; align-items: center; gap: 7px; }
+button, select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 3px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { background: var(--wash); }
+:focus-visible { outline: 2px solid var(--c0); outline-offset: 1px; }
+input { accent-color: var(--ink-2); margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 386px; gap: 14px; align-items: start; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.charts .main { grid-column: 1 / -1; }
+.chart p { font-size: 12.5px; color: var(--ink-2); margin: 2px 0 8px; }
+.note { border-left: 3px solid var(--axis); padding: 2px 0 2px 10px; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
+.note:empty { display: none; }
+svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+svg text { fill: var(--ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+svg .name { cursor: default; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+svg .average-name { fill: var(--ink); font-weight: 600; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.dot { stroke: var(--surface); stroke-width: 1.5; }
+.raw { fill: none; stroke-width: 1; opacity: .3; }
+.average { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.around { fill: none; stroke: var(--surface); stroke-width: 6; opacity: .8; }
+.range { fill: var(--ink); opacity: .08; }
+.luck { opacity: 0; }
+/* With many runs the average has to stand out from the lines */
+.many .line, .many .dot { opacity: .55; }
+.pointing svg .run { opacity: .2; }
+.pointing svg .run.on { opacity: 1; }
+.pointing tr.on { background: var(--wash); }
+.pointing .run.on .line { stroke-width: 3; }
+.pointing .on .line, .pointing .on .dot { opacity: 1; }
+.pointing .run.on .luck { opacity: .16; }
+/* The panel that is the legend and the readout at the same time */
+.panel { position: sticky; top: 12px; padding: 12px 0 10px; }
+.panel .top { padding: 0 14px 8px; }
+.panel .scroll { max-height: calc(100vh - 180px); overflow: auto; }
+.panel .buttons { display: flex; gap: 6px; margin-top: 8px; }
+.panel .bottom { padding: 8px 14px 0; font-size: 12px; min-height: 43px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 6px; text-align: right; white-space: nowrap; }
+th { font-weight: 500; color: var(--ink-2); font-size: 12px; }
+th:first-child, td:first-child { text-align: left; }
+.panel th, .panel td { padding: 2.5px 5px; font-size: 12.5px; }
+.panel th { white-space: normal; vertical-align: bottom; line-height: 1.2; }
+.panel th:first-child, .panel td:first-child { padding-left: 14px; }
+.panel th:last-child, .panel td:last-child { padding-right: 14px; }
+.panel thead th { position: sticky; top: 0; background: var(--surface); }
+.panel label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.panel tr.off { color: var(--ink-2); }
+.panel tr.off .key { opacity: .35; }
+.panel tfoot td { border-top: 1px solid var(--grid); font-weight: 600; }
+.panel .near { color: var(--ink-2); }
+tbody tr:hover { background: var(--wash); }
+.key { width: 24px; height: 10px; flex: none; overflow: visible; display: inline-block; vertical-align: -1px; }
+.summary { margin-top: 14px; }
+.summary .scroll { overflow-x: auto; margin-top: 8px; }
+.summary td, .summary th { padding: 6px 10px; }
+.summary tbody tr { border-top: 1px solid var(--grid); }
+.summary th button { border: 0; background: none; padding: 0; color: inherit; text-align: inherit; text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
+.summary th button:hover { color: var(--ink); }
+.summary small { color: var(--ink-2); font-size: 12px; }
+.summary .key { margin-right: 6px; }
+#tip { position: fixed; z-index: 5; max-width: 300px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--surface); font-size: 12.5px; pointer-events: none; }
+#tip[hidden] { display: none; }
+@media (max-width: 1080px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .panel { position: static; order: -1; }
+  .panel .scroll { max-height: 300px; }
+}
+@media (max-width: 700px) { .charts, .tiles { grid-template-columns: 1fr 1fr; } .charts > * { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Training runs</h1><span class="muted" id="written"></span></header>
+  <div class="controls">
+    <label>Smoothing of the small charts <select id="smoothing"></select></label>
+    <label><input type="checkbox" id="average"> Average, with the range from worst to best</label>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="columns">
+    <div class="charts" id="charts"></div>
+    <aside class="card panel">
+      <div class="top">
+        <h2 id="reading"></h2>
+        <div class="buttons"><button id="all">Show all</button><button id="none">Show none</button></div>
+      </div>
+      <div class="scroll"><table id="readout"></table></div>
+      <p class="bottom muted" id="hint"></p>
+    </aside>
+  </div>
+  <section class="card summary">
+    <h2>Numbers per run</h2>
+    <p class="muted">Click a column name to sort. Hold the mouse on it to see what it means.</p>
+    <div class="scroll"><table id="summary"></table></div>
+  </section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+
+// ---- Small helpers ----
+const get = id => document.getElementById(id);
+const percent = value => value == null ? "–" : (value * 100).toFixed(1) + "%";
+const wholePercent = value => value == null ? "–" : Math.round(value * 100) + "%";
+const whole = value => value.toLocaleString("en-US");
+const short = steps => steps >= 1e6 ? +(steps / 1e6).toFixed(2) + "M" : steps >= 1e3 ? Math.round(steps / 1e3) + "k" : String(steps);
+const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+const signed = (value, digits) => (value < 0 ? "−" : "+") + Math.abs(value).toFixed(digits);
+
+// Text always goes in as text, never as HTML, because names come from files
+function add(parent, tag, attributes = {}, text) {
+  const svg = parent.namespaceURI.endsWith("svg") || tag === "svg";
+  const element = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (text != null) element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+// Position of the item closest to the wanted step, in a list that goes up
+function nearest(steps, wanted) {
+  let low = 0, high = steps.length - 1;
+  while (low < high) {
+    const middle = low + high >> 1;
+    if (steps[middle] < wanted) low = middle + 1; else high = middle;
+  }
+  return low > 0 && wanted - steps[low - 1] <= steps[low] - wanted ? low - 1 : low;
+}
+
+// ---- The runs ----
+const COLUMNS = [
+  {key: "test_wins", title: "Test wins", format: percent},
+  {key: "wins", title: "Train wins", format: wholePercent},
+  {key: "reward", title: "Reward", format: value => value == null ? "–" : signed(value, 2)},
+  {key: "entropy", title: "Entropy", format: value => value == null ? "–" : value.toFixed(2)},
+  {key: "kl", title: "KL", format: value => value == null ? "–" : value.toFixed(4)},
+];
+const DASHES = ["", "7 3", "2.5 2.5"];
+
+for (const run of DATA.runs) {
+  run.color = `var(--c${run.look % 8})`;
+  run.dash = DASHES[run.look >> 3];
+  run.shape = run.look >> 3;
+  run.steps = run.history.steps;
+  run.end = run.steps[run.steps.length - 1];
+  // The training values are there for every round, tests only now and then
+  run.tests = run.steps.map((step, i) => ({step, value: run.history.test_wins[i]})).filter(test => test.value != null);
+  run.testSteps = run.tests.map(test => test.step);
+}
+const usable = DATA.runs.filter(run => run.steps.length);
+
+// ---- Choices, kept when the page loads itself again ----
+const STORE = "charts " + DATA.folder + " " + DATA.chosen.join(" ");
+const state = {chosen: {}, smoothing: 50000, average: true, sort: "last", down: true};
+try { Object.assign(state, JSON.parse(sessionStorage.getItem(STORE))); } catch {}
+const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+const isShown = run => state.chosen[run.name] ?? (!DATA.chosen.length || DATA.chosen.includes(run.name));
+let shown = [], hover = null;
+
+// ---- Calculations ----
+// Average of the rounds around each one. Near the ends there are fewer of them.
+function smooth(run, key) {
+  const values = run.history[key], half = state.smoothing / 2;
+  let from = 0, to = 0, sum = 0, count = 0;
+  return run.steps.map((step, i) => {
+    for (; to < values.length && run.steps[to] <= step + half; to++) if (values[to] != null) { sum += values[to]; count++; }
+    for (; run.steps[from] < step - half; from++) if (values[from] != null) { sum -= values[from]; count--; }
+    return values[i] == null ? null : sum / count;
+  });
+}
+
+// Test wins at any step, on the straight line between two tests. Runs that are tested at slightly different
+// steps start and end together: a run also counts just before its first and just after its last test.
+function winsAt(run, step) {
+  const tests = run.tests;
+  if (!tests.length) return null;
+  const first = tests[0], last = tests[tests.length - 1], margin = last.step * .03;
+  if (step <= first.step) return step >= first.step - margin ? first.value : null;
+  if (step >= last.step) return step <= last.step + margin ? last.value : null;
+  const i = tests.findIndex(test => test.step >= step), a = tests[i - 1], b = tests[i];
+  return a.value + (b.value - a.value) * (step - a.step) / (b.step - a.step);
+}
+
+function averageAt(step) {
+  const values = shown.map(run => winsAt(run, step)).filter(value => value != null);
+  return values.length < 2 ? null : {step, value: mean(values), low: Math.min(...values), high: Math.max(...values), count: values.length};
+}
+
+// How far off one test is just by luck (standard error), for a run that wins this share of its levels
+const luck = share => Math.sqrt(Math.max(share * (1 - share), 0) / DATA.levels);
+
+// The straight line that fits the tests of the last third best, and whether it goes up more than luck explains
+function trendOf(tests) {
+  const end = tests.length ? tests[tests.length - 1].step : 0;
+  const last = tests.filter(test => test.step >= end * 2 / 3);
+  if (last.length < 4) return null;
+  const middle = mean(last.map(test => test.step)), height = mean(last.map(test => test.value));
+  const spread = last.reduce((sum, test) => sum + (test.step - middle) ** 2, 0);
+  const slope = last.reduce((sum, test) => sum + (test.step - middle) * (test.value - height), 0) / spread;
+  const doubt = 2 * luck(height) / Math.sqrt(spread);
+  return {slope: slope * 1e5, word: slope > doubt ? "climbing" : slope < -doubt ? "falling" : "no clear change"};
+}
+
+function summaryOf(run) {
+  const tests = run.tests, result = {run, trained: run.end, score: run.score};
+  if (tests.length) {
+    result.best = tests.reduce((best, test) => test.value > best.value ? test : best);
+    result.last = tests[tests.length - 1];
+    result.first25 = tests.find(test => test.value >= .25)?.step;
+    result.first50 = tests.find(test => test.value >= .5)?.step;
+    let top = tests[0];
+    for (const test of tests) {
+      if (test.value > top.value) top = test;
+      const fall = top.value - test.value;
+      if (fall > (result.dip?.fall ?? 0)) result.dip = {fall, from: top, to: test};
+    }
+    result.trend = trendOf(tests);
+  }
+  const entropies = run.history.entropy.filter(value => value != null).slice(-10);
+  if (entropies.length) result.entropy = mean(entropies);
+  return result;
+}
+
+// ---- Drawing the charts ----
+const CHARTS = [
+  {key: "test_wins", title: "Test wins", main: true, height: 350, format: wholePercent, from: 0,
+   text: `The share it wins of ${DATA.levels} levels it never trains on, the same ones every time. This is the most honest number. Each dot is a test.`},
+  {key: "wins", title: "Training wins", height: 170, format: wholePercent, from: 0,
+   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down."},
+  {key: "reward", title: "Reward", height: 170, format: value => String(+value.toFixed(2)),
+   text: "Points per training game: up to 1 for the zombie health removed, plus 1 for winning or minus 1 for losing."},
+  {key: "entropy", title: "Entropy: how undecided it is", height: 170, format: value => String(+value.toFixed(2)), from: 0,
+   text: "High means it tries many different moves, 0 means it always makes the same choice. It should sink slowly."},
+  {key: "kl", title: "KL: how much it changed", height: 170, format: value => String(+value.toFixed(4)), from: 0,
+   text: `How differently it plays after a round. Small is steady, a spike is a sudden change. A round stops early above ${DATA.max_kl}.`},
+];
+
+// Round numbers for an axis
+function ticksFor(low, high, count) {
+  const rough = (high - low || 1) / count, power = 10 ** Math.floor(Math.log10(rough));
+  const size = [1, 2, 2.5, 5, 10].map(factor => factor * power).find(size => size >= rough - 1e-12);
+  const ticks = [];
+  for (let i = Math.floor(low / size + 1e-9); ; i++) {
+    ticks.push(i * size);
+    if (i * size >= high - 1e-9 * size) return ticks;
+  }
+}
+
+const pathOf = points => {
+  let path = "", pen = "M";
+  for (const point of points) {
+    if (point == null) { pen = "M"; continue; }
+    path += `${pen}${point[0].toFixed(1)} ${point[1].toFixed(1)}`;
+    pen = "L";
+  }
+  return path;
+};
+
+function drawDot(parent, run, x, y, size, className = "dot") {
+  const attributes = {class: className, style: `fill: ${run.color}`};
+  if (run.shape === 0) return add(parent, "circle", {...attributes, cx: x, cy: y, r: size});
+  const s = size * (run.shape === 1 ? .9 : 1.15);
+  const d = run.shape === 1 ? `M${x - s} ${y - s}h${2 * s}v${2 * s}h${-2 * s}z` : `M${x} ${y - s}L${x + s} ${y + s * .8}H${x - s}z`;
+  return add(parent, "path", {...attributes, d});
+}
+
+function drawKey(parent, run) {
+  const svg = add(parent, "svg", {class: "key", viewBox: "0 0 30 12", "aria-hidden": "true"});
+  add(svg, "path", {class: "line", d: "M0 6H30", style: `stroke: ${run.color}`, "stroke-dasharray": run.dash});
+  drawDot(svg, run, 15, 6, 4);
+}
+
+function drawChart(chart) {
+  const width = chart.box.clientWidth, height = chart.height, bottom = height - 22;
+  const left = 42, right = width - (chart.main ? 78 : 8);
+  const svg = chart.svg;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.style.height = height + "px";
+  svg.classList.toggle("many", shown.length > 4 && state.average && chart.main === true);
+  
+  // Values of every run, as drawn
+  chart.values = new Map(shown.map(run => [run, chart.main ? run.history.test_wins : smooth(run, chart.key)]));
+  const all = [...chart.values.values()].flat().filter(value => value != null);
+  const last = Math.max(...shown.map(run => run.end), 1);
+  const low = chart.from ?? Math.min(...all, 0), high = Math.max(...all, low + 1e-9);
+  const ticks = all.length ? ticksFor(low, high, chart.main ? 5 : 3) : [0, 1];
+  const bottomValue = ticks[0], topValue = ticks[ticks.length - 1];
+  const x = chart.x = step => left + step / last * (right - left);
+  const y = chart.y = value => bottom - (value - bottomValue) / (topValue - bottomValue) * (bottom - 8);
+  chart.stepAt = pixel => (pixel - left) / (right - left) * last;
+  
+  for (const tick of ticks) {
+    add(svg, "line", {x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: Math.abs(tick) < 1e-9 ? "var(--axis)" : "var(--grid)"});
+    add(svg, "text", {x: left - 7, y: y(tick) + 4, "text-anchor": "end"}, chart.format(tick));
+  }
+  for (const tick of ticksFor(0, last, chart.main ? 8 : 4)) {
+    if (tick <= last) add(svg, "text", {x: x(tick), y: height - 5, "text-anchor": "middle"}, tick ? short(tick) : "0 steps");
+  }
+  if (!all.length) add(svg, "text", {x: (left + right) / 2, y: bottom / 2, "text-anchor": "middle"}, shown.length ? "No numbers yet" : "Choose a run on the list to see it here");
+  
+  const average = chart.main && state.average ? averageLine() : [];
+  if (average.length) {
+    const edge = [...average.map(point => [x(point.step), y(point.high)]), ...average.toReversed().map(point => [x(point.step), y(point.low)])];
+    add(svg, "path", {class: "range", d: pathOf(edge) + "z"});
+  }
+  
+  for (const run of shown) {
+    const group = add(svg, "g", {class: "run", "data-run": run.name}), values = chart.values.get(run);
+    const line = {class: "line", style: `stroke: ${run.color}`, "stroke-dasharray": run.dash};
+    if (chart.main) {
+      const points = run.tests.map(test => [x(test.step), y(test.value)]);
+      // One standard error up and down, only visible while pointing at the run
+      const edge = [1, -1].map(side => run.tests.map(test => [x(test.step), y(Math.max(test.value + side * luck(test.value), 0))]));
+      if (points.length) add(group, "path", {class: "luck", style: `fill: ${run.color}`, d: pathOf([...edge[0], ...edge[1].reverse()]) + "z"});
+      add(group, "path", {...line, d: pathOf(points)});
+      for (const [px, py] of points) drawDot(group, run, px, py, shown.length > 6 || points.length > 40 ? 3.2 : 4);
+    } else {
+      const toPoints = list => list.map((value, i) => value == null ? null : [x(run.steps[i]), y(value)]);
+      if (shown.length <= 3 && state.smoothing) {
+        // The rounds themselves, cut off where they leave the chart
+        const raw = run.history[chart.key].map(value => value == null ? null : Math.min(Math.max(value, bottomValue), topValue));
+        add(group, "path", {class: "raw", style: `stroke: ${run.color}`, d: pathOf(toPoints(raw))});
+      }
+      const points = toPoints(values), real = points.filter(point => point);
+      add(group, "path", {...line, d: pathOf(points)});
+      if (real.length === 1) drawDot(group, run, ...real[0], 4);
+    }
+  }
+  if (average.length) {
+    const d = pathOf(average.map(point => [x(point.step), y(point.value)]));
+    add(svg, "path", {class: "around", d});
+    add(svg, "path", {class: "average", d});
+  }
+  if (chart.main) drawNames(svg, x, y, average, right, bottom);
+  
+  chart.cursor = add(svg, "g", {"pointer-events": "none"});
+  chart.top = 8;
+  chart.bottom = bottom;
+  chart.right = right;
+}
+
+// Points of the average line: at every test of every shown run
+function averageLine() {
+  const steps = [...new Set(shown.flatMap(run => run.testSteps))].sort((a, b) => a - b);
+  const points = steps.map(averageAt).filter(point => point);
+  // Only where all runs take part. Otherwise the average jumps when a bad run ends, as if the others got better.
+  return points.filter(point => point.count === shown.filter(run => run.tests.length).length);
+}
+
+// Names at the ends of the lines, moved apart where they would overlap, with a thin line to where they belong
+function drawNames(svg, x, y, average, right, bottom) {
+  const names = shown.filter(run => run.tests.length).map(run => {
+    const last = run.tests[run.tests.length - 1];
+    return {text: run.name, run, x: x(last.step), y: y(last.value)};
+  });
+  const end = average[average.length - 1];
+  if (end) names.push({text: "average", x: x(end.step), y: y(end.value)});
+  const atEdge = names.filter(name => name.x > right - 30).sort((a, b) => a.y - b.y);
+  const gap = 13.5, room = atEdge.length * gap <= bottom + 8;
+  let above = -Infinity;
+  for (const name of atEdge) above = name.label = Math.max(name.y, above + gap);
+  let below = bottom + gap;
+  for (const name of atEdge.toReversed()) below = name.label = Math.min(name.label, below - gap);
+  for (const name of names) {
+    const edge = atEdge.includes(name);
+    if (edge && !room) continue;
+    const group = add(svg, "g", name.run ? {class: "run", "data-run": name.run.name} : {});
+    if (edge) add(group, "path", {d: `M${name.x + 6} ${name.y}L${right + 16} ${name.label}`, fill: "none", stroke: "var(--axis)"});
+    add(group, "text", {class: name.run ? "name" : "name average-name", x: edge ? right + 19 : name.x + 8, y: (edge ? name.label : name.y) + 4}, name.text);
+  }
+}
+
+// ---- Pointing at a step or a run ----
+// The step under the mouse, moved to the closest one that has a number
+function snap(chart, pixel) {
+  const wanted = chart.stepAt(pixel);
+  let best = null;
+  for (const run of shown) {
+    const steps = chart.main ? run.testSteps : run.steps;
+    if (!steps.length) continue;
+    const step = steps[nearest(steps, wanted)];
+    if (best == null || Math.abs(step - wanted) < Math.abs(best - wanted)) best = step;
+  }
+  return best;
+}
+
+// The values of a run at the step pointed at, or its latest ones. Undefined once a run has ended.
+function reading(run, key) {
+  const tested = key === "test_wins", steps = tested ? run.testSteps : run.steps;
+  if (!steps.length) return {};
+  if (hover == null) {
+    const values = run.history[key];
+    for (let i = values.length - 1; i >= 0; i--) if (values[i] != null) return {value: values[i], step: run.steps[i], exact: true};
+    return {};
+  }
+  const step = steps[nearest(steps, hover)];
+  if (hover > run.end * 1.03) return {};
+  // Between two rounds is fine, but a test can be many rounds away
+  const round = run.end / run.steps.length;
+  return {value: run.history[key][run.steps.indexOf(step)], step, exact: Math.abs(step - hover) <= round};
+}
+
+function drawCursor() {
+  for (const chart of CHARTS) {
+    chart.cursor.replaceChildren();
+    if (hover == null || !shown.length) continue;
+    const at = chart.x(hover);
+    add(chart.cursor, "line", {x1: at, x2: at, y1: chart.top, y2: chart.bottom, stroke: "var(--ink-2)"});
+    for (const run of shown) {
+      const {value, step} = reading(run, chart.key);
+      if (value == null) continue;
+      const drawn = chart.values.get(run)[run.steps.indexOf(step)];
+      drawDot(add(chart.cursor, "g", {class: "run", "data-run": run.name}), run, chart.x(step), chart.y(drawn), chart.main ? 5 : 3.5);
+    }
+  }
+}
+
+function point(run) {
+  document.body.classList.toggle("pointing", run != null);
+  for (const element of document.querySelectorAll("[data-run]")) element.classList.toggle("on", element.dataset.run === run);
+}
+
+// The run whose line is closest to the mouse, if it is close enough
+function closestRun(chart, px, py) {
+  let best = null, distance = 14;
+  for (const run of shown) {
+    const step = chart.stepAt(px);
+    if (step > run.end * 1.01) continue;
+    const values = chart.values.get(run);
+    const value = chart.main ? winsAt(run, step) : values[nearest(run.steps, step)];
+    if (value != null && Math.abs(chart.y(value) - py) < distance) [best, distance] = [run.name, Math.abs(chart.y(value) - py)];
+  }
+  return best;
+}
+
+function setHover(step) {
+  if (step === hover) return;
+  hover = step;
+  drawCursor();
+  fillReadout();
+}
+
+function listen(chart) {
+  const position = event => {
+    const box = chart.svg.getBoundingClientRect();
+    return [event.clientX - box.left, event.clientY - box.top];
+  };
+  chart.svg.addEventListener("pointermove", event => {
+    const [px, py] = position(event);
+    const name = event.target.closest?.("text")?.parentNode.dataset.run;
+    setHover(name ? null : snap(chart, px));
+    point(name ?? closestRun(chart, px, py));
+  });
+  chart.svg.addEventListener("pointerleave", () => { setHover(null); point(null); });
+  chart.svg.addEventListener("blur", () => setHover(null));
+  chart.svg.addEventListener("keydown", event => {
+    const move = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const steps = [...new Set(shown.flatMap(run => chart.main ? run.testSteps : run.steps))].sort((a, b) => a - b);
+    if (steps.length) setHover(steps[hover == null ? steps.length - 1 : Math.min(Math.max(nearest(steps, hover) + move, 0), steps.length - 1)]);
+  });
+}
+
+// ---- The list of runs, which also shows the numbers ----
+const cells = new Map();
+function buildReadout() {
+  const table = get("readout");
+  const row = add(add(table, "thead"), "tr");
+  add(row, "th", {}, "Run");
+  for (const column of COLUMNS) add(row, "th", {}, column.title);
+  const body = add(table, "tbody");
+  for (const run of DATA.runs) {
+    const row = add(body, "tr", {class: "run", "data-run": run.name}), label = add(add(row, "td"), "label");
+    const box = add(label, "input", {type: "checkbox"});
+    drawKey(label, run);
+    add(label, "span", {}, run.name);
+    box.disabled = !run.steps.length;
+    box.addEventListener("change", () => { state.chosen[run.name] = box.checked; draw(); });
+    row.addEventListener("pointerenter", () => point(isShown(run) && run.steps.length ? run.name : null));
+    row.addEventListener("pointerleave", () => point(null));
+    cells.set(run, {row, box, values: run.steps.length ? COLUMNS.map(() => add(row, "td")) : [add(row, "td", {colspan: COLUMNS.length, class: "near"}, "no numbers saved")]});
+  }
+  const foot = add(add(table, "tfoot"), "tr");
+  add(foot, "td", {}, "Average");
+  cells.set("average", COLUMNS.map(() => add(foot, "td")));
+}
+
+function fillReadout() {
+  get("reading").textContent = hover == null ? "Latest numbers" : `At step ${whole(hover)}`;
+  const sums = COLUMNS.map(() => []);
+  let near = false;
+  for (const run of usable) {
+    const {row, box, values} = cells.get(run), on = isShown(run);
+    row.classList.toggle("off", !on);
+    box.checked = on;
+    COLUMNS.forEach((column, i) => {
+      const {value, exact} = on ? reading(run, column.key) : {};
+      values[i].textContent = on ? column.format(value) : "";
+      values[i].classList.toggle("near", value != null && !exact);
+      near ||= value != null && !exact;
+      if (value != null) sums[i].push(value);
+    });
+  }
+  COLUMNS.forEach((column, i) => {
+    // Between tests, the same average as the line in the chart
+    const average = hover != null && i === 0 ? averageAt(hover)?.value : sums[i].length > 1 ? mean(sums[i]) : null;
+    cells.get("average")[i].textContent = column.format(average);
+  });
+  get("hint").textContent = hover == null ? "Point at a chart to read the numbers at that step. They are exact, without smoothing."
+    : near ? "Grey: not tested at this step, so this is the nearest test." : "Exact numbers of that round, without smoothing.";
+}
+
+// ---- Tiles and table ----
+function fillTiles() {
+  const tested = shown.filter(run => run.tests.length).map(run => ({name: run.name, value: run.tests[run.tests.length - 1].value}));
+  tested.sort((a, b) => a.value - b.value);
+  const worst = tested[0], best = tested[tested.length - 1];
+  const tiles = [
+    ["Average of the last tests", tested.length ? percent(mean(tested.map(run => run.value))) : "–", tested.length === 1 ? "only 1 run, so this says little" : `${tested.length} runs`],
+    ["Worst last test", percent(worst?.value), worst?.name ?? ""],
+    ["Best last test", percent(best?.value), best?.name ?? ""],
+    ["Runs shown", `${shown.length} of ${usable.length}`, shown.length < 3 ? "judge a change by at least 3" : "judge a change by the average and the worst"],
+  ];
+  get("tiles").replaceChildren();
+  for (const [title, value, text] of tiles) {
+    const tile = add(get("tiles"), "div", {class: "card tile"});
+    add(tile, "span", {class: "muted"}, title);
+    add(tile, "b", {}, value);
+    add(tile, "span", {class: "muted"}, text);
+  }
+}
+
+const TABLE = [
+  {key: "name", title: "Run", value: row => row.run.name, up: true, tip: "The name of the file in the models folder."},
+  {key: "trained", title: "Steps", value: row => row.trained, show: row => [whole(row.trained)], tip: "How many steps it has trained, over all games together. One step is one decision, half a second of game time."},
+  {key: "last", title: "Last test wins", value: row => row.last?.value, show: row => [percent(row.last.value)],
+   tip: `Share of the ${DATA.levels} test levels won at the last test. Fairer than the best test, because nobody picked it for being high.`},
+  {key: "best", title: "Best test wins", value: row => row.best?.value, show: row => [percent(row.best.value), `at ${short(row.best.step)}`],
+   tip: "The highest test and when it was. A bit flattering: with many tests, one of them is always lucky."},
+  {key: "first25", title: "Reached 25%", value: row => row.first25, show: row => [whole(row.first25)], up: true, none: "not yet",
+   tip: "Steps until a test first won at least 25% of the levels. Lower means it learned the basics faster."},
+  {key: "first50", title: "Reached 50%", value: row => row.first50, show: row => [whole(row.first50)], up: true, none: "not yet",
+   tip: "Steps until a test first won at least half of the levels. One lucky test is enough, so treat it as roughly right."},
+  {key: "dip", title: "Biggest dip", value: row => row.last && (row.dip?.fall ?? 0), show: row => row.dip ? [`${signed(-row.dip.fall * 100, 1)} points`, `${short(row.dip.from.step)} to ${short(row.dip.to.step)}`] : ["none"],
+   tip: "The biggest fall from its best test so far to a later one, and when. Falls of up to about 10 points can be luck. A bigger one means it forgot something it could do before."},
+  {key: "trend", title: "At the end", value: row => row.trend?.slope, show: row => [row.trend.word, `${signed(row.trend.slope * 100, 1)} points per 100k`], none: "too few tests",
+   tip: "Slope of the test wins over the last third of the run, per 100,000 steps. It only says climbing or falling if that is more than luck explains. Still climbing means that more steps would probably help."},
+  {key: "entropy", title: "Final entropy", value: row => row.entropy, show: row => [row.entropy.toFixed(2)],
+   tip: "How undecided the model still is, averaged over the last 10 rounds. High means it still tries many different moves. Near 0 means it always makes the same choice, so it hardly learns anything new."},
+  {key: "score", title: "Leaderboard", value: row => row.score, show: row => [wholePercent(row.score), row.run.fits === false ? "older game" : null], none: "–",
+   tip: "Wins of its best model on 300 other test levels, from the .pt file. This is what the leaderboard ranks by. Empty if it was not tested or has no .pt file. \"Older game\" means it was tested on a version of the game with other plants, so the score does not compare with newer runs."},
+];
+
+function fillTable() {
+  const rows = shown.map(summaryOf), column = TABLE.find(column => column.key === state.sort) ?? TABLE[0];
+  rows.sort((a, b) => {
+    const [first, second] = [column.value(a), column.value(b)];
+    // Runs without a number come last either way
+    if (first == null || second == null) return (first == null) - (second == null);
+    return (first < second ? -1 : first > second ? 1 : 0) * (state.down ? -1 : 1);
+  });
+  const table = get("summary");
+  table.replaceChildren();
+  const head = add(add(table, "thead"), "tr");
+  for (const item of TABLE) {
+    const active = item === column;
+    const cell = add(head, "th", active ? {"aria-sort": state.down ? "descending" : "ascending"} : {});
+    const button = add(cell, "button", {"data-tip": item.tip, "data-sort": item.key}, item.title + (active ? state.down ? " ↓" : " ↑" : ""));
+    button.addEventListener("click", () => {
+      state.down = active ? !state.down : !item.up;
+      state.sort = item.key;
+      save();
+      fillTable();
+      table.querySelector(`[data-sort=${item.key}]`).focus();
+    });
+  }
+  const body = add(table, "tbody");
+  for (const row of rows) {
+    const line = add(body, "tr", {class: "run", "data-run": row.run.name});
+    line.addEventListener("pointerenter", () => point(row.run.name));
+    line.addEventListener("pointerleave", () => point(null));
+    for (const item of TABLE) {
+      const cell = add(line, "td");
+      if (item.key === "name") {
+        drawKey(cell, row.run);
+        add(cell, "span", {}, row.run.name);
+        if (row.run.level && row.run.level !== "random") add(cell, "small", {}, ` on ${row.run.level}`);
+        continue;
+      }
+      const [value, extra] = item.value(row) == null ? [item.none ?? "–"] : item.show(row);
+      add(cell, "span", {}, value);
+      if (extra) { add(cell, "br"); add(cell, "small", {}, extra); }
+    }
+  }
+}
+
+// Things that make the comparison less fair
+function warnings() {
+  const texts = [];
+  const seen = new Map();
+  for (const run of shown) {
+    const key = JSON.stringify(run.history);
+    if (seen.has(key)) texts.push(`${run.name} has exactly the same numbers as ${seen.get(key)}, so it counts twice in the average.`);
+    else seen.set(key, run.name);
+  }
+  if (new Set(shown.map(run => run.level ?? "random")).size > 1) texts.push("These runs train on different levels. Each is tested on its own kind of level, so their test wins don't compare.");
+  const old = shown.filter(run => run.fits === false).map(run => run.name);
+  if (old.length && shown.some(run => run.fits)) texts.push(`Made for an older version of the game, so their test wins may not compare with newer runs: ${old.join(", ")}.`);
+  if (state.average && shown.length > 1 && Math.max(...shown.map(run => run.end)) > Math.min(...shown.map(run => run.end)) * 1.03)
+    texts.push("The average stops where the shortest run ends.");
+  return texts.join(" ");
+}
+
+function draw() {
+  shown = usable.filter(isShown);
+  hover = null;
+  point(null);
+  save();
+  CHARTS.forEach(drawChart);
+  fillReadout();
+  fillTiles();
+  fillTable();
+  get("warnings").textContent = warnings();
+}
+
+// ---- Start ----
+for (const chart of CHARTS) {
+  const card = add(get("charts"), "section", {class: chart.main ? "card chart main" : "card chart"});
+  add(card, "h2", {}, chart.title);
+  add(card, "p", {}, chart.text);
+  chart.box = add(card, "div");
+  chart.svg = add(chart.box, "svg", {tabindex: 0, role: "img", "aria-label": `${chart.title} over training steps. Use the left and right arrow keys to read the numbers.`});
+  if (chart.main) {
+    add(card, "p", {class: "note"}, `Small differences are luck. With ${DATA.levels} test levels, one test is easily 3 to 4 points too high or too low (one standard error), and now and then twice that. `
+      + "Two runs with the same settings also end up apart because each one trains on other levels. Point at a line to see how far luck reaches.");
+    add(card, "p", {class: "note", id: "warnings"});
+  }
+  listen(chart);
+}
+buildReadout();
+
+for (const size of [0, 25000, 50000, 100000, 200000, 400000]) add(get("smoothing"), "option", {value: size}, size ? `over ${short(size)} steps` : "off");
+get("smoothing").value = state.smoothing;
+get("smoothing").addEventListener("change", event => { state.smoothing = +event.target.value; draw(); });
+get("average").checked = state.average;
+get("average").addEventListener("change", event => { state.average = event.target.checked; draw(); });
+for (const [id, on] of [["all", true], ["none", false]]) get(id).addEventListener("click", () => {
+  for (const run of DATA.runs) state.chosen[run.name] = on;
+  draw();
+});
+
+// Explanations of the column names
+const tip = get("tip");
+function showTip(event) {
+  const target = event.target.closest?.("[data-tip]");
+  tip.hidden = !target;
+  if (!target) return;
+  tip.textContent = target.dataset.tip;
+  const box = target.getBoundingClientRect(), size = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(box.left, innerWidth - size.width - 8)) + "px";
+  tip.style.top = (box.top - size.height - 8 > 0 ? box.top - size.height - 8 : box.bottom + 8) + "px";
+}
+document.addEventListener("pointerover", showTip);
+document.addEventListener("focusin", showTip);
+
+get("written").textContent = `${DATA.folder}, read at ${DATA.written}. ` + (DATA.reload ? "Updates by itself." : "Run python charts.py again to update.");
+// Wait while someone is reading numbers off a chart
+if (DATA.reload) setInterval(() => { if (hover == null) location.reload(); }, DATA.reload * 1000);
+let width = 0;
+new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; draw(); } }).observe(document.body);
+draw();
+</script>
+</body>
+</html>
