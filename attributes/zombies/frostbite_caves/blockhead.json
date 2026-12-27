@@ -1,0 +1,7 @@
+{
+  "display_name": "Blockhead Zombie",
+  "max_health": 1790,
+  "share": 4,
+  "from": 0.4,
+  "immune": ["freeze"]
+}
