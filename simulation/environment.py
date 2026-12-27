@@ -65,8 +65,6 @@ class training_environemnt(gym.Env):
         waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0 or stats["ambush"]]
         self.zombie_numbers = {name: i for i, name in enumerate(waves_have)}
         
-        # TODO: Later, add releasing lawn mowers to the actions
-        
         def box(*shape):
             return spaces.Box(low=0.0, high=1.0, shape=shape, dtype=np.float32)
         
@@ -160,12 +158,13 @@ class training_environemnt(gym.Env):
         
         # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, one to fire a plant such as
         # Coconut Cannon there, one to aim a Banana Launcher at it, one for plant food, and one to move the minecart of its rail there.
-        # The next ones each choose a plant to bring, and only work before the level starts. The last one sends for the zombies
-        # in a Last Stand, once the first plants stand.
+        # The next ones each choose a plant to bring, and only work before the level starts. Then there is one for
+        # each row to send off its lawn mower. The last one sends for the zombies in a Last Stand, once the first plants stand.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
         self.choices = self.number_of_plants + EXTRA_CHOICES
         self.first_choose_action = 1 + self.rows * self.cols * self.choices
-        self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants + 1)
+        self.first_mower_action = self.first_choose_action + self.number_of_plants
+        self.action_space = spaces.Discrete(self.first_mower_action + self.rows + 1)
     
     # Turns an action into (row, column, choice). Choice 0 removes, the last four fire the plant here, aim one at
     # this cell, give plant food and move a minecart here, and the others place plant number choice - 1.
@@ -201,8 +200,13 @@ class training_environemnt(gym.Env):
             # The AI always fills every slot, so it never has to put a plant back
             choose[:] = [game.allows(plant) for plant in range(self.number_of_plants)]
             choose[game.chosen] = False
+        # Sending off a mower only makes sense when there is a zombie in its row
+        mow = [
+            game.status == PLAYING and mower is not None and not mower.moving and bool(game.zombies_between(row, 0, self.cols))
+            for row, mower in enumerate(game.mowers)
+        ]
         # Waiting gets the AI nowhere while it still has to choose or plan
-        return np.concatenate(([game.status not in (CHOOSING, PLANNING)], allowed.ravel(), choose, [game.status == PLANNING]))
+        return np.concatenate(([game.status not in (CHOOSING, PLANNING)], allowed.ravel(), choose, mow, [game.status == PLANNING]))
     
     # Lets the AI fire the plants that wait for a click, but not when there is nothing to hit
     def allow_shots(self, allowed):
@@ -368,6 +372,8 @@ class training_environemnt(gym.Env):
     def start_step(self, action):
         if action == self.action_space.n - 1:
             self.game.send_zombies()
+        elif action >= self.first_mower_action:
+            self.game.release_mower(int(action) - self.first_mower_action)
         elif action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
             if self.game.status == CHOOSING and plant_type not in self.game.chosen:

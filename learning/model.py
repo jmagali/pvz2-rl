@@ -55,10 +55,12 @@ class PlantModel(nn.Module):
         # Scores bringing each plant, before the level starts, and sending for the zombies. A cell also has choices that aren't
         # plants.
         self.plant_scores = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, choices - EXTRA_CHOICES + 1))
+        # Scores sending off the lawn mower of a row from: the row (128) and the whole lawn (128)
+        self.mower_scores = nn.Sequential(nn.Linear(256, 64), nn.ReLU(), nn.Linear(64, 1))
         self.value = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 1))
         
         # Start with almost equal scores for every move, apart from the head start for waiting
-        for last in (self.cell_scores[-1], self.wait_score[-1], self.plant_scores[-1]):
+        for last in (self.cell_scores[-1], self.wait_score[-1], self.plant_scores[-1], self.mower_scores[-1]):
             nn.init.orthogonal_(last.weight, 0.01)
             nn.init.zeros_(last.bias)
         nn.init.constant_(self.wait_score[-1].bias, WAIT_HEAD_START)
@@ -79,7 +81,11 @@ class PlantModel(nn.Module):
             mixed = layer(mixed)
         # The environment counts through the choices of one cell before moving to the next cell
         moves = mixed.permute(0, 2, 3, 1).flatten(1)
-        scores = torch.cat((self.wait_score(lawn), moves, self.plant_scores(lawn)), 1)
+        plants = self.plant_scores(lawn)
+        rows = row.squeeze(3).transpose(1, 2)
+        mowers = self.mower_scores(torch.cat((rows, lawn[:, None].expand(-1, rows.shape[1], -1)), 2)).squeeze(2)
+        # Sending for the zombies is the last move
+        scores = torch.cat((self.wait_score(lawn), moves, plants[:, :-1], mowers, plants[:, -1:]), 1)
         return scores.masked_fill(~masks, -torch.inf), self.value(lawn).squeeze(1)
     
     # Picks one move for a single game, following the chances the network gives

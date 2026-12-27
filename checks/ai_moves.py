@@ -21,3 +21,11 @@ l,g,e=new(); l.put(0,0,'bananalauncher'); l.put(4,0,'bananalauncher'); l.run(.1)
 ok(f'it can aim at the tiles around a zombie {sorted(a)}',{(3,5),(3,6),(3,7)}<=a and {r for r,c in a}=={3} and len(a)<=4 and not moves(e,FIRE))
 do(e,3,6,AIM); l.run(1.2); ok('it hits, and only one of the two is used',z.health==90 and len([p for p in g.plants if p.timer>0])==1); do(e,3,6,AIM); l.run(1.2); ok('then the other one',not moves(e,AIM) and z.health<=0)
 g.graves[1,4]=Grave(1,4); [setattr(p,'timer',0) for p in g.plants]; l.run(.1); ok('and at graves',moves(e,AIM)=={(1,3),(1,4),(1,5)})
+
+def mows(e): return e.action_masks()[e.first_mower_action:-1].tolist()
+l,g,e=new(); l.run(.1); ok('no mower for an empty row',not any(mows(e))); z=l.add('basic',3,7); z.stunned=999; w=l.add('basic',1,9.6); w.stunned=999; l.run(.1); ok('one with a zombie on the lawn',mows(e)==[False,False,False,True,False])
+e.start_step(e.first_mower_action+3); l.run(.1); ok('it starts, and only once',g.mowers[3].moving and not any(mows(e))); l.run(6); ok('and clears the row',z not in g.zombies and w in g.zombies and g.mowers[3] is None and e.get_observations()['mowers'].tolist()==[1,1,1,0,1])
+import torch; from learning.model import PlantModel,to_layers
+o=torch.from_numpy(to_layers(e.get_observations()))[None]; m=PlantModel(o.shape[1],e.choices); torch.nn.init.normal_(m.mower_scores[-1].weight); every=torch.ones(1,e.action_space.n,dtype=torch.bool)
+a,_=m(o,every); mower=slice(e.first_mower_action,e.first_mower_action+5);
+ok('the network scores each mower on its own',a.shape[1]==e.action_space.n and a[0,mower].std()>0)
