@@ -1,4 +1,9 @@
 """Special rules of the plants from Dark Ages. See plant_rules/__init__.py."""
+import math
+from simulation.pieces import Projectile, TICK_SECONDS, ZOMBIE_WIDTH, to_ticks
+
+# How long a bucket flies to Magnet-shroom, in seconds. Only changes how it looks.
+PULL_SECONDS = 0.5
 
 # How often it has grown: 0 is small and 2 is as big as it gets
 def sun_shroom_size(game, plant):
@@ -14,7 +19,34 @@ def sun_bean_eaten(game, plant, zombie):
     stats = game.plant_types[plant.type]
     game.fill_with_sun(zombie, stats["sun_per_damage"], stats["most_sun"])
 
+# Pulls the metal off the closest zombie in range that still has it, which leaves an ordinary zombie
+def magnet_shroom_act(game, plant):
+    stats = game.plant_types[plant.type]
+    ordinary = game.zombie_types[stats["leaves_behind"]]["max_health"]
+    x, y = plant.col + 0.5, plant.row + 0.5
+    # A zombie with less health than an ordinary one has already lost its metal
+    metal = [
+        zombie for zombie in game.zombies_in_area(plant.row, plant.col, *stats["area"])
+        if game.zombie_types[zombie.name].get("metal") and zombie.health > ordinary
+    ]
+    if not metal:
+        return
+    target = min(metal, key=lambda zombie: math.hypot(zombie.x + ZOMBIE_WIDTH / 2 - x, zombie.row + 0.5 - y))
+    target.name, target.health = stats["leaves_behind"], ordinary
+    plant.timer = to_ticks(stats["sleep_time"])
+    
+    # The bucket flies to the magnet, but only for show
+    start = target.x + ZOMBIE_WIDTH / 2
+    speed, rise = (x - start) / PULL_SECONDS, (plant.row - target.row) / PULL_SECONDS
+    game.projectiles.append(Projectile(plant.type, target.row, start, speed, 0, 0, start, x, x, target.row + 0.3, rise))
+
+def bucket_fly(game, projectile):
+    projectile.x += projectile.speed * TICK_SECONDS
+    projectile.y += projectile.rise * TICK_SECONDS
+    return (projectile.end - projectile.x) * projectile.speed > 0
+
 RULES = {
     "sunshroom": {"makes": sun_shroom_makes, "look": sun_shroom_size},
-    "sunbean": {"eaten": sun_bean_eaten}
+    "sunbean": {"eaten": sun_bean_eaten},
+    "magnetshroom": {"act": magnet_shroom_act, "fly": bucket_fly}
 }

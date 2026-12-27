@@ -43,3 +43,10 @@ z=B(1,4); g=new(z); g.auto_collect=False; g.fill_with_sun(z,.2,300); s=g.sun; g.
 stats('sunbean',50,20,50)
 z,q=B(1,4.5,still=False),B(1,6); g=new(z,q); p=put(g,1,4,'sunbean'); s=g.sun; run(g,.4); a=g.grid[1][4]; g.tick(); ok('sun bean: eaten after 0.5 s',a is p and g.grid[1][4] is None and g.sun==s)
 g.damage(z,100); g.damage(q,100); ok(f'then that zombie drops 20 sun for 100 damage, others nothing ({g.sun-s})',g.sun-s==20); g.damage(z,5000); ok(f'and for its {z.health+5000:.0f} health that were left, {g.sun-s} sun in all',g.sun-s==255)
+
+stats('magnetshroom',100,15,300)
+a,b,c,d,e=B(2,6),B(0,6),B(2,7.2),B(2,5,'conehead',560),B(4,5.8,health=190); g=new(a,b,c,d,e); g._sort_zombies(); p=put(g,2,3,'magnetshroom'); g.tick()
+ok('magnet-shroom: leaves a basic zombie with 190 health, only one at a time',(a.name,a.health)==('basic',190) and lost(b,c)==[0,0] and (b.name,d.name,d.health,e.name)==('buckethead','conehead',560,'buckethead'))
+run(g,9.9); n=b.name; asleep=g.is_asleep(p); g.tick(); ok('the next one after 10 s',n=='buckethead' and asleep and (b.name,b.health)==('basic',190)); run(g,15); ok('reaches 3 columns, and only takes buckets that are still there',c.name=='buckethead' and e.name=='buckethead' and not g.projectiles)
+for row,x,good in ((0,6.9,True),(4,-.5,True),(3,-.7,False),(2,7.1,False)):
+    z=B(row,x); g=new(z); g.mowers=[None]*5; put(g,2,3,'magnetshroom'); g.tick(); ok(f'zombie in row {row} at {x} is {"in" if good else "out of"} range',(z.name=='basic')==good)
