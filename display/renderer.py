@@ -77,11 +77,14 @@ def draw_flames(canvas):
     for x, y, radius in ((40, 100, 20), (106, 82, 25), (148, 122, 22)):
         pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
 
-def draw_gas(canvas):
+def draw_gas(canvas, colour="#B9D65A", light="#DDEE9C"):
     for x, y, radius in ((56, 84, 44), (128, 66, 42), (150, 130, 42), (78, 138, 46), (104, 100, 40)):
-        pygame.draw.circle(canvas, "#B9D65A", (x, y), radius)
+        pygame.draw.circle(canvas, colour, (x, y), radius)
     for x, y, radius in ((60, 78, 20), (132, 70, 18), (100, 132, 22)):
-        pygame.draw.circle(canvas, "#DDEE9C", (x, y), radius)
+        pygame.draw.circle(canvas, light, (x, y), radius)
+
+def draw_fumes(canvas):
+    draw_gas(canvas, "#A874D6", "#D9BDF0")
 
 def draw_star(canvas):
     points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
@@ -358,6 +361,9 @@ def show_flames(screen, box, size, strength):
 def show_gas(screen, box, size, strength):
     show_tiles(screen, box, size, strength, draw_gas)
 
+def show_fumes(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_fumes)
+
 # A straight light along the middle of the box
 def show_beam(screen, box, size, strength):
     for colour, height in (("#E8452A", 0.2), ("#FFE9C9", 0.08)):
@@ -383,6 +389,7 @@ EFFECTS = {
     "blast": show_blast,
     "flames": show_flames,
     "gas": show_gas,
+    "fumes": show_fumes,
     "beam": show_beam,
     "shockwave": show_shockwave,
     "lightning": show_lightning
