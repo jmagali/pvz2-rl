@@ -36,8 +36,18 @@ def akee_hit(game, projectile, zombie):
 def endurian_bitten(game, plant, zombie):
     game.damage(zombie, game.plant_types[plant.type]["damage_when_bitten"] * TICK_SECONDS)
 
+# Used up by the first zombie that touches it. Its scent slows down all zombies around it.
+def stallia_stepped_on(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    for near in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
+        game.slow(near, stats["slow_time"])
+    game.show_area("fumes", plant.row, plant.col, *stats["area"])
+    game.lose(plant)
+    return True
+
 RULES = {
     "redstinger": {"placed": red_stinger_placed, "act": red_stinger_act, "look": red_stinger_place},
     "akee": {"hit": akee_hit},
-    "endurian": {"bitten": endurian_bitten}
+    "endurian": {"bitten": endurian_bitten},
+    "stallia": {"stepped_on": stallia_stepped_on}
 }

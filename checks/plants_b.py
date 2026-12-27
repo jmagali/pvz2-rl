@@ -118,3 +118,7 @@ g=new(B(2,4.5)); ok('every 2.9 s',gaps(g,put(g,2,1,'akee'))=={2.9})
 
 stats('endurian',100,15,3000)
 a,b,c=B(2,4.9,still=False),B(2,4.5,still=False),B(2,6); g=new(a,b,c); p=put(g,2,4,'endurian'); run(g,5); ok(f'endurian: 20 a second to each zombie that eats it {lost(a,b,c)}',lost(a,b,c)==[100,100,0] and near(p.health,2000))
+
+stats('stallia',0,20,300)
+a,b,c,d,e=zs=[B(2,5.1,still=False),B(1,5.5,still=False),B(3,3.3,still=False),B(2,6.5,still=False),B(0,4,still=False)]; g=new(*zs); p=put(g,2,4,'stallia'); run(g,.4); waits=g.grid[2][4] is p; run(g,.3); ok(f'stallia: used up when a zombie touches it, slows 3x3 {[z.slowed for z in zs]}',waits and g.grid[2][4] is None and [z.slowed>0 for z in zs]==[True,True,True,False,False])
+x,y=a.x,d.x; run(g,10); ok(f'to half speed ({x-a.x:.2f} and {y-d.x:.2f} cells in 10 s)',near((x-a.x)*2,y-d.x)); g.damage(a,1,thaws=True); ok('which fire does not end',a.slowed>0); run(g,2); ok('for 12 s',a.slowed==0)

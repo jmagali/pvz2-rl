@@ -1,6 +1,6 @@
 """Drawings of the plants from Lost City."""
 import pygame
-from display.plant_models.shared import draw_ball, draw_eyes, draw_pult_arm, draw_stem
+from display.plant_models.shared import LEAF, draw_ball, draw_eyes, draw_pult_arm, draw_stem
 
 # "place" is 0 on the left of the lawn, where it shoots most. It is half closed in the middle, and only a wall on the right.
 def draw_red_stinger(canvas, place=0):
@@ -42,10 +42,21 @@ def draw_endurian(canvas):
         pygame.draw.polygon(canvas, "#E0D25A", [(x - 10, y + 8), (x + 10, y + 8), (x, y - 12)])
     draw_eyes(canvas, (82, 108, 16), (118, 108, 16), look=(1, 0))
 
+def draw_stallia(canvas):
+    pygame.draw.ellipse(canvas, LEAF, (30, 150, 140, 32))
+    for x, y, angle in ((48, 112, -62), (152, 112, 62), (66, 72, -32), (134, 72, 32), (100, 56, 0)):
+        tip = pygame.Vector2(0, -44).rotate(angle)
+        side = pygame.Vector2(24, 0).rotate(angle)
+        middle = pygame.Vector2(x, y)
+        pygame.draw.polygon(canvas, "#C64FA0", [middle + tip, middle + side, middle - tip * 1.2, middle - side])
+    pygame.draw.circle(canvas, "#F2A6D8", (100, 122), 44)
+    draw_eyes(canvas, (83, 120, 16), (117, 120, 16))
+
 MODELS = {
     "redstinger": draw_red_stinger,
     "akee": draw_akee,
-    "endurian": draw_endurian
+    "endurian": draw_endurian,
+    "stallia": draw_stallia
 }
 
 # A pointed petal, flying to the right

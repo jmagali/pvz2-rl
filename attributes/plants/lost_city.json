@@ -33,5 +33,16 @@
     "seed_recharge_time": 15,
     "max_health": 3000,
     "damage_when_bitten": 20
+  },
+  "stallia": {
+    "display_name": "Stallia",
+    "sun_cost": 0,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "contact",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "slow_time": 12,
+    "blocks_zombies": false
   }
 }
