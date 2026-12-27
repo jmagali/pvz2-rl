@@ -71,5 +71,13 @@
     "explosion_area": [1, 1, 1],
     "swims": true,
     "blocks_zombies": false
+  },
+  "sweetpotato": {
+    "display_name": "Sweet Potato",
+    "sun_cost": 150,
+    "seed_recharge_time": 20,
+    "max_health": 4000,
+    "range": "close",
+    "target": "zombies_in_lanes_next_to_it"
   }
 }

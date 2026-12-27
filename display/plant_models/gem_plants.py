@@ -1,6 +1,6 @@
 """Drawings of the plants that cost gems."""
 import pygame
-from display.plant_models.shared import LEAF, draw_eyes, draw_mushroom, draw_stem
+from display.plant_models.shared import BLACK, LEAF, draw_eyes, draw_mushroom, draw_stem
 
 def draw_squash(canvas):
     pygame.draw.polygon(canvas, "#B9C43C", [(66, 58), (134, 58), (174, 146), (152, 182), (48, 182), (26, 146)])
@@ -73,13 +73,31 @@ def draw_ghost_pepper(canvas, haunting=0):
     pygame.draw.circle(canvas, "#FFFFFF" if haunting else "#EFE8FC", (66, 74), 10)
     draw_eyes(canvas, (84, 92, 17), (122, 92, 17))
 
+def draw_sweet_potato(canvas):
+    for angle in (-40, 0, 40):
+        tip = pygame.Vector2(100, 56) + pygame.Vector2(0, -34).rotate(angle)
+        pygame.draw.line(canvas, "#5FA83A", (100, 58), tip, 14)
+        pygame.draw.circle(canvas, "#5FA83A", tip, 8)
+    pygame.draw.polygon(canvas, "#D9774A", [(78, 48), (122, 48), (156, 100), (142, 150), (110, 184), (90, 184), (58, 150), (44, 100)])
+    pygame.draw.ellipse(canvas, "#D9774A", (40, 58, 120, 96))
+    for start, end in (((74, 62), (96, 66)), ((112, 150), (130, 144)), ((82, 160), (100, 164))):
+        pygame.draw.line(canvas, "#B55A30", start, end, 5)
+    for x in (62, 138):
+        pygame.draw.circle(canvas, "#FFB3B8", (x, 126), 12)
+    draw_eyes(canvas, (80, 100, 18), (122, 100, 18), look=(1, 0))
+    # Eyelashes
+    for x, side in ((62, -1), (140, 1)):
+        pygame.draw.line(canvas, BLACK, (x, 88), (x + side * 11, 80), 5)
+        pygame.draw.line(canvas, BLACK, (x - side * 6, 82), (x + side * 1, 71), 5)
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
     "hypnoshroom": draw_hypno_shroom,
     "peanut": draw_pea_nut,
     "homingthistle": draw_homing_thistle,
-    "ghostpepper": draw_ghost_pepper
+    "ghostpepper": draw_ghost_pepper,
+    "sweetpotato": draw_sweet_potato
 }
 
 def draw_thistle_thorn(canvas):

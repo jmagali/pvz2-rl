@@ -83,10 +83,22 @@ def ghost_pepper_act(game, plant):
 def ghost_pepper_look(game, plant):
     return int(plant.count < game.plant_types[plant.type]["count"])
 
+# Pulls zombies next to the tile in front of it onto that tile. Another Sweet Potato keeps the ones that are at its own.
+def sweet_potato_act(game, plant):
+    front = plant.col + 1
+    for row in game.rows_near(plant.row, 1):
+        beside = game.grid[row][plant.col]
+        if beside is not None and beside.type == plant.type:
+            continue
+        for zombie in game.zombies_between(row, front, front + 1):
+            if front <= zombie.x < front + 1:
+                game.move_row(zombie, plant.row)
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
     "peanut": {"act": pea_nut_act, "look": pea_nut_look},
     "homingthistle": {"act": homing_thistle_act, "fly": homing_thistle_fly},
-    "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look}
+    "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look},
+    "sweetpotato": {"act": sweet_potato_act}
 }
