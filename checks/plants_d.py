@@ -20,3 +20,6 @@ a,b=B(2,8.5),B(2,9.); g=G(a,b); put(g,2,8,'squash'); g.tick(); ok('squash in the
 
 zs=[B(2,.2),B(2,4.5),B(2,8.9),B(1,4.5),B(3,4.5)]; zs[1].frozen=zs[1].chilled=50; g=G(*zs); put(g,2,4,'jalapeno'); run(g,.9); a=lost(*zs); g.tick(); ok(f'jalapeno burns its whole lane after 1 s, and is used up {lost(*zs)}',a==[0]*5 and lost(*zs)==[1800,1800,1800,0,0] and g.grid[2][4] is None and g.zombies==zs[3:])
 z=B(2,8.5,h=5000); z.frozen=z.chilled=50; g=G(z); put(g,2,0,'jalapeno'); run(g,1); ok('jalapeno melts ice',not z.frozen and not z.chilled)
+
+a,b=B(2,4.5,'basic',50),B(2,5.); b.frozen=30; g=G(a,b); put(g,2,4,'hypnoshroom'); run(g,2.9); early=a.charmed; run(g,.1); ok('hypno-shroom: who eats it changes sides at 190 health, and it is used up',not early and g.allies==[a] and g.zombies==[b] and g.grid[2][4] is None); x=a.x; run(g,1); ok('hypno-shroom: they fight',a.eating and b.eating and a.health<190 and b.health<1290)
+a=B(2,4.5,'conehead',560); g=G(a); put(g,2,4,'hypnoshroom'); run(g,3); x=a.x; ok('hypno-shroom does not repair or remove armour',g.allies==[a] and a.health==560 and not g.zombies); run(g,1); ok('hypno-shroom: it walks to the right',abs(a.x-x-.2)<1e-6)

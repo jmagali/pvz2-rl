@@ -13,6 +13,12 @@ def squash_act(game, plant):
         game.show_area("shockwave", plant.row, col, 0, 0, 0)
         game.lose(plant)
 
+# The zombie that ate it changes sides. Its body is healthy again, but armour that it lost stays gone.
+def hypno_shroom_eaten(game, plant, zombie):
+    zombie.health = max(zombie.health, game.zombie_types["basic"]["max_health"])
+    game.charm(zombie)
+
 RULES = {
-    "squash": {"act": squash_act}
+    "squash": {"act": squash_act},
+    "hypnoshroom": {"eaten": hypno_shroom_eaten}
 }

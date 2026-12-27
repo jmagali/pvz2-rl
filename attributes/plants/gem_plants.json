@@ -21,5 +21,14 @@
     "effect": "flames",
     "fuse_time": 1,
     "blocks_zombies": false
+  },
+  "hypnoshroom": {
+    "display_name": "Hypno-shroom",
+    "sun_cost": 125,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "contact",
+    "target": "zombie_that_eats_it",
+    "night": true
   }
 }
