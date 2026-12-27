@@ -1,6 +1,6 @@
 """Drawings of the plants that cost gems."""
 import pygame
-from display.plant_models.shared import BLACK, LEAF, draw_eyes, draw_mushroom, draw_stem
+from display.plant_models.shared import BLACK, LEAF, draw_ball, draw_eyes, draw_mushroom, draw_pult_arm, draw_stem
 
 def draw_squash(canvas):
     pygame.draw.polygon(canvas, "#B9C43C", [(66, 58), (134, 58), (174, 146), (152, 182), (48, 182), (26, 146)])
@@ -90,6 +90,18 @@ def draw_sweet_potato(canvas):
         pygame.draw.line(canvas, BLACK, (x, 88), (x + side * 11, 80), 5)
         pygame.draw.line(canvas, BLACK, (x - side * 6, 82), (x + side * 1, 71), 5)
 
+def draw_sap_fling(canvas):
+    draw_pult_arm(canvas, "#F2A02C")
+    pygame.draw.polygon(canvas, "#9A6233", [(70, 66), (144, 66), (152, 150), (170, 180), (44, 180), (62, 150)])
+    pygame.draw.ellipse(canvas, "#D9A868", (68, 52, 78, 30))
+    pygame.draw.ellipse(canvas, "#9A6233", (86, 59, 42, 16), 4)
+    # Sap that runs down its bark
+    pygame.draw.line(canvas, "#F2A02C", (138, 76), (138, 122), 12)
+    pygame.draw.circle(canvas, "#F2A02C", (138, 124), 9)
+    pygame.draw.line(canvas, "#7A4A24", (84, 140), (80, 172), 5)
+    pygame.draw.line(canvas, "#7A4A24", (112, 144), (114, 172), 5)
+    draw_eyes(canvas, (86, 106, 15), (118, 106, 15), look=(1, 0))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -97,7 +109,8 @@ MODELS = {
     "peanut": draw_pea_nut,
     "homingthistle": draw_homing_thistle,
     "ghostpepper": draw_ghost_pepper,
-    "sweetpotato": draw_sweet_potato
+    "sweetpotato": draw_sweet_potato,
+    "sapfling": draw_sap_fling
 }
 
 def draw_thistle_thorn(canvas):
@@ -106,6 +119,20 @@ def draw_thistle_thorn(canvas):
         pygame.draw.polygon(canvas, "#B565D9", [tip + (100, 100), side + (100, 100), (100, 100) - side])
     pygame.draw.circle(canvas, "#DDA0F2", (100, 100), 36)
 
+def draw_sap(canvas):
+    draw_ball(canvas, "#F2A02C", "#FFD98A")
+
 SHOTS = {
-    "homingthistle": (draw_thistle_thorn, 0.24, True)
+    "homingthistle": (draw_thistle_thorn, 0.24, True),
+    "sapfling": (draw_sap, 0.24, False)
+}
+
+def draw_sap_puddle(canvas):
+    for box in ((16, 74, 128, 74), (70, 56, 112, 82), (54, 104, 116, 64)):
+        pygame.draw.ellipse(canvas, "#D98A1F", box)
+    for box in ((36, 88, 56, 22), (112, 76, 40, 18), (96, 126, 48, 18)):
+        pygame.draw.ellipse(canvas, "#F9C467", box)
+
+GROUND = {
+    "sapfling": draw_sap_puddle
 }

@@ -79,5 +79,18 @@
     "max_health": 4000,
     "range": "close",
     "target": "zombies_in_lanes_next_to_it"
+  },
+  "sapfling": {
+    "display_name": "Sap-fling",
+    "sun_cost": 75,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 0,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "sap_time": 7
   }
 }

@@ -94,11 +94,22 @@ def sweet_potato_act(game, plant):
             if front <= zombie.x < front + 1:
                 game.move_row(zombie, plant.row)
 
+# Its shot does no damage, but leaves a puddle under the zombie
+def sap_fling_hit(game, projectile, zombie):
+    col = min(max(int(zombie.x), 0), game.cols - 1)
+    game.cover("sap", zombie.row, col, projectile.type, game.plant_types[projectile.type]["sap_time"])
+
+# One tick more than needed, so that zombies are still slowed when the window draws them and the AI looks
+def sap_fling_lies(game, patch):
+    for zombie in game.zombies_between(patch.row, patch.col, patch.col + 1):
+        game.slow(zombie, 2 * TICK_SECONDS)
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
     "peanut": {"act": pea_nut_act, "look": pea_nut_look},
     "homingthistle": {"act": homing_thistle_act, "fly": homing_thistle_fly},
     "ghostpepper": {"act": ghost_pepper_act, "look": ghost_pepper_look},
-    "sweetpotato": {"act": sweet_potato_act}
+    "sweetpotato": {"act": sweet_potato_act},
+    "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies}
 }
