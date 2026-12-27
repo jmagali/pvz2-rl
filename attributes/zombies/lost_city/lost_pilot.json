@@ -1,0 +1,8 @@
+{
+  "display_name": "Lost Pilot Zombie",
+  "max_health": 350,
+  "share": 4,
+  "from": 0.35,
+  "group": [3, 5],
+  "most": 1
+}
