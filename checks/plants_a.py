@@ -1,0 +1,66 @@
+# The plants of group A: the ones from Player's House, Wild West and Far Future
+import sys; sys.path.insert(0,'.')
+import numpy as np
+from simulation.game import *
+from simulation.pieces import Zombie
+
+def ok(name, good):
+    print("ok  " if good else "FAIL", name)
+
+# An endless level without zombies of its own. The first plant is only chosen to be able to start.
+def new(*zombies):
+    game = Game(5, 9, np.random.default_rng(0))
+    game.choose(0)
+    game.start()
+    game.chosen = list(range(len(game.plant_names)))
+    game.spawns, game.next_spawn = [{"time": 99999, "zombie": "basic"}], 0
+    game.zombies = list(zombies)
+    return game
+
+def put(game, row, col, name):
+    plant_type = game.plant_names.index(name)
+    game.sun, game.recharge = 9999, [0] * len(game.plant_names)
+    assert game.place(row, col, plant_type), name
+    return game.grid[row][col]
+
+def run(game, seconds):
+    for _ in range(round(seconds * 10)):
+        game.tick()
+
+HEALTH = 1290
+
+def walking(row, x):
+    return Zombie("buckethead", row, x, HEALTH)
+
+# Stays where it is
+def still(row, x):
+    zombie = walking(row, x)
+    zombie.stunned = 99999
+    return zombie
+
+def lost(zombie):
+    return HEALTH - zombie.health
+
+def close(a, b):
+    return abs(a - b) < 1e-6
+
+# ---- Potato Mine ----
+a, b, c, d = still(0, 4.9), still(0, 4.5), still(0, 5.1), still(1, 4.5)
+g = new(a, b, c, d)
+p = put(g, 0, 4, "potatomine")
+p.health = p.max_health = 1e9
+run(g, 13.9)
+ok("Potato Mine: not armed for 14 s, and looks like it", g.grid[0][4] is p and g.look(p) == 1 and lost(a) == 0)
+for zombie in (a, b, c, d):
+    zombie.health = 3000
+    zombie.stunned = 0
+run(g, 0.1)
+ok("Potato Mine: then 1800 to all zombies on its tile only, and used up", [z.health for z in (a, b, c, d)] == [1200, 1200, 3000, 3000] and g.grid[0][4] is None)
+g = new(walking(0, 4.9))
+p = put(g, 0, 4, "potatomine")
+run(g, 1)
+ok("Potato Mine: can be eaten before that", p.health == 200)
+g = new()
+p = put(g, 0, 4, "potatomine")
+run(g, 60)
+ok("Potato Mine: stays until a zombie comes", g.grid[0][4] is p and g.look(p) == 0)
