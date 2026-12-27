@@ -49,6 +49,7 @@ PLANT_DEFAULTS = {
     "knockback": None, "sleep_time": None,
     # Everything else
     "sun_amount": None, "sun_interval": None,
+    "revives": False,       # Whether it brings back eaten plants. The game only remembers those when it was brought along.
     "count": 1,             # Heads, leaves or charges it starts with
     "max_count": 1,         # The most it can have
     "needs": None,          # "graves" or "water" for plants that can only be brought to levels with those
@@ -263,6 +264,9 @@ class Game:
         timer = to_ticks(stats["sun_interval"] or stats["fuse_time"] or stats["arm_time"] or 0)
         plant = Plant(plant_type, row, col, stats["max_health"], timer, stats["max_health"], self.ticks, stats["count"])
         self.grid[row][col] = plant
+        # The plant that fell here can't come back anymore
+        if self.ground and not stats["revives"]:
+            self.ground.pop(("fallen", row, col), None)
         return plant
     
     # Takes away a plant that was eaten or used up
@@ -651,6 +655,8 @@ class Game:
         # Being bitten may have used it up already
         if plant.health <= 0 and self.grid[plant.row][plant.col] is plant:
             self.lose(plant)
+            if not rules["single_use"] and any(self.plant_types[chosen]["revives"] for chosen in self.chosen):
+                self.cover("fallen", plant.row, plant.col, plant.type)
             if rules["eaten"]:
                 rules["eaten"](self, plant, zombie)
     
