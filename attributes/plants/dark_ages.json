@@ -8,7 +8,8 @@
     "sun_interval": 34,
     "grow_times": [18, 72],
     "grown_sun_amounts": [50, 75],
-    "night": true
+    "night": true,
+    "plant_food": { "sun": 225 }
   },
   "puffshroom": {
     "display_name": "Puff-shroom",
@@ -22,7 +23,8 @@
     "target": "first_zombie_in_lane",
     "reach": 3,
     "life_time": 60,
-    "night": true
+    "night": true,
+    "plant_food": { "shots": 30, "seconds": 2 }
   },
   "fumeshroom": {
     "display_name": "Fume-shroom",
@@ -35,7 +37,8 @@
     "target": "all_zombies_in_area",
     "area": [0, 0, 4],
     "effect": "fumes",
-    "night": true
+    "night": true,
+    "plant_food": { "damage": 1500, "seconds": 5, "push_speed": 2 }
   },
   "sunbean": {
     "display_name": "Sun Bean",
@@ -44,7 +47,8 @@
     "max_health": 50,
     "sun_per_damage": 0.2,
     "most_sun": 300,
-    "single_use": true
+    "single_use": true,
+    "plant_food": { "sun_per_health": 0.75 }
   },
   "magnetshroom": {
     "display_name": "Magnet-shroom",
@@ -55,6 +59,7 @@
     "area": [2, 3, 3],
     "leaves_behind": "basic",
     "sleep_time": 10,
-    "night": true
+    "night": true,
+    "plant_food": { "pieces": 20, "damage": 300, "speed": 6, "area": [2, 3, 3] }
   }
 }

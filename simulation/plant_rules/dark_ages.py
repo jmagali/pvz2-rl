@@ -17,6 +17,11 @@ def sun_shroom_makes(game, plant):
 # The zombie that ate it drops sun whenever it is hurt
 def sun_bean_eaten(game, plant, zombie):
     stats = game.plant_types[plant.type]
+    # With plant food, it burns up at once and gives sun for all the health it had left
+    if plant.boosted:
+        game.make_sun(round(zombie.health * stats["plant_food"]["sun_per_health"]), zombie.x + ZOMBIE_WIDTH / 2, zombie.row + 0.4)
+        game.damage(zombie, zombie.health)
+        return
     game.fill_with_sun(zombie, stats["sun_per_damage"], stats["most_sun"])
 
 # A bucket is gone once a zombie has less health than the ordinary one that Magnet-shroom would leave behind
@@ -37,22 +42,32 @@ def magnet_shroom_act(game, plant):
     metal = [zombie for zombie in game.zombies_in_area(plant.row, plant.col, *stats["area"]) if has_metal(game, zombie)]
     if not metal:
         return
-    target = min(metal, key=lambda zombie: math.hypot(zombie.x + ZOMBIE_WIDTH / 2 - x, zombie.row + 0.5 - y))
+    pull_metal(game, plant, min(metal, key=lambda zombie: math.hypot(zombie.x + ZOMBIE_WIDTH / 2 - x, zombie.row + 0.5 - y)))
+    plant.timer = to_ticks(stats["sleep_time"])
+
+def pull_metal(game, plant, target):
     rules = game.zombie_types[target.name]
     if rules["unmetal"]:
         rules["unmetal"](game, target)
     elif rules["without_metal"] == "":
         game.damage(target, target.health)
     else:
-        game.turn_into(target, rules["without_metal"] or stats["leaves_behind"])
-    plant.timer = to_ticks(stats["sleep_time"])
+        game.turn_into(target, rules["without_metal"] or game.plant_types[plant.type]["leaves_behind"])
     
     # The bucket flies to the magnet, but only for show
-    start = target.x + ZOMBIE_WIDTH / 2
+    x, start = plant.col + 0.5, target.x + ZOMBIE_WIDTH / 2
     speed, rise = (x - start) / PULL_SECONDS, (plant.row - target.row) / PULL_SECONDS
     game.projectiles.append(Projectile(plant.type, target.row, start, speed, 0, 0, start, x, x, target.row + 0.3, rise))
 
 def bucket_fly(game, projectile):
+    # With plant food it is thrown at zombies instead, and hits the first one
+    if projectile.damage:
+        start = projectile.x
+        projectile.x += projectile.speed * TICK_SECONDS
+        target = min(game.zombies_between(projectile.row, start, projectile.x), key=lambda zombie: zombie.x, default=None)
+        if target:
+            game.strike(projectile, target)
+        return target is None and projectile.x < projectile.end
     projectile.x += projectile.speed * TICK_SECONDS
     projectile.y += projectile.rise * TICK_SECONDS
     return (projectile.end - projectile.x) * projectile.speed > 0
