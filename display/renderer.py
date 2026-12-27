@@ -837,7 +837,8 @@ def draw_upcoming_zombies(screen, game, space):
 
 # What makes a level special, as {name in the level: text for the plant chooser}
 SPECIAL_LEVELS = {
-    "night": "Night: no sun falls from the sky, and Sunflowers stay at home."
+    "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
+    "water": "Water: it comes and goes, and most plants need a Lily Pad there."
 }
 
 # Shown before the level starts: the plants to choose from, and which zombies are coming
