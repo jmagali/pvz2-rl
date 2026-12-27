@@ -33,3 +33,9 @@ z=B(2,9.,h=9999); g=G(z); p=put(g,2,0,'peanut'); a=shots(g,2.6); p.health=2001; 
 p.timer=0; p.health=2000; ok('pea-nut shoots half as often after losing 2000 health',shots(g,5.2)==2 and g.look(p)==1)
 z=B(2,5.); g=G(z); put(g,2,3,'peanut'); run(g,1.2); ok('pea-nut does 20',z.health==1270)
 g=G(B(2,2.),B(1,8.)); put(g,2,4,'peanut'); ok('pea-nut only shoots ahead in its lane',shots(g,3)==0)
+
+a,b,c=B(0,2.),B(4,3.),B(2,5.); g=G(a,b,c); put(g,2,4,'homingthistle'); run(g,1.8); ok(f'homing thistle hits the zombie closest to the house, behind it and in another lane {lost(a,b,c)}',lost(a,b,c)==[40,0,0] and not g.projectiles); run(g,1.9); ok('homing thistle shoots every 1.9 s',lost(a,b,c)==[80,0,0])
+a,b=B(4,3.),B(0,6.); g=G(a,b); put(g,2,8,'homingthistle'); run(g,.6); s=g.projectiles[0]; a.health=0; run(g,1.2); ok('homing thistle picks a new target when the old one is gone',lost(b)==[40] and s not in g.projectiles)
+a=B(4,1.); g=G(a); g.mowers[4]=None; put(g,0,8,'homingthistle'); run(g,.5); g.zombies=[]; g.tick(); ok('homing thistle: shots disappear without zombies',not g.projectiles)
+a=B(4,1.); g=G(a); p=put(g,0,8,'homingthistle'); g.tick(); s=g.projectiles[0]; s.expires=g.ticks+3; run(g,.2); n=s in g.projectiles; g.tick(); ok('homing thistle: shots do not fly forever',n and s not in g.projectiles)
+g=G(); put(g,0,8,'homingthistle'); run(g,3); ok('homing thistle waits without zombies',not g.projectiles)

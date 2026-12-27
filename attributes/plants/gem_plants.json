@@ -42,5 +42,17 @@
     "range": "lane",
     "target": "first_zombie_in_lane",
     "cracks_after": 2000
+  },
+  "homingthistle": {
+    "display_name": "Homing Thistle",
+    "sun_cost": 250,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 1.9,
+    "projectile_speed": 3,
+    "range": "lawn",
+    "target": "zombie_closest_to_house",
+    "homing_time": 5
   }
 }

@@ -1,6 +1,6 @@
 """Drawings of the plants that cost gems."""
 import pygame
-from display.plant_models.shared import LEAF, draw_eyes, draw_mushroom
+from display.plant_models.shared import LEAF, draw_eyes, draw_mushroom, draw_stem
 
 def draw_squash(canvas):
     pygame.draw.polygon(canvas, "#B9C43C", [(66, 58), (134, 58), (174, 146), (152, 182), (48, 182), (26, 146)])
@@ -47,9 +47,35 @@ def draw_pea_nut(canvas, cracked=0):
         pygame.draw.lines(canvas, "#6B431B", False, [(136, 124), (112, 134), (118, 152), (96, 166)], 7)
     draw_eyes(canvas, (82, 66, 16), (118, 66, 16), look=(1, 0))
 
+def draw_homing_thistle(canvas):
+    draw_stem(canvas)
+    pygame.draw.polygon(canvas, "#4E8F3C", [(94, 170), (30, 150), (48, 134), (18, 118), (60, 118), (100, 152)])
+    pygame.draw.polygon(canvas, "#4E8F3C", [(106, 170), (170, 150), (152, 134), (182, 118), (140, 118), (100, 152)])
+    for angle in range(-60, 61, 20):
+        tip = pygame.Vector2(100, 84) + pygame.Vector2(0, -60).rotate(angle)
+        pygame.draw.line(canvas, "#B565D9", (100, 80), tip, 15)
+        pygame.draw.circle(canvas, "#DDA0F2", tip, 8)
+    for angle in range(0, 360, 30):
+        spike = pygame.Vector2(0, -52).rotate(angle)
+        side = pygame.Vector2(9, 0).rotate(angle)
+        pygame.draw.polygon(canvas, "#4E8F3C", [spike + (100, 102), spike * 0.6 + side + (100, 102), spike * 0.6 - side + (100, 102)])
+    pygame.draw.circle(canvas, "#7DB356", (100, 102), 40)
+    draw_eyes(canvas, (84, 100, 15), (116, 100, 15))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
     "hypnoshroom": draw_hypno_shroom,
-    "peanut": draw_pea_nut
+    "peanut": draw_pea_nut,
+    "homingthistle": draw_homing_thistle
+}
+
+def draw_thistle_thorn(canvas):
+    for i in range(8):
+        tip, side = pygame.Vector2(88, 0).rotate(i * 45), pygame.Vector2(0, 24).rotate(i * 45)
+        pygame.draw.polygon(canvas, "#B565D9", [tip + (100, 100), side + (100, 100), (100, 100) - side])
+    pygame.draw.circle(canvas, "#DDA0F2", (100, 100), 36)
+
+SHOTS = {
+    "homingthistle": (draw_thistle_thorn, 0.24, True)
 }
