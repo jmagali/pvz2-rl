@@ -1,0 +1,8 @@
+{
+  "display_name": "Arcade Machine",
+  "max_health": 1200,
+  "speed": "none",
+  "thing": true,
+  "counts": false,
+  "under_lobs": true
+}

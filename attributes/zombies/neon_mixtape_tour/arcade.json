@@ -1,0 +1,8 @@
+{
+  "display_name": "Arcade Zombie",
+  "max_health": 490,
+  "speed": "hungry",
+  "share": 3,
+  "from": 0.35,
+  "most": 2
+}

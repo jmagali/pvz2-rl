@@ -1,0 +1,6 @@
+{
+  "display_name": "8-Bit Buckethead Zombie",
+  "max_health": 1300,
+  "metal": true,
+  "without_metal": "eight_bit_zombie"
+}
