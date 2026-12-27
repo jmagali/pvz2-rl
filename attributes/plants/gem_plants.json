@@ -127,5 +127,17 @@
     "area": [1, 1, 1],
     "lava_damage": 20,
     "lava_time": 12
+  },
+  "shrinkingviolet": {
+    "display_name": "Shrinking Violet",
+    "sun_cost": 50,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "range": "contact",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "shrink_time": 2,
+    "shrunk_weakness": 2,
+    "shrunk_bite": 0.5
   }
 }

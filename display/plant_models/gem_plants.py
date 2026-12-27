@@ -136,6 +136,19 @@ def draw_lava_guava(canvas):
         pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
     draw_eyes(canvas, (80, 126, 17), (122, 126, 17))
 
+# A shy flower that lets its head hang
+def draw_shrinking_violet(canvas):
+    pygame.draw.lines(canvas, LEAF, False, [(100, 176), (128, 140), (136, 96), (120, 60)], 12)
+    pygame.draw.ellipse(canvas, LEAF, (52, 160, 96, 22))
+    pygame.draw.ellipse(canvas, LEAF, (128, 118, 50, 24))
+    for angle in (0, 72, 144, 216, 288):
+        petal = pygame.Vector2(90, 88) + pygame.Vector2(0, 38).rotate(angle)
+        pygame.draw.circle(canvas, "#8A5BD6", petal, 28)
+    for angle in (0, 72, 144, 216, 288):
+        pygame.draw.circle(canvas, "#B494F0", pygame.Vector2(90, 88) + pygame.Vector2(0, 42).rotate(angle), 11)
+    pygame.draw.circle(canvas, "#F6DC7A", (90, 90), 33)
+    draw_eyes(canvas, (76, 92, 14), (106, 92, 14), look=(-0.5, 1))
+
 MODELS = {
     "squash": draw_squash,
     "jalapeno": draw_jalapeno,
@@ -147,7 +160,8 @@ MODELS = {
     "sapfling": draw_sap_fling,
     "firepeashooter": draw_fire_peashooter,
     "hurrikale": draw_hurrikale,
-    "lavaguava": draw_lava_guava
+    "lavaguava": draw_lava_guava,
+    "shrinkingviolet": draw_shrinking_violet
 }
 
 def draw_thistle_thorn(canvas):

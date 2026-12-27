@@ -123,6 +123,18 @@ def lava_guava_lies(game, patch):
     for zombie in game.zombies_between(patch.row, patch.col, patch.col + 1):
         game.damage(zombie, game.plant_types[patch.type]["lava_damage"] * TICK_SECONDS)
 
+# Shrinks the zombies around it for good, except the ones that can't move right now
+def shrinking_violet_stepped_on(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    for other in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
+        if not other.frozen and not other.stunned:
+            other.weakness = stats["shrunk_weakness"]
+            other.bite = stats["shrunk_bite"]
+            game.stun(other, stats["shrink_time"])
+    game.show_area("shockwave", plant.row, plant.col, *stats["area"])
+    game.lose(plant)
+    return True
+
 RULES = {
     "squash": {"act": squash_act},
     "hypnoshroom": {"eaten": hypno_shroom_eaten},
@@ -132,5 +144,6 @@ RULES = {
     "sweetpotato": {"act": sweet_potato_act},
     "sapfling": {"hit": sap_fling_hit, "lies": sap_fling_lies},
     "hurrikale": {"placed": hurrikale_placed},
-    "lavaguava": {"stepped_on": lava_guava_stepped_on, "lies": lava_guava_lies}
+    "lavaguava": {"stepped_on": lava_guava_stepped_on, "lies": lava_guava_lies},
+    "shrinkingviolet": {"stepped_on": shrinking_violet_stepped_on}
 }
