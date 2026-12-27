@@ -56,12 +56,29 @@ def draw_spore_shroom(canvas):
     for x, y, radius in ((82, 36, 10), (104, 26, 13), (124, 40, 9)):
         pygame.draw.circle(canvas, "#C6E07A", (x, y), radius)
 
+def draw_intensive_carrot(canvas):
+    for angle in (-34, 0, 34):
+        tip = pygame.Vector2(0, -52).rotate(angle) + (100, 76)
+        pygame.draw.line(canvas, "#4E9B3B", (100, 76), tip, 12)
+        pygame.draw.circle(canvas, "#76C24F", tip, 14)
+    pygame.draw.polygon(canvas, "#F08A2C", [(58, 82), (142, 82), (112, 184), (88, 184)])
+    pygame.draw.ellipse(canvas, "#F08A2C", (56, 60, 88, 46))
+    for start, end in (((66, 136), (90, 136)), ((114, 150), (128, 150)), ((92, 164), (106, 164))):
+        pygame.draw.line(canvas, "#C9651A", start, end, 5)
+    # A new heart-shaped leaf, for the plant it brings back
+    pygame.draw.circle(canvas, "#FFF1D6", (134, 122), 21)
+    for x in (128, 140):
+        pygame.draw.circle(canvas, "#76C24F", (x, 118), 8)
+    pygame.draw.polygon(canvas, "#76C24F", [(121, 121), (147, 121), (134, 136)])
+    draw_eyes(canvas, (82, 98, 15), (116, 98, 15))
+
 MODELS = {
     "phatbeet": draw_phat_beet,
     "celerystalker": draw_celery_stalker,
     "thymewarp": draw_thyme_warp,
     "garlic": draw_garlic,
-    "sporeshroom": draw_spore_shroom
+    "sporeshroom": draw_spore_shroom,
+    "intensivecarrot": draw_intensive_carrot
 }
 
 def draw_spore(canvas):

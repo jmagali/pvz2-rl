@@ -38,3 +38,12 @@ z,q=B(1,5),B(1,5.2); g=new(z,q); z.stunned=q.stunned=9999; p=put(g,1,2,'sporeshr
 z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; p=put(g,1,2,'sporeshroom'); sun=g.sun; run(g,2); q=g.grid[1][5]; ok('a new one grows where a zombie died, for free',q is not None and q.type==p.type and z not in g.zombies and g.sun==sun)
 z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; put(g,1,2,'sporeshroom'); w=put(g,1,5,'wallnut'); run(g,2); ok('but not on top of another plant',g.grid[1][5] is w and z not in g.zombies)
 z=B(1,5.4,'basic',50); g=new(z,B(3,8)); z.stunned=99; put(g,1,2,'peashooter'); run(g,6); ok('and not where other plants killed a zombie',z not in g.zombies and g.grid[1][5] is None)
+
+z=B(1,4.9); g=new(z); p=put(g,1,4,'peashooter'); c=number(g,'intensivecarrot'); ready(g); ok('intensive carrot only goes where a plant was eaten',not any(map(any,g.tiles_for(c))))
+run(g,3.2); a=[(r,k) for r,row in enumerate(g.tiles_for(c)) for k,free in enumerate(row) if free]; ok(f'and that is {a}',a==[(1,4)] and g.has_patch('fallen',1,4)); z.x=8; ready(g); g.place(1,4,c); q=g.grid[1][4]; ok('brings the plant back with half its health',q.type==p.type and q is not p and q.health==150 and not g.ground)
+def eaten(name,brought=True):
+    g=new(B(1,4.9)); g.chosen=[number(g,name)]+[number(g,'intensivecarrot')]*brought; p=put(g,1,4,name); p.health=5; g.tick(); assert g.grid[1][4] is None; g.zombies[0].x=8; return g
+g=eaten('wallnut',False); ok('nothing is remembered without the carrot',not g.ground)
+g=eaten('wallnut'); g.chosen.append(number(g,'peashooter')); put(g,1,4,'peashooter'); a=dict(g.ground); g.remove(1,4); ok('not after something else was planted',not a and not g.fits(1,4,c))
+g=eaten('wallnut'); g.put(1,4,0); ok('or grew there',not g.ground)
+g=new(); g.chosen=[0,c]; put(g,1,4,'peashooter'); g.remove(1,4); ok('and not for plants that were dug up',not g.ground)

@@ -60,10 +60,25 @@ def spore_shroom_hit(game, projectile, zombie):
     if zombie.health <= 0 and game.fits(zombie.row, col, projectile.type):
         game.put(zombie.row, col, projectile.type)
 
+# Only goes where a plant was eaten that could stand there again
+def intensive_carrot_fits(game, row, col):
+    fallen = game.ground.get(("fallen", row, col))
+    return fallen is not None and game.fits(row, col, fallen.type)
+
+# Changes into a new plant of the kind that was eaten
+def intensive_carrot_placed(game, plant, before):
+    fallen = game.ground["fallen", plant.row, plant.col]
+    revived = game.put(plant.row, plant.col, fallen.type)
+    placed = game.plant_types[revived.type]["placed"]
+    if placed:
+        placed(game, revived, None)
+    revived.health = revived.max_health * game.plant_types[plant.type]["revived_health"]
+
 RULES = {
     "phatbeet": {"act": phat_beet_act},
     "celerystalker": {"act": celery_stalker_act, "blocks": celery_stalker_blocks, "look": celery_stalker_look},
     "thymewarp": {"placed": thyme_warp_placed},
     "garlic": {"bitten": garlic_bitten},
-    "sporeshroom": {"hit": spore_shroom_hit}
+    "sporeshroom": {"hit": spore_shroom_hit},
+    "intensivecarrot": {"fits": intensive_carrot_fits, "placed": intensive_carrot_placed}
 }

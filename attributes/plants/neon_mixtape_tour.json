@@ -51,5 +51,13 @@
     "target": "first_zombie_in_lane",
     "lobbed": true,
     "night": true
+  },
+  "intensivecarrot": {
+    "display_name": "Intensive Carrot",
+    "sun_cost": 100,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "revives": true,
+    "revived_health": 0.5
   }
 }
