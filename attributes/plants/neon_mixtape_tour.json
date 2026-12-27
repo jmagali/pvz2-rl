@@ -1,1 +1,63 @@
-{}
+{
+  "phatbeet": {
+    "display_name": "Phat Beet",
+    "sun_cost": 150,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 15,
+    "attack_interval": 1,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "strong_damage": 45,
+    "max_count": 5
+  },
+  "celerystalker": {
+    "display_name": "Celery Stalker",
+    "sun_cost": 50,
+    "seed_recharge_time": 15,
+    "max_health": 1200,
+    "damage": 100,
+    "attack_interval": 0.5,
+    "range": "close",
+    "target": "zombies_behind_it",
+    "count": 0,
+    "max_count": 6
+  },
+  "thymewarp": {
+    "display_name": "Thyme Warp",
+    "sun_cost": 100,
+    "seed_recharge_time": 90,
+    "max_health": 300,
+    "body_health": 190,
+    "single_use": true
+  },
+  "garlic": {
+    "display_name": "Garlic",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 600,
+    "stun_time": 1
+  },
+  "sporeshroom": {
+    "display_name": "Spore-shroom",
+    "sun_cost": 150,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 50,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "night": true
+  },
+  "intensivecarrot": {
+    "display_name": "Intensive Carrot",
+    "sun_cost": 100,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "revives": true,
+    "revived_health": 0.5
+  }
+}

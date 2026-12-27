@@ -1,1 +1,53 @@
-{}
+{
+  "primalpeashooter": {
+    "display_name": "Primal Peashooter",
+    "sun_cost": 175,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 50,
+    "attack_interval": 2.9,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "knockback": 1,
+    "knockback_chance": 0.5,
+    "stun_time": 0.5
+  },
+  "primalwallnut": {
+    "display_name": "Primal Wall-nut",
+    "sun_cost": 75,
+    "seed_recharge_time": 5,
+    "max_health": 4000
+  },
+  "perfumeshroom": {
+    "display_name": "Perfume-shroom",
+    "sun_cost": 150,
+    "seed_recharge_time": 30,
+    "max_health": 300,
+    "damage": 0,
+    "projectile_speed": 2.5,
+    "max_kicks": 5,
+    "single_use": true,
+    "night": true
+  },
+  "primalsunflower": {
+    "display_name": "Primal Sunflower",
+    "sun_cost": 75,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "sun_amount": 75,
+    "sun_interval": 34
+  },
+  "primalpotatomine": {
+    "display_name": "Primal Potato Mine",
+    "sun_cost": 50,
+    "seed_recharge_time": 25,
+    "max_health": 300,
+    "damage": 2400,
+    "range": "contact",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "arm_time": 5,
+    "single_use": true
+  }
+}

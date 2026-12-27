@@ -370,6 +370,11 @@ def show_shockwave(screen, box, size, strength):
     pygame.draw.ellipse(screen, BLACK, ring, 9)
     pygame.draw.ellipse(screen, "#F7E7B0", ring.inflate(-4, -4), 5)
 
+# A curved stroke, for plants that hit what is in front of them
+def show_swipe(screen, box, size, strength):
+    for colour, thickness in ((BLACK, 13), ("#C9A8E8", 7)):
+        pygame.draw.arc(screen, colour, box.inflate(-size // 5, -size // 5), -1.3, 1.3 - 1.6 * strength, thickness)
+
 # Goes from one corner of the box to the other, with a few random bends
 def show_lightning(screen, box, size, strength):
     start, end = pygame.Vector2(box.topleft), pygame.Vector2(box.left + box.width, box.top + box.height)
@@ -385,6 +390,7 @@ EFFECTS = {
     "gas": show_gas,
     "beam": show_beam,
     "shockwave": show_shockwave,
+    "swipe": show_swipe,
     "lightning": show_lightning
 }
 

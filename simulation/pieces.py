@@ -49,6 +49,7 @@ class Plant:
     count: int = 1  # Heads, leaves or charges it has, for plants with more than one
     made_sun: bool = False  # Whether it made sun in the latest tick
     side: int = 1   # Which way it last punched: 1 to the right, -1 to the left
+    since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
 
 @dataclass(eq=False)
 class Zombie:
@@ -66,6 +67,7 @@ class Zombie:
     slowed: int = 0
     poisoned: int = 0   # Ticks until the poison wears off
     poison: float = 0   # Damage the poison does per second
+    contagious: bool = False    # Whether its poison goes on to the zombies around it when it dies
     weakness: float = 1 # How many times the normal damage it takes
     bite: float = 1     # How many times the normal damage its bites do
     charmed: bool = False   # Whether it changed sides, and now walks to the right to fight other zombies
