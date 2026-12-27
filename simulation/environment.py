@@ -13,6 +13,7 @@ MAX_SUN = 1000
 MAX_ZOMBIE_HEALTH = 2500
 MAX_WAITING = 80            # Zombies of one type that still have to spawn
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
+MAX_WAVE_WAIT = 35          # Seconds until the next wave, the longest that random levels have
 
 # A level is cut off after this many steps (10 minutes of game time)
 MAX_STEPS = 1200
@@ -79,6 +80,12 @@ class training_environemnt(gym.Env):
             "mowers": box(self.rows),
             # How many zombies of each type still have to spawn, which also helps to choose plants
             "zombies_waiting": box(len(load_attributes("zombies"))),
+            # What the bar below the lawn shows a person: how far the level is, how long the next wave takes to come, whether
+            # that one has a flag, and how much further the bar has to go to the next flag. Without a next one, both waits are 1.
+            "level_progress": box(1),
+            "next_wave": box(1),
+            "next_wave_flag": box(1),
+            "next_flag": box(1),
             "sky_sun": box(1),
             "choosing": box(1),
             "game_time": box(1)
@@ -131,6 +138,13 @@ class training_environemnt(gym.Env):
         obs["mowers"][:] = [mower is not None and not mower.moving for mower in game.mowers]
         for spawn in game.spawns[game.next_spawn:]:
             obs["zombies_waiting"][self.zombie_numbers[spawn["zombie"]]] += 1 / MAX_WAITING
+        # A person doesn't see the bar yet while choosing
+        if game.status != CHOOSING:
+            come, waves, progress = game.waves_come, game.waves, game.progress
+            obs["level_progress"][0] = progress
+            obs["next_wave"][0] = (waves[come]["time"] - game.seconds) / MAX_WAVE_WAIT if come < len(waves) else 1
+            obs["next_wave_flag"][0] = come < len(waves) and waves[come]["flag"]
+            obs["next_flag"][0] = next(((i + 1) / len(waves) - progress for i in range(come, len(waves)) if waves[i]["flag"]), 1)
         for i, stats in enumerate(game.plant_types):
             obs["seed_recharge"][i] = game.recharge[i] / max(to_ticks(stats["seed_recharge_time"]), 1)
         
