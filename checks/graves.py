@@ -213,14 +213,48 @@ refused = [name for name, stats in zip(game.plant_names, game.plant_types) if st
 others = [name for name, stats in zip(game.plant_names, game.plant_types) if stats["needs"] != "graves"]
 ok(f"none of the {len(others)} other plants can go on a grave", refused == others)
 
+buster = game.plant_names.index("gravebuster")
+ok("Grave Buster only goes on graves", [tile for tile in ALL if game.fits(*tile, buster)] == [(2, 4)])
+plant = put(game, 2, 4, "gravebuster")
+ok("costs nothing, and can come again after 10 seconds", game.sun == 9999 and game.recharge[buster] == 100)
+ok("and only one at a time", not game.fits(2, 4, buster) and not game.is_free(2, 4))
+run(game, 3.9)
+before = game.grid[2][4] is plant and (2, 4) in game.graves
+run(game, 0.1)
+ok("after 4 seconds both are gone", before and not game.graves and not game.plants and game.is_free(2, 4))
+eater = Zombie("basic", 2, 4.6, 190)
+game = new([(2, 4)], [eater])
+put(game, 2, 4, "gravebuster")
+run(game, 2.9)
+bitten = len(game.plants) == 1 and eater.eating
+run(game, 0.2)
+ok("zombies can eat it in 3 seconds, and the grave stays", bitten and not game.plants and len(game.graves) == 1)
+game = new([(2, 4)])
+put(game, 2, 4, "gravebuster")
+run(game, 1)
+game.remove(2, 4)
+run(game, 5)
+ok("digging it up saves the grave", len(game.graves) == 1)
+game = new([(2, 4)])
+put(game, 2, 4, "gravebuster")
+game.damage_grave(game.graves[2, 4], 700)
+run(game, 4)
+ok("no trouble when something else destroys the grave first", not game.graves and not game.plants)
+
 # ---- The AI ----
+
+levels.GRAVE_LEVELS = 0
+env = training_environemnt(level="random")
+env.reset(seed=0)
+ok("Grave Buster stays home without graves", not env.action_masks()[env.first_choose_action + buster] and not env.game.choose(buster))
 
 levels.GRAVE_LEVELS = 1
 env = training_environemnt(level="random")
 for seed in range(3):
     obs = env.reset(seed=seed)[0]
     chance = np.random.default_rng(seed)
-    good = True
+    good = env.action_masks()[env.first_choose_action + buster]
+    env.game.choose(buster)
     for _ in range(300):
         mask = env.action_masks()
         placing = mask[1:env.first_choose_action].reshape(5, 9, -1)
@@ -229,10 +263,11 @@ for seed in range(3):
         good &= all(obs["grave_health_grid"][tile] == (np.float32(env.game.graves[tile].health / GRAVE_HEALTH) if tile in env.game.graves else 0) for tile in ALL)
         good &= all(values.min() >= 0 and values.max() <= 1 for values in obs.values())
         good &= any(np.array_equal(layer, obs["grave_health_grid"]) for layer in to_layers(obs))
+        good &= not placing[..., buster + 1].any() or [tile for tile in ALL if placing[(*tile, buster + 1)]] == sorted(tile for tile in env.game.graves if env.game.grid[tile[0]][tile[1]] is None)
         obs, _, over, cut, _ = env.step(chance.choice(np.flatnonzero(mask)))
         if over or cut:
             break
-    ok("the AI sees the graves, and can't plant on them", good)
+    ok("the AI sees the graves, and can only plant Grave Buster on them", good)
 
 # ---- A person at the window ----
 
@@ -248,6 +283,7 @@ window.play_step(0)
 game = env.game
 peashooter = game.plant_names.index("peashooter")
 game.choose(peashooter)
+game.choose(buster)
 game.start()
 game.sun = 1000
 grave = next(iter(game.graves))
@@ -257,6 +293,13 @@ click(tile_middle(*grave))
 ok("a click on a grave plants nothing and keeps the plant in hand", game.grid[grave[0]][grave[1]] is None and window.controls.selected == peashooter)
 click(tile_middle(*free))
 ok("a click on a free tile plants it", game.grid[free[0]][free[1]] is not None and window.controls.selected is None)
+click(renderer.seed_packet(1).center)
+click(tile_middle(*next(tile for tile in ALL if game.is_free(*tile))))
+ok("Grave Buster stays in hand on grass", window.controls.selected == buster)
+click(tile_middle(*grave))
+ok("and goes on a grave", game.grid[grave[0]][grave[1]].type == buster and window.controls.selected is None)
+click(renderer.shovel_button(window.screen).center)
+click(tile_middle(*grave))
 click(renderer.shovel_button(window.screen).center)
 click(tile_middle(*grave))
 ok("the shovel can't take a grave away", grave in game.graves)

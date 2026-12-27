@@ -358,7 +358,14 @@ def draw_graves(screen, game, size, progress):
     for grave in game.graves.values():
         cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
         risen = 1 if grave.born is None else (game.ticks - grave.born + progress) * TICK_SECONDS / RISE_SECONDS
-        draw_rising(screen, make_model(draw_grave, size, cracks), (LAWN_LEFT + grave.col * size, grave.row * size), risen)
+        x, y, model = LAWN_LEFT + grave.col * size, grave.row * size, make_model(draw_grave, size, cracks)
+        eater = game.grid[grave.row][grave.col]
+        if eater is None:
+            draw_rising(screen, model, (x, y), risen)
+        else:
+            # Only a Grave Buster can stand on it, which eats it from the top down
+            gone = round(size * (0.1 + 0.16 * game.look(eater)))
+            screen.blit(model, (x, y + gone), (0, gone, size, size - gone))
 
 def draw_plants(screen, game, size):
     for plant in game.plants:

@@ -25,7 +25,21 @@ def iceberg_lettuce_stepped_on(game, plant, zombie):
     game.lose(plant)
     return True
 
+# It can only stand on a grave
+def grave_buster_fits(game, row, col):
+    return (row, col) in game.graves and game.grid[row][col] is None
+
+# Its fuse is the time it needs to eat the grave. Then both are gone.
+def grave_buster_act(game, plant):
+    game.graves.pop((plant.row, plant.col), None)
+    game.lose(plant)
+
+# How many quarters of the grave it has eaten
+def grave_buster_look(game, plant):
+    return min(int(game.age(plant) / game.plant_types[plant.type]["fuse_time"] * 4), 3)
+
 RULES = {
     "bonkchoy": {"act": bonk_choy_act, "look": bonk_choy_look},
-    "iceberglettuce": {"stepped_on": iceberg_lettuce_stepped_on}
+    "iceberglettuce": {"stepped_on": iceberg_lettuce_stepped_on},
+    "gravebuster": {"fits": grave_buster_fits, "act": grave_buster_act, "look": grave_buster_look}
 }
