@@ -15,7 +15,6 @@ MAX_SUN = 1000
 MAX_ZOMBIE_HEALTH = 5400    # The strongest one, a Jurassic Gargantuar
 MAX_ZOMBIE_SPEED = 2        # In cells per second
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
-MAX_WAVE_WAIT = 35          # Seconds until the next wave, the longest that random levels have
 
 # A level is cut off after this many steps (10 minutes of game time)
 MAX_STEPS = 1200
@@ -106,10 +105,9 @@ class training_environemnt(gym.Env):
             # 1 for each kind of zombie that comes in this level, which helps to choose plants. The game shows a person those too
             # before the level starts, but not how many there will be.
             "zombies_coming": box(len(self.zombie_numbers)),
-            # What the bar below the lawn shows a person: how far the level is, how long the next wave takes to come, whether
-            # that one has a flag, and how much further the bar has to go to the next flag. Without a next one, both waits are 1.
+            # What the bar below the lawn shows a person: how far the level is, whether the next wave has a flag, and how much
+            # further the bar has to go to the next flag, or 1 without one. It sees no times, because the screen shows none.
             "level_progress": box(1),
-            "next_wave": box(1),
             "next_wave_flag": box(1),
             "next_flag": box(1),
             "sky_sun": box(1),
@@ -119,8 +117,7 @@ class training_environemnt(gym.Env):
             "night": box(1),
             # Whether it is a level with cold winds
             "cold": box(1),
-            "choosing": box(1),
-            "game_time": box(1)
+            "choosing": box(1)
         })
         
         # 0 waits. After that, each cell has one action to remove its plant, then one for each plant to place.
@@ -167,7 +164,6 @@ class training_environemnt(gym.Env):
         obs = {name: np.zeros(space.shape, dtype=np.float32) for name, space in self.observation_space.items()}
         
         obs["sun"][0] = game.sun / MAX_SUN
-        obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
         obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
         if game.world in LEVEL_WORLDS:
             obs["world"][LEVEL_WORLDS.index(game.world)] = 1
@@ -185,7 +181,6 @@ class training_environemnt(gym.Env):
         if game.status != CHOOSING:
             come, waves, progress = game.waves_come, game.waves, game.progress
             obs["level_progress"][0] = progress
-            obs["next_wave"][0] = (waves[come]["time"] - game.seconds) / MAX_WAVE_WAIT if come < len(waves) else 1
             obs["next_wave_flag"][0] = come < len(waves) and waves[come]["flag"]
             obs["next_flag"][0] = next(((i + 1) / len(waves) - progress for i in range(come, len(waves)) if waves[i]["flag"]), 1)
         for i, stats in enumerate(game.plant_types):
