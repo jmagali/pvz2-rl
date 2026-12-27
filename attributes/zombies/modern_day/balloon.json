@@ -1,0 +1,8 @@
+{
+  "display_name": "Balloon Zombie",
+  "max_health": 900,
+  "speed": "speedy",
+  "share": 8,
+  "from": 0.15,
+  "flying": "high"
+}
