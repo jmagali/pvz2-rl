@@ -36,8 +36,9 @@ THREAT_WEIGHT = 1.0
 # The moves still exist, so that saved models keep working. People can always use the shovel in the window.
 AI_CAN_DIG = False
 
-# The moves that a cell has next to placing each plant: removing one, plant food, and moving a minecart
-EXTRA_CHOICES = 3
+# The moves that a cell has next to placing each plant: removing one, firing the one that stands there, hitting the cell with
+# a plant that needs a target, plant food, and moving a minecart
+EXTRA_CHOICES = 5
 
 # The action that does nothing
 WAIT = 0
@@ -60,13 +61,11 @@ class training_environemnt(gym.Env):
         self.cols = cols
         
         self.number_of_plants = len(load_attributes("plants"))
-        # Plants that have to be clicked to shoot, which the AI has no move for
-        self.manual_plants = [i for i, stats in enumerate(load_attributes("plants").values()) if stats.get("manual")]
         # The zombies that levels are made of. The others only come out of something, such as imps and barrels.
         waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0 or stats["ambush"]]
         self.zombie_numbers = {name: i for i, name in enumerate(waves_have)}
         
-        # TODO: Later, add releasing lawn mowers to the actions, and firing the plants that need a click
+        # TODO: Later, add releasing lawn mowers to the actions
         
         def box(*shape):
             return spaces.Box(low=0.0, high=1.0, shape=shape, dtype=np.float32)
@@ -159,8 +158,8 @@ class training_environemnt(gym.Env):
             "planning": box(1)
         })
         
-        # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, one for plant food, and
-        # one to move the minecart of its rail there.
+        # 0 waits. After that, each cell has one action to remove its plant, one for each plant to place, one to fire a plant such as
+        # Coconut Cannon there, one to aim a Banana Launcher at it, one for plant food, and one to move the minecart of its rail there.
         # The next ones each choose a plant to bring, and only work before the level starts. The last one sends for the zombies
         # in a Last Stand, once the first plants stand.
         # A single list lets action_masks rule out an exact move, such as one plant in one cell.
@@ -168,8 +167,8 @@ class training_environemnt(gym.Env):
         self.first_choose_action = 1 + self.rows * self.cols * self.choices
         self.action_space = spaces.Discrete(self.first_choose_action + self.number_of_plants + 1)
     
-    # Turns an action into (row, column, choice). Choice 0 removes, the last two give plant food and move a minecart
-    # here, and the others place plant number choice - 1.
+    # Turns an action into (row, column, choice). Choice 0 removes, the last four fire the plant here, aim one at
+    # this cell, give plant food and move a minecart here, and the others place plant number choice - 1.
     def decode_action(self, action):
         cell, choice = divmod(int(action) - 1, self.choices)
         row, col = divmod(cell, self.cols)
@@ -182,6 +181,7 @@ class training_environemnt(gym.Env):
         if game.status in (PLAYING, PLANNING):
             if AI_CAN_DIG:
                 allowed[:, :, 0] = [[bool(plant or pad) for plant, pad in zip(*rows)] for rows in zip(game.grid, game.pads)]
+            self.allow_shots(allowed)
             if game.plant_food:
                 allowed[:, :, -2] = [[game.can_feed(row, col) for col in range(self.cols)] for row in range(self.rows)]
             if "minecarts" in game.level:
@@ -201,9 +201,30 @@ class training_environemnt(gym.Env):
             # The AI always fills every slot, so it never has to put a plant back
             choose[:] = [game.allows(plant) for plant in range(self.number_of_plants)]
             choose[game.chosen] = False
-            choose[self.manual_plants] = False
         # Waiting gets the AI nowhere while it still has to choose or plan
         return np.concatenate(([game.status not in (CHOOSING, PLANNING)], allowed.ravel(), choose, [game.status == PLANNING]))
+    
+    # Lets the AI fire the plants that wait for a click, but not when there is nothing to hit
+    def allow_shots(self, allowed):
+        game = self.game
+        for plant in game.plants:
+            stats = game.plant_types[plant.type]
+            if not stats["manual"] or not game.can_fire(plant.row, plant.col):
+                continue
+            if not stats["aimed"]:
+                reach = plant.row, plant.col + 0.5, self.cols
+                allowed[plant.row, plant.col, -4] = bool(game.zombies_between(*reach) or game.obstacles_between(*reach))
+            elif not allowed[:, :, -3].any():
+                rows, behind, ahead = stats["area"]
+                for row, col in np.ndindex(self.rows, self.cols):
+                    allowed[row, col, -3] = bool(game.zombies_in_area(row, col, rows, behind, ahead)) or any(
+                        abs(obstacle.row - row) <= rows and col - behind <= obstacle.col <= col + ahead for obstacle in game.obstacles
+                    )
+    
+    # The first plant that is loaded and needs a target, or None
+    def aimer(self):
+        game = self.game
+        return next((plant for plant in game.plants if game.plant_types[plant.type]["aimed"] and game.can_fire(plant.row, plant.col)), None)
     
     def get_observations(self):
         game = self.game
@@ -250,7 +271,7 @@ class training_environemnt(gym.Env):
         for plant in game.lily_pads + game.hot_potatoes + game.plants:
             obs["plant_position_grid"][plant.row, plant.col, plant.type] = 1
             obs["plant_health_grid"][plant.row, plant.col] = seen_health(plant.health, plant.max_health)
-            obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant)
+            obs["plant_asleep_grid"][plant.row, plant.col] = game.is_asleep(plant) or (plant.timer > 0 and game.plant_types[plant.type]["manual"])
             obs["plant_frost_grid"][plant.row, plant.col] = 1 if game.is_frozen(plant) else plant.frost / FROST_STAGES
             if plant.fed or plant.boosted:
                 obs["plant_boost_grid"][plant.row, plant.col] = 1
@@ -349,7 +370,7 @@ class training_environemnt(gym.Env):
             self.game.send_zombies()
         elif action >= self.first_choose_action:
             plant_type = int(action) - self.first_choose_action
-            if self.game.status == CHOOSING and plant_type not in self.game.chosen + self.manual_plants:
+            if self.game.status == CHOOSING and plant_type not in self.game.chosen:
                 # No game time passes until every slot is filled
                 if self.game.choose(plant_type) and len(self.game.chosen) == self.game.slots:
                     self.game.start()
@@ -359,6 +380,12 @@ class training_environemnt(gym.Env):
                 self.game.move_cart(row, col)
             elif choice == self.choices - 2:
                 self.game.feed(row, col)
+            elif choice == self.choices - 3:
+                plant = self.aimer()
+                if plant:
+                    self.game.fire(plant.row, plant.col, (row, col))
+            elif choice == self.choices - 4:
+                self.game.fire(row, col)
             elif choice > 0:
                 self.game.place(row, col, choice - 1)
             else:

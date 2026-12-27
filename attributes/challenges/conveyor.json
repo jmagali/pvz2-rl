@@ -101,6 +101,12 @@
         "wave": 0,
         "plants": { "homingthistle": [43, 6], "iceberglettuce": [34, 5], "lilypad": [22, null] }
       }
+    ],
+    [
+      {
+        "wave": 0,
+        "plants": { "bananalauncher": [67, 10], "wallnut": [27, 5], "lilypad": [6, null] }
+      }
     ]
   ],
   "frostbite_caves": [

@@ -11,6 +11,6 @@ def check(ok,make,play):
     e=training_environemnt(level='conveyor'); o,_=e.reset(seed=4); g=e.game; allowed=e.action_masks()[1:e.first_choose_action].reshape(45,-1).any(0)[1:e.number_of_plants+1]
     ok('nothing to choose, and the AI can plant exactly what is on the belt',g.status=='playing' and set(np.flatnonzero(allowed))<=set(g.belt) and set(np.flatnonzero(o['chosen']))==set(g.belt))
     from simulation.attributes import load_attributes
-    P=load_attributes('plants'); fights=lambda names: any(any(k.startswith('damage') and v for k,v in P[n].items()) and not P[n].get('fuse_time') and not P[n].get('manual') for n in names)
+    P=load_attributes('plants'); fights=lambda names: any(any(k.startswith('damage') and v for k,v in P[n].items()) and not P[n].get('fuse_time') for n in names)
     ok('every belt brings something that hurts zombies',all(fights({n for part in belt for n in part['plants']}) for belts in load_attributes('challenges/conveyor').values() for belt in belts))
     ok('and so does every given set without a choice',all(s['choice'] or fights(s['plants']) for sets in load_attributes('challenges/locked').values() for s in sets))

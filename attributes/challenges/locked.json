@@ -12,7 +12,8 @@
     { "plants": [ "sunflower", "potatomine", "bloomerang", "iceberglettuce", "repeater", "wintermelon" ], "choice": 0 }
   ],
   "far_future": [
-    { "plants": [ "sunflower", "peashooter", "laserbean", "blover", "bonkchoy", "wallnut" ], "choice": 0 }
+    { "plants": [ "sunflower", "peashooter", "laserbean", "blover", "bonkchoy", "wallnut" ], "choice": 0 },
+    { "plants": [ "sunflower", "twinsunflower", "magnifyinggrass", "infinut", "empeach", "iceberglettuce" ], "choice": 0 }
   ],
   "dark_ages": [
     { "plants": [ "sunshroom", "sunbean", "fumeshroom", "wallnut", "hypnoshroom", "gravebuster" ], "choice": 0 },
@@ -22,7 +23,7 @@
     { "plants": [ "sunflower", "peashooter", "wallnut", "lilypad", "tanglekelp" ], "choice": 2 },
     { "plants": [ "sunflower", "wallnut", "potatomine", "lilypad", "bowlingbulb" ], "choice": 2 },
     { "plants": [ "sunshroom", "lilypad", "iceberglettuce", "kernelpult", "guacodile" ], "choice": 2 },
-    { "plants": [ "twinsunflower", "lilypad", "wallnut", "bonkchoy" ], "choice": 2 },
+    { "plants": [ "twinsunflower", "lilypad", "wallnut", "bonkchoy", "bananalauncher" ], "choice": 2 },
     { "plants": [ "lilypad", "homingthistle", "wallnut", "tanglekelp", "sunbean" ], "choice": 0 }
   ],
   "frostbite_caves": [

@@ -33,7 +33,7 @@ PLANT_DEFAULTS = {
     "thaws": False,         # Whether its fire ends the ice and chill on zombies
     "fire": False,          # Whether it is a fire plant, which cold winds can't freeze
     "warm_interval": None,  # On cold levels: how often it warms the 3 x 3 tiles around it
-    "manual": False,        # Whether it only shoots when a person clicks it. The AI can't bring these.
+    "manual": False,        # Whether it only shoots when a person clicks it, or when the AI makes that move.
     "fire_cost": 0,         # How much sun that takes every time
     # Being used up
     "fuse_time": None,      # Explodes once after this time
