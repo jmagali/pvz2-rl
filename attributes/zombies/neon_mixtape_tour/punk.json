@@ -1,0 +1,9 @@
+{
+  "display_name": "Punk Zombie",
+  "max_health": 250,
+  "speed": "hungry",
+  "share": 18,
+  "from": 0.1,
+  "metal": true,
+  "without_metal": ""
+}
