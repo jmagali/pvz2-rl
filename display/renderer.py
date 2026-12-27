@@ -6,6 +6,9 @@ import pygame
 from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
 from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
 from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
+from display.world_themes import theme_of
+from display.zombie_models import BLOCK_MODELS, SPELL_MODELS, ZOMBIE_EFFECTS, ZOMBIE_MODELS
+from display.zombie_models.shared import POSES, SKIN, Look, ordinary
 from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
 
 LAWN_ONE = pygame.Color("#8DB63A")
@@ -74,9 +77,8 @@ REMOVED_MILLISECONDS = 500
 SPEEDS = (1, 2, 3, 4, 10, 25, 50, 100)
 SPEEDS_PER_ROW = 4
 
-# One full walking or chewing movement takes this many seconds, split into this many poses
+# One full walking or chewing movement takes this many seconds
 CYCLE_SECONDS = 0.8
-POSES = 16
 
 # How long a wave on the water takes to move back and forth, in seconds
 WAVE_SECONDS = 3
@@ -184,53 +186,20 @@ def draw_mower(canvas):
         pygame.draw.circle(canvas, "#2E2E2E", (x, 144), 24)
         pygame.draw.circle(canvas, "#C9CED3", (x, 144), 10)
 
-# Colours of the skin, suit and trousers of a zombie, depending on what happened to it
-ZOMBIE_COLOURS = {
-    "normal": ("#B9C4AE", "#6B4A35", "#3E4A66"),
-    "frozen": ("#BFE6F5", "#6E9DB8", "#5A7FA6"),
-    "chilled": ("#A9CBD6", "#5F6F80", "#465F85"),
-    "poisoned": ("#B7A3D0", "#5C4A5E", "#4A3E66"),
-    "charmed": ("#E3A6E8", "#8B4A9C", "#5E3A86")
-}
-
-# A red flag with a brain on it. The zombie holds it behind its head, so that its face stays visible.
-def draw_flag(canvas, skin, swing):
-    pygame.draw.line(canvas, "#8A5624", (142, 136), (142, 12), 9)
-    # The loose end waves up and down
-    end = round(5 * swing)
-    pygame.draw.polygon(canvas, FLAG_COLOUR, [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
-    for x, y, radius in ((158, 34, 9), (169, 29, 10), (180, 35, 9), (169, 41, 9)):
-        pygame.draw.circle(canvas, "#F7B9C4", (x, y + end // 2), radius)
-    pygame.draw.line(canvas, "#C9657B", (169, 24 + end // 2), (169, 46 + end // 2), 3)
-    pygame.draw.line(canvas, skin, (118, 98), (142, 114), 13)
-    pygame.draw.circle(canvas, skin, (142, 114), 10)
-
-# Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
-def draw_zombie(canvas, hat, pose, eating, look=None):
-    skin, suit, trousers = ZOMBIE_COLOURS[look or "normal"]
-    
-    # Goes smoothly from 1 to -1 and back
-    swing = math.cos(2 * math.pi * pose / POSES)
-    stride = 16 if eating else round(24 * swing)
-    for hip, foot in ((88, 100 - stride), (112, 100 + stride)):
-        pygame.draw.line(canvas, trousers, (hip, 130), (foot, 182), 18)
-    
-    pygame.draw.rect(canvas, suit, (72, 84, 56, 62), border_radius=12)
-    # The arms reach forward, and swing while eating
-    pygame.draw.rect(canvas, skin, (34, 103 - round(7 * swing) if eating else 96, 62, 13), border_radius=6)
-    pygame.draw.circle(canvas, skin, (98, 56), 33)
-    draw_eyes(canvas, (80, 58, 13), (108, 58, 13), look=(-1, 0))
-    
-    if hat == "conehead":
-        pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
-    elif hat == "buckethead":
-        pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
-    elif hat == "flag":
-        draw_flag(canvas, skin, swing)
+# What each kind of zombie looks like. The ordinary ones are drawn in the clothes of their world.
+def draw_zombie(canvas, name, look):
+    if name in ZOMBIE_MODELS:
+        ZOMBIE_MODELS[name].draw(canvas, look)
+    else:
+        ordinary(canvas, look, name)
 
 def draw_zombie_head(canvas):
-    pygame.draw.circle(canvas, ZOMBIE_COLOURS["normal"][0], (100, 100), 84)
+    pygame.draw.circle(canvas, SKIN, (100, 100), 84)
     draw_eyes(canvas, (58, 104, 33), (128, 104, 33), look=(-1, 0))
+
+# How big the canvas of a zombie is, in cells
+def zombie_size(name):
+    return getattr(ZOMBIE_MODELS.get(name), "SIZE", 1)
 
 # How big a zombie is after it was shrunk, compared to normal
 SHRUNK = 0.62
@@ -313,17 +282,27 @@ def draw_health_bar(screen, centre_x, y, width, fraction):
     colour = "#5BD75B" if fraction > 0.5 else "#F2B134" if fraction > 0.25 else "#E5483B"
     pygame.draw.rect(screen, colour, bar.inflate(-2, -2), border_radius=3)
 
-def draw_lawn(screen, rows, cols, size):
-    pygame.draw.rect(screen, STRIP_COLOUR, (SIDEBAR_WIDTH, 0, MOWER_STRIP, rows * size))
-    for r in range(rows):
-        for c in range(cols):
-            cell = pygame.Rect(LAWN_LEFT + c * size, r * size, size, size)
-            
-            # To select the colour
-            if (r + c) % 2 == 0:
-                pygame.draw.rect(screen, LAWN_ONE, cell)
-            else:
-                pygame.draw.rect(screen, LAWN_TWO, cell)
+# The empty lawn of a world, with the strip for the lawn mowers. It is only made once per size.
+@lru_cache(maxsize=None)
+def lawn_layer(rows, cols, size, world):
+    theme, lawn = theme_of(world), pygame.Surface((MOWER_STRIP + cols * size, rows * size))
+    tiles, strip = getattr(theme, "TILES", (LAWN_ONE, LAWN_TWO)), pygame.Rect(0, 0, MOWER_STRIP, rows * size)
+    pygame.draw.rect(lawn, getattr(theme, "STRIP", STRIP_COLOUR), strip)
+    if hasattr(theme, "decorate_strip"):
+        theme.decorate_strip(lawn, strip)
+    for row in range(rows):
+        for col in range(cols):
+            tile = pygame.Rect(MOWER_STRIP + col * size, row * size, size, size)
+            pygame.draw.rect(lawn, tiles[(row + col) % 2], tile)
+            if hasattr(theme, "decorate"):
+                # Nothing can go over the edge of its tile
+                lawn.set_clip(tile)
+                theme.decorate(lawn, tile, row, col, random.Random(row * cols + col))
+                lawn.set_clip(None)
+    return lawn
+
+def draw_lawn(screen, rows, cols, size, world=None):
+    screen.blit(lawn_layer(rows, cols, size, world), (SIDEBAR_WIDTH, 0))
 
 # How far the water has come, in columns from the right. Water that comes in reaches its place at the time of the wave,
 # which is when plants are lost, and water that goes out leaves after it.
@@ -621,14 +600,23 @@ def draw_plants(screen, game, size):
         name = game.plant_names[plant.type]
         ice = game.ice.get((plant.row, plant.col))
         if ice is not None:
-            screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
-            # One more crack after every 100 damage
-            screen.blit(ice_model(size, min(int((1 - ice.health / ICE_HEALTH) * 6), 5)), (x, y))
-            draw_on_ice(screen, game, size, plant.row, plant.col)
+            if ice.kind == "ice":
+                screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
+                # One more crack after every 100 damage
+                screen.blit(ice_model(size, min(int((1 - ice.health / ICE_HEALTH) * 6), 5)), (x, y))
+                draw_on_ice(screen, game, size, plant.row, plant.col)
+            else:
+                screen.blit(plant_model(name, size, *details), (x, y))
+                if ice.kind in BLOCK_MODELS:
+                    screen.blit(make_model(BLOCK_MODELS[ice.kind], size, min(int((1 - ice.health / type(ice).health) * 6), 5)), (x, y))
+        elif plant.enchanted and "enchanted" in SPELL_MODELS:
+            screen.blit(make_model(SPELL_MODELS["enchanted"], size), (x, y))
         elif plant.frost:
             screen.blit(frosty_plant_model(name, size, plant.frost, *details), (x, y))
         else:
             screen.blit(plant_model(name, size, *details), (x, y))
+        if plant.lulled and "lulled" in SPELL_MODELS:
+            screen.blit(make_model(SPELL_MODELS["lulled"], size // 2), (x + size // 2, y))
         if game.is_swimming(plant):
             pygame.draw.arc(screen, WAVE_COLOUR, (x + size * 0.14, y + size * 0.82, size * 0.72, size * 0.14), math.pi, 2 * math.pi, max(size // 40, 1))
         
@@ -768,7 +756,7 @@ EFFECTS = {
     "cold_wind": show_cold_wind,
     "warmth": show_warmth,
     "splash": show_splash
-}
+} | ZOMBIE_EFFECTS
 
 # Fire, explosions and other things that only last a moment, over the plants and zombies
 def draw_effects(screen, game, size):
@@ -784,19 +772,17 @@ def draw_effects(screen, game, size):
 def projectile_x(projectile, progress):
     return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
 
-def zombie_x(game, zombie, progress):
-    if zombie.blown:
-        # The edge of the lawn stops it
-        return zombie.x - (zombie.wind * TICK_SECONDS * (1 - progress) if zombie.x < game.cols else 0)
-    if zombie.eating or zombie.frozen or zombie.stunned or zombie.rising:
-        return zombie.x
-    speed = game.zombie_types[zombie.name]["speed"]
-    if zombie.chilled or zombie.slowed:
-        speed /= 2
-    # The ones on our side walk to the right
-    return zombie.x + (-speed if zombie.charmed else speed) * TICK_SECONDS * (1 - progress)
+def zombie_x(zombie, progress):
+    return zombie.x if zombie.came_from is None else zombie.came_from + (zombie.x - zombie.came_from) * progress
 
-def zombie_look(zombie):
+# Where a zombie is that flies through the air: x, and the row, which is less the higher it is
+def flight_position(zombie, progress):
+    flight = zombie.flight
+    done = min(max(1 - (flight.ticks + 1 - progress) / flight.total, 0), 1)
+    x, row = (start + (end - start) * done for start, end in zip(flight.start, (zombie.x, zombie.row)))
+    return x, row - flight.height * 4 * done * (1 - done)
+
+def zombie_tint(zombie):
     if zombie.frozen:
         return "frozen"
     if zombie.charmed:
@@ -834,19 +820,37 @@ def draw_zombies(screen, game, size, progress):
     seconds = game.seconds - (1 - progress) * TICK_SECONDS
     pose = int(seconds / CYCLE_SECONDS * POSES) % POSES
     for zombie in sorted(game.zombies + game.allies, key=lambda z: z.row):
+        x, row = flight_position(zombie, progress) if zombie.flight else (zombie_x(zombie, progress), zombie.row)
         # Line the middle of the model up with the middle of the zombie's body
-        centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
+        centre_x = LAWN_LEFT + round((x + ZOMBIE_WIDTH / 2) * size)
         # Zombies that were shrunk still stand at the bottom of their row
-        height = round(size * SHRUNK) if zombie.weakness > 1 else size
-        y = (zombie.row + 1) * size - height
+        height = round(size * zombie_size(zombie.name) * (SHRUNK if zombie.weakness > 1 else 1))
+        y = round((row + 1) * size) - height
+        if zombie.flying:
+            shadow = pygame.Surface((size, size), pygame.SRCALPHA)
+            pygame.draw.ellipse(shadow, (0, 0, 0, 70), (size * 0.22, size * 0.86, size * 0.56, size * 0.1))
+            screen.blit(shadow, (centre_x - size // 2, zombie.row * size))
+            y -= round(size * getattr(ZOMBIE_MODELS.get(zombie.name), "HOVER", 0.3))
         still = zombie.frozen or zombie.stunned or zombie.blown or zombie.rising
-        model = make_model(draw_zombie, height, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
+        rule = game.zombie_types[zombie.name]["look"]
+        # Zombies that come in two versions take turns by where they were made in the computer, which is as good as random
+        look = Look(0 if still else pose, zombie.eating, zombie_tint(zombie), rule(game, zombie) if rule else 0, game.world, id(zombie) // 64 % 2)
+        model = make_model(draw_zombie, height, zombie.name, look)
+        if zombie.submerged:
+            # Only a ripple and the top of its head are above the water
+            screen.blit(model, (centre_x - height // 2, y + round(height * 0.62)), (0, 0, height, round(height * 0.3)))
+            pygame.draw.arc(screen, WAVE_COLOUR, (centre_x - size * 0.3, (zombie.row + 0.86) * size, size * 0.6, size * 0.12), math.pi, 2 * math.pi, max(size // 40, 1))
+            continue
         if zombie.charmed:
             model = pygame.transform.flip(model, True, False)
+        if zombie.shielded:
+            ring = pygame.Rect(0, 0, round(height * 0.9), height)
+            ring.center = (centre_x, y + height // 2)
+            pygame.draw.ellipse(screen, "#FF9BE8", ring, max(size // 30, 2))
         risen = 1 - (zombie.rising + 1 - progress) * TICK_SECONDS / RISE_SECONDS if zombie.rising else 1
         # In water it stands deeper, and its legs can't be seen. It walks in and out of it slowly.
         under = min(max((centre_x - LAWN_LEFT) / size - game.cols + shoreline(game, progress), 0) * 2, 1)
-        if under:
+        if under and not zombie.flying and not zombie.flight:
             deep = round(WATER_DEPTH * height * under)
             y += deep
             screen.blit(model, (centre_x - height // 2, y), (0, 0, height, round(height * 0.92) - deep))
@@ -997,7 +1001,7 @@ def draw_upcoming_zombies(screen, game, space):
     draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(x, space.centery))
     x += 210
     for name in names:
-        model = make_model(draw_zombie, size, name, 0, False, False)
+        model = make_model(draw_zombie, size, name, Look(world=game.world))
         screen.blit(model, model.get_rect(midleft=(x, space.centery)))
         draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + size - 4, space.centery))
         x += step
@@ -1121,7 +1125,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     if game.status != PLAYING:
         progress = 1.0
     
-    draw_lawn(screen, game.rows, game.cols, size)
+    draw_lawn(screen, game.rows, game.cols, size, game.world)
     draw_pieces(screen, game, size, progress)
     draw_removed(screen, size, removed)
     draw_progress(screen, game, size)

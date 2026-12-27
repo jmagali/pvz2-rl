@@ -47,6 +47,7 @@ BACKGROUND = pygame.Color("#2B1B0D")
 # in renderer.py, except for the lawn mowers, which have a fixed size there.
 def draw_game(canvas, game, size, lawn):
     canvas.blit(lawn, (0, 0))
+    renderer.draw_lawn(canvas, game.rows, game.cols, size, game.world)
     renderer.draw_pieces(canvas, game, size, 1)
     if game.status == PLAYING:
         renderer.draw_suns(canvas, game, size, 1)
@@ -171,6 +172,7 @@ class TrainingWindow:
         width, height = self.screen.get_size()
         # Drawings are kept for every size, and the old sizes are not needed anymore
         renderer.make_model.cache_clear()
+        renderer.lawn_layer.cache_clear()
         
         number = len(self.games.envs)
         self.cell, self.columns = 0, 1
