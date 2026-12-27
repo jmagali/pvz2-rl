@@ -1,1 +1,13 @@
-{}
+{
+  "sunshroom": {
+    "display_name": "Sun-shroom",
+    "sun_cost": 25,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "sun_amount": 25,
+    "sun_interval": 34,
+    "grow_times": [18, 72],
+    "grown_sun_amounts": [50, 75],
+    "night": true
+  }
+}
