@@ -55,6 +55,7 @@ PLANT_DEFAULTS = {
     "night": False,         # Whether it belongs to the night, like mushrooms
     "blocks_zombies": True,
     "tall": False,          # Whether zombies can't fly, jump or swing over it
+    "sturdy": False,        # Whether it survives a blow of a Gargantuar, as long as it has more health than that takes
     "spiky": 0              # How many barrels or other things that roll over it break before it breaks itself
 }
 
@@ -761,7 +762,7 @@ class Game:
             if stats["meets"] and stats["meets"](self, zombie, plant, time):
                 return
             if stats["smash"]:
-                self._smash(zombie, plant, time)
+                self.smash(zombie, plant, time)
                 return
             if self.eat(zombie, plant, time):
                 return
@@ -790,16 +791,24 @@ class Game:
         return True
     
     # Lifts its arms and then hits the plant hard, over and over. "swing" counts the time since the last blow.
-    def _smash(self, zombie, plant, time):
+    def smash(self, zombie, plant, time):
         stats = self.zombie_types[zombie.name]
         zombie.eating = True
         zombie.swing += time
         if zombie.swing >= stats["smash_time"] - TICK_SECONDS / 2:
             zombie.swing = 0
             self.show("shockwave", plant.col, plant.row, 1, 1, 0.3)
-            # Spikerock lasts for a few blows, although it has little health
-            spiky = self.plant_types[plant.type]["spiky"]
-            self.hurt_plant(plant, plant.max_health / spiky if spiky else stats["smash"] * zombie.bite)
+            self.pound(plant, stats["smash"] * zombie.bite)
+    
+    # One blow destroys any plant, apart from a sturdy one and Spikerock. What holds the plant takes it first. Returns whether
+    # the plant is gone.
+    def pound(self, plant, damage):
+        rules = self.plant_types[plant.type]
+        if rules["spiky"]:
+            damage = plant.max_health / rules["spiky"]
+        elif not rules["sturdy"]:
+            damage = max(damage, plant.health)
+        return self.hurt_plant(plant, damage)
     
     # Shoots along a row from x, to the right or with direction -1 to the left. Returns the projectiles, so that rules can
     # still change them.

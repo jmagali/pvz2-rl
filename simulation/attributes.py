@@ -41,7 +41,7 @@ ZOMBIE_DEFAULTS = {
     "counts": True,             # Whether it has to be gone to win the level. Only matters for things.
     "under_lobs": False,        # Whether lobbed shots fly over it if there is something else to hit
     "flying": None,             # "low" is over plants that zombies walk over anyway, "high" is over all but tall plants
-    "smash": None,              # Damage of one blow, for zombies that smash plants instead of eating them
+    "smash": None,              # Damage of one blow to sturdy plants and zombies, for those that smash plants instead of eating them
     "smash_time": 1.5,          # How long it takes to lift its arms for that. A guess.
     "deaf": False               # Whether the music of Neon Mixtape Tour doesn't change its speed
 }
