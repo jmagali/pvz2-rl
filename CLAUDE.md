@@ -95,7 +95,7 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 ## How the environment is set up
 
 - The lawn is 5 rows by 9 columns. There are 83 plants and 7 seed slots (`SEED_SLOTS` in `game.py`).
-- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. Perfume-shroom can only be brought to levels with dinosaurs, and only be planted in the row of one. The AI can't bring plants with `manual`, which are Coconut Cannon, Magnifying Grass and Banana Launcher: a person fires them by clicking (`Game.fire`), and the AI has no action for that.
+- A level starts with choosing plants (`CHOOSING` in `Game.status`). No game time passes until then. The AI picks one plant per step and always fills every slot. It can see which zombies are coming. Perfume-shroom can only be brought to levels with dinosaurs, and only be planted in the row of one. Plants with `manual`, which are Coconut Cannon, Magnifying Grass and Banana Launcher, only shoot when a person clicks them or the AI makes that move (`Game.fire`). The AI can only do it when there is something to hit.
 - Random levels go through the 11 worlds in order (`LEVEL_WORLDS`), so each one comes equally often in training, in the tests and in the window. `reset(seed=5)` starts with world number `5 % 11`. A level has only the zombies and the special features of its world. `world` in a level says which one it is.
 - Adding a zombie means adding its file in `attributes/zombies/<world>/`, and if needed one with the same name in `simulation/zombie_rules/`, `display/zombie_models/` and `checks/zombie_abilities/`. Nothing else has to change. Deleting those files takes it out again, which `git revert` of its commit does. The files of others must keep working then: `add_zombie` returns None for a zombie that doesn't exist.
 - `share` in the stats of a zombie says how common it is in its world, `from` how far a level has to be before it can come, `most` how many one wave can have and `group` how many come together in one row. A zombie with a share of 0 only comes out of something else, such as an imp or a barrel. Each level has 2 to 7 kinds of special zombies. Their total number of zombies is the same as before there were special ones.
@@ -111,9 +111,9 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - In a Last Stand, the status is `PLANNING` between choosing and playing. Time stands still, and the AI can only plant or send for the zombies.
 - Left out on purpose: Zombosses, and levels that are games of their own, such as Sun Bombs, Vasebreaker and Beghouled.
 - All levels in Dark Ages are at night (`"night"` in the level). No sun falls from the sky then, and plants that make sun can only come if they belong to the night (`"night": true` in their stats, such as Sun-shroom). The AI sees whether it is night.
-- Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, but the AI can't.
-- An action is one number from 0 to 3954. 0 waits. 1 to 3870 go through every cell, with 86 choices each: remove the plant, place plant number `choice - 1`, and as the last two, give it plant food or move the minecart of its rail there. The next 83 choose a plant to bring, and only work before the level starts. The last one sends for the zombies in a Last Stand. `decode_action` turns a number into `(row, column, choice)`.
-- `action_masks()` says which actions are allowed. The model never picks the others. Digging up plants is ruled out for the AI (`AI_CAN_DIG` in `environment.py`), because some runs learned to dig up everything.
+- Each row has a lawn mower. It starts when a zombie passes the left edge, and clears the row once. The next zombie to get through there loses the level. People can send one off at any time, and the AI when there is a zombie in that row.
+- An action is one number from 0 to 4049. 0 waits. 1 to 3960 go through every cell, with 88 choices each: remove the plant, place plant number `choice - 1`, and as the last four, fire the plant there, aim a Banana Launcher at the cell, give plant food or move the minecart of its rail there. The next 83 choose a plant to bring, and only work before the level starts. The next 5 send off the lawn mower of a row. The last one sends for the zombies in a Last Stand. `decode_action` turns a number into `(row, column, choice)`.
+- `action_masks()` says which actions are allowed. The model never picks the others. The AI may only dig up a plant when it can put another kind of plant there right away, and then has to plant something before it can dig again (`diggable` in `environment.py`), because some runs learned to dig up everything. Set `AI_CAN_DIG` to `False` there to compare runs without digging.
 - A training round is 256 steps in each of 48 games (`GAMES` in `ppo.py`).
 - The reward is the share of the level's total zombie health removed, plus 1 for winning or minus 1 for losing. Zombies getting closer to the house also cost reward, which killing them gives back (`threat` in `environment.py`). This only gives earlier feedback and doesn't change which strategy is best, as long as `DISCOUNT` is the same there and in `ppo.py`. A level is cut off (`truncated`) after 1,200 steps.
 - Observations are scaled to between 0 and 1. The last axis of `plant_position_grid` is the plant number.
@@ -171,7 +171,7 @@ The details are in the `TODO` comments in `simulation/environment.py`. When one 
    - [x] Plant food, for the AI and for a person.
    - [x] The special tiles of each world, ambushes, dinosaurs, and portals in Modern Day.
    - [x] Special levels: conveyor belts, Last Stand, given plants, limits and extra goals.
-   - [ ] Letting the AI send off lawn mowers and fire the plants that need a click.
+   - [x] Letting the AI send off lawn mowers, fire the plants that need a click, and dig to swap plants.
 
 ## Training machine
 
