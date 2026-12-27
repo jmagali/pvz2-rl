@@ -16,6 +16,16 @@ def split_pea_act(game, plant):
         game.shoot(plant, plant.row, x, direction=-1, projectiles=stats["projectiles_back"])
     plant.timer = to_ticks(stats["attack_interval"])
 
+# The first zombie that bites it dies, and its gas stuns the ones around it
+def chili_bean_bitten(game, plant, zombie):
+    stats = game.plant_types[plant.type]
+    game.damage(zombie, zombie.health)
+    for other in game.zombies_in_area(plant.row, plant.col, *stats["area"]):
+        game.stun(other, stats["stun_time"])
+    game.show_area("gas", plant.row, plant.col, *stats["area"])
+    game.lose(plant)
+
 RULES = {
-    "splitpea": {"act": split_pea_act}
+    "splitpea": {"act": split_pea_act},
+    "chilibean": {"bitten": chili_bean_bitten}
 }

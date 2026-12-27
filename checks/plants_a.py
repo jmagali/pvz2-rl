@@ -103,3 +103,22 @@ for x, speeds in ((6, [1.5]), (1, [-1.5, -1.5])):
     put(g, 0, 4, "splitpea")
     g.tick()
     ok(f"Split Pea: only shoots to the side of the zombie {speeds}", [p.speed for p in g.projectiles] == speeds)
+
+# ---- Chili Bean ----
+g = new(still(0, 6))
+p = put(g, 0, 4, "chilibean")
+run(g, 5)
+ok("Chili Bean: does nothing by itself", g.grid[0][4] is p and not g.projectiles and not g.effects)
+biter, same, around, outside, below = walking(1, 4.99), still(1, 4.8), walking(0, 5.95), walking(1, 6.3), walking(3, 5)
+same.stunned = 0
+same.x = 5.2
+g = new(biter, same, around, outside, below)
+put(g, 1, 4, "chilibean")
+run(g, 0.1)
+ok("Chili Bean: the zombie that bites it dies, and it is used up", biter not in g.zombies and biter.health <= 0 and g.grid[1][4] is None)
+ok("Chili Bean: gas stuns the others in 3 x 3, without damage", same.stunned > 0 and around.stunned > 0 and outside.stunned == below.stunned == 0 and len(g.zombies) == 4 and lost(same) == lost(around) == 0)
+x = around.x
+run(g, 7.4)
+held = around.x == x
+run(g, 0.2)
+ok("Chili Bean: for 7.5 s", held and around.x < x)
