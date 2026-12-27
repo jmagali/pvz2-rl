@@ -29,6 +29,15 @@ CARD_TOP = 68
 CARD_HEIGHT = 50
 CARD_GAP = 4
 
+# Below the lawn, with the bar that shows how far the level is
+PROGRESS_STRIP = 48
+PROGRESS_WIDTH = 0.6        # As a share of the lawn
+PROGRESS_THICKNESS = 16
+PROGRESS_COLOUR = pygame.Color("#A8D63A")
+FLAG_COLOUR = pygame.Color("#D8362A")
+# How long a flag takes to go up when its wave comes, in seconds of game time
+FLAG_SECONDS = 0.5
+
 # Stands for the shovel when a person picks it up instead of a plant
 SHOVEL = "shovel"
 
@@ -115,7 +124,7 @@ def draw_flag(canvas, skin, swing):
     pygame.draw.line(canvas, "#8A5624", (142, 136), (142, 12), 9)
     # The loose end waves up and down
     end = round(5 * swing)
-    pygame.draw.polygon(canvas, "#D8362A", [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
+    pygame.draw.polygon(canvas, FLAG_COLOUR, [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
     for x, y, radius in ((158, 34, 9), (169, 29, 10), (180, 35, 9), (169, 41, 9)):
         pygame.draw.circle(canvas, "#F7B9C4", (x, y + end // 2), radius)
     pygame.draw.line(canvas, "#C9657B", (169, 24 + end // 2), (169, 46 + end // 2), 3)
@@ -144,6 +153,10 @@ def draw_zombie(canvas, hat, pose, eating, look=None):
         pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
     elif hat == "flag":
         draw_flag(canvas, skin, swing)
+
+def draw_zombie_head(canvas):
+    pygame.draw.circle(canvas, ZOMBIE_COLOURS["normal"][0], (100, 100), 84)
+    draw_eyes(canvas, (58, 104, 33), (128, 104, 33), look=(-1, 0))
 
 # How high lobbed projectiles fly, in cells
 LOB_HEIGHT = 0.9
@@ -198,6 +211,42 @@ def draw_lawn(screen, rows, cols, size):
                 pygame.draw.rect(screen, LAWN_ONE, cell)
             else:
                 pygame.draw.rect(screen, LAWN_TWO, cell)
+
+def window_size(rows, cols, size):
+    return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
+
+def progress_bar(game, size):
+    bar = pygame.Rect(0, 0, round(game.cols * size * PROGRESS_WIDTH), PROGRESS_THICKNESS)
+    bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
+    return bar
+
+# Fills from right to left, the way the zombies walk. The notches are waves, and the flags are the waves that have one.
+def draw_progress(screen, game, size):
+    top = game.rows * size
+    pygame.draw.rect(screen, SIDEBAR_COLOUR, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, PROGRESS_STRIP))
+    pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, BOX_OUTLINE))
+    # The level hasn't started yet, and this is where the button to start it is
+    if game.status == CHOOSING:
+        return
+    
+    bar = progress_bar(game, size)
+    draw_box(screen, SLOT_COLOUR, bar.inflate(2 * BOX_OUTLINE, 2 * BOX_OUTLINE))
+    front = bar.right - round(bar.width * game.progress)
+    pygame.draw.rect(screen, PROGRESS_COLOUR, (front, bar.top, bar.right - front, bar.height))
+    places = [bar.right - round(bar.width * (i + 1) / len(game.waves)) for i in range(len(game.waves))]
+    for x in places[:-1]:
+        pygame.draw.line(screen, BLACK, (x, bar.bottom - 5), (x, bar.bottom - 1))
+    
+    for wave, x in zip(game.waves, places):
+        if wave["flag"]:
+            raised = min(max((game.seconds - wave["time"]) / FLAG_SECONDS, 0), 1)
+            y = bar.top - 4 - round(12 * raised)
+            pygame.draw.line(screen, BLACK, (x, y - 1), (x, bar.bottom), 3)
+            cloth = [(x + 1, y), (x + 23, y + 7), (x + 1, y + 14)]
+            pygame.draw.polygon(screen, FLAG_COLOUR, cloth)
+            pygame.draw.polygon(screen, BLACK, cloth, 2)
+    head = make_model(draw_zombie_head, 34)
+    screen.blit(head, head.get_rect(center=(front, bar.centery)))
 
 def speed_buttons(screen):
     width = (SIDEBAR_WIDTH - 16) // SPEEDS_PER_ROW
@@ -653,6 +702,7 @@ def human_renderer(screen, game, size, controls, removed, real_seconds, progress
     draw_zombies(screen, game, size, progress)
     draw_effects(screen, game, size)
     draw_removed(screen, size, removed)
+    draw_progress(screen, game, size)
     draw_sidebar(screen, game, controls, real_seconds)
     if game.status == PLAYING:
         draw_selected(screen, game, size, controls.selected)
