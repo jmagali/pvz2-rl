@@ -200,3 +200,13 @@ g = new(still(0, 5), still(4, 5), still(2, 0.5))
 put(g, 2, 2, "lightningreed")
 g.tick()
 ok("Lightning Reed: waits for a zombie ahead in its own lane or the ones next to it", not g.effects and all(lost(z) == 0 for z in g.zombies))
+
+# ---- Melon-pult ----
+middle, side, corner, far, below = still(1, 5), still(1, 5.8), still(0, 4.2), still(1, 7.1), still(3, 5)
+g = new(middle, side, corner, far, below)
+put(g, 1, 0, "melonpult")
+hits = hit_times(g, middle, 9)
+ok(f"Melon-pult: 80 every 2.9 s {hits}", [hit for _, hit in hits][:2] == [80, 80] and set(gaps(hits)) == {2.9})
+shots = len(hits)
+ok("Melon-pult: 40 to the others in 3 x 3", [lost(z) for z in (side, corner, far, below)] == [40 * shots, 40 * shots, 0, 0])
+ok("Melon-pult: does not chill", side.chilled == middle.chilled == 0)

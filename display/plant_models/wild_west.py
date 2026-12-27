@@ -1,6 +1,6 @@
 """Drawings of the plants from Wild West."""
 import pygame
-from display.plant_models.shared import LEAF, PEA_GREEN, draw_eyes, draw_pea_head, draw_stem
+from display.plant_models.shared import LEAF, PEA_GREEN, draw_eyes, draw_pea_head, draw_pult_arm, draw_stem
 
 # The second head looks to the left
 def draw_split_pea(canvas):
@@ -39,9 +39,33 @@ def draw_lightning_reed(canvas):
     pygame.draw.polygon(canvas, "#FFE45C", [(108, 16), (86, 44), (101, 44), (92, 66), (118, 36), (103, 36)])
     draw_eyes(canvas, (83, 92, 15), (117, 92, 15), look=(1, 0))
 
+# A melon with stripes from top to bottom, inside this box
+def draw_melon(canvas, box, rind, stripes):
+    x, y, width, height = box
+    pygame.draw.ellipse(canvas, rind, box)
+    for part in (0.36, 0.72):
+        stripe = pygame.Rect(0, 0, width * part, height)
+        stripe.center = (x + width / 2, y + height / 2)
+        pygame.draw.ellipse(canvas, stripes, stripe, 7)
+    pygame.draw.line(canvas, stripes, (x + width / 2, y + 3), (x + width / 2, y + height - 4), 7)
+
+def draw_melon_pult(canvas):
+    draw_pult_arm(canvas, "#6DB53C")
+    pygame.draw.ellipse(canvas, LEAF, (42, 158, 132, 24))
+    draw_melon(canvas, (48, 66, 128, 108), "#7CC246", "#3D7F2C")
+    draw_eyes(canvas, (100, 108, 16), (136, 108, 16), look=(1, 0))
+
 MODELS = {
     "splitpea": draw_split_pea,
     "chilibean": draw_chili_bean,
     "peapod": draw_pea_pod,
-    "lightningreed": draw_lightning_reed
+    "lightningreed": draw_lightning_reed,
+    "melonpult": draw_melon_pult
+}
+
+def draw_melon_shot(canvas):
+    draw_melon(canvas, (12, 34, 176, 132), "#7CC246", "#3D7F2C")
+
+SHOTS = {
+    "melonpult": (draw_melon_shot, 0.36, True)
 }

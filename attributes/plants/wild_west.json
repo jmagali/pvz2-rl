@@ -46,5 +46,19 @@
     "rows_each_side": 1,
     "max_targets": 3,
     "arc_reach": 2
+  },
+  "melonpult": {
+    "display_name": "Melon-pult",
+    "sun_cost": 325,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 80,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "splash_damage": 40,
+    "effect": "shockwave"
   }
 }
