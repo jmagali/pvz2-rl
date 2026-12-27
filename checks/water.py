@@ -64,6 +64,7 @@ g=G(); g.chosen=[N['intensivecarrot']]; g.sun=9999; g.put(0,7,N['lilypad']); nut
 z=B(0,4.5); g=G(z); g.sun=9999; g.place(0,4,N['lilypad']); run(g,2); ok('zombies walk over one on dry sand',not z.eating and g.pads[0][4].health==300 and z.x<4.5)
 g=T(); g.sun=9999; g.place(0,4,N['lilypad']); p=put(g,0,4,'peashooter'); run(g,20.5); ok('a plant on a pad stays when the water comes and goes',g.grid[0][4] is p and g.pads[0][4] is not None)
 z=B(0,7.5); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); put(g,0,7,'lavaguava'); g.tick(); ok('Lava Guava on a pad: 200 damage, no lava, and the pad stays',z.health==1090 and not g.ground and g.grid[0][7] is None and g.pads[0][7] is not None)
+g=G(); g.put(0,7,N['lilypad']); put(g,0,7,'goldleaf'); g.sun=0; run(g,1); a=g.sun; g.sun=125; g.recharge=[0]*len(N); g.place(0,7,N['guacodile']); run(g,.1); ok('Gold Leaf works on a pad: 50 sun for the next plant on it, and none for the pad',a==0 and g.has_patch('gold',0,7) and g.sun==50)
 z=B(0,7.5,h=50); g=G(z); g.sun=9999; g.put(0,7,N['lilypad']); g.shoot(g.put(0,5,N['sporeshroom']),0,5.5); g.plants[0].timer=999; run(g,2); ok('Spore-shroom grows on an empty pad',not g.zombies and g.grid[0][7] is not None)
 g=Game(5,9,np.random.default_rng(0)); ok('nobody can bring it to a level without water',not g.choose(N['lilypad']))
 
