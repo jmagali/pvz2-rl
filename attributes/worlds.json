@@ -3,6 +3,7 @@
     "display_name": "Ancient Egypt",
     "mix": { "basic": 35, "conehead": 15, "buckethead": 6 },
     "food": 0.30,
+    "elements": { "sandstorm": 0.66 },
     "graves": 1.0
   },
   "pirate_seas": {
@@ -37,6 +38,7 @@
     "display_name": "Frostbite Caves",
     "mix": { "basic": 36, "conehead": 21, "buckethead": 10 },
     "food": 0.30,
+    "elements": { "snowstorm": 0.45 },
     "wind": true,
     "zombies": {
       "basic": {
