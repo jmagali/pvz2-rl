@@ -242,3 +242,13 @@ ok(f"Winter Melon: half speed for 10 s ({slow:.2f} cells, then {x - z.x:.2f} in 
 z.chilled = 50
 g.damage(z, 1, thaws=True)
 ok("Winter Melon: fire ends the chill", z.chilled == 0)
+
+# ---- Laser Bean ----
+ahead = [still(2, x) for x in (3.2, 5, 7.5, 9)]
+others = [still(2, 0.5), still(1, 5), still(3, 5)]
+g = new(*ahead, *others)
+put(g, 2, 2, "laserbean")
+g.tick()
+ok("Laser Bean: 40 at once to every zombie ahead in its lane, up to the edge", [lost(z) for z in ahead] == [40] * 4 and not g.projectiles and [e.kind for e in g.effects] == ["beam"])
+hits = hit_times(g, ahead[0], 6)
+ok(f"Laser Bean: every 2.8 s {hits}, and never the others", hits == [(2.8, 40), (5.6, 40)] and all(lost(z) == 0 for z in others))
