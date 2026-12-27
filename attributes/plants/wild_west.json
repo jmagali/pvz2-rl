@@ -1,1 +1,15 @@
-{}
+{
+  "splitpea": {
+    "display_name": "Split Pea",
+    "sun_cost": 125,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 20,
+    "attack_interval": 1.4,
+    "projectile_speed": 1.5,
+    "projectiles": 1,
+    "projectiles_back": 2,
+    "range": "lane",
+    "target": "first_zombie_in_lane"
+  }
+}
