@@ -1,0 +1,8 @@
+{
+  "display_name": "Seagull Zombie",
+  "max_health": 270,
+  "speed": "speedy",
+  "share": 28,
+  "from": 0.15,
+  "flying": "low"
+}
