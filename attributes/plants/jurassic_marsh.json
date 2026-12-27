@@ -14,6 +14,7 @@
     "stun_time": 0.5
   },
   "primalwallnut": {
+    "sturdy": true,
     "display_name": "Primal Wall-nut",
     "sun_cost": 75,
     "seed_recharge_time": 5,

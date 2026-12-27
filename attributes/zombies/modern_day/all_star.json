@@ -1,0 +1,8 @@
+{
+  "display_name": "All-Star Zombie",
+  "max_health": 1100,
+  "speed": "stiff",
+  "share": 3,
+  "from": 0.4,
+  "most": 2
+}

@@ -1,0 +1,8 @@
+{
+  "display_name": "Fisherman Zombie",
+  "max_health": 1000,
+  "share": 3,
+  "from": 0.4,
+  "most": 1,
+  "immune": ["push", "lane"]
+}

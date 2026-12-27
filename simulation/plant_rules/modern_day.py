@@ -74,7 +74,7 @@ def dusk_lobber_act(game, plant):
 def grimrose_act(game, plant):
     stats = game.plant_types[plant.type]
     most = stats["max_count"] if has_power(game, plant) else 1
-    row = game.zombies_between(plant.row, 0, game.cols)
+    row = [zombie for zombie in game.zombies_between(plant.row, 0, game.cols) if not game.zombie_types[zombie.name]["thing"]]
     if row and plant.count < most:
         target = max(row, key=lambda zombie: (zombie.health, -zombie.x))
         game.show("shockwave", target.x - 0.2, plant.row, 1, 1)

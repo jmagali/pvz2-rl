@@ -3,7 +3,8 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from simulation.game import CHOOSING, Game, LOST, PLAYING, WON, load_attributes
-from simulation.levels import NIGHT_SHARE
+from simulation.attributes import LEVEL_WORLDS, SHARED
+from simulation.levels import JAMS
 from simulation.pieces import FROST_STAGES, GRAVE_HEALTH, GROUND, ICE_HEALTH, TICKS_PER_SECOND, to_ticks
 
 # Game time that passes in each step, in ticks (0.5 seconds)
@@ -11,7 +12,8 @@ TICKS_PER_STEP = TICKS_PER_SECOND // 2
 
 # Observations are divided by these, so that they end up between 0 and 1
 MAX_SUN = 1000
-MAX_ZOMBIE_HEALTH = 2500
+MAX_ZOMBIE_HEALTH = 5400    # The strongest one, a Jurassic Gargantuar
+MAX_ZOMBIE_SPEED = 2        # In cells per second
 MAX_WAITING = 80            # Zombies of one type that still have to spawn
 MAX_SKY_SUN = 10            # Sun that falls from the sky per second
 MAX_WAVE_WAIT = 35          # Seconds until the next wave, the longest that random levels have
@@ -34,12 +36,12 @@ AI_CAN_DIG = False
 WAIT = 0
 
 class training_environemnt(gym.Env):
-    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1", night_share: float = NIGHT_SHARE):
+    def __init__(self, rows: int = 5, cols: int = 9, level: str = "level_1"):
         super().__init__()
-        # A name from levels.json, or RANDOM_LEVEL for a different level every game
+        # A name from levels.json, a world for random levels in it, or RANDOM_LEVEL for random levels that go from world to world
         self.level = level
-        # How many of the random levels are at night. Only training changes it.
-        self.night_share = night_share
+        # Which one of LEVEL_WORLDS the next random level is in
+        self.next_world = 0
         
         # Constants
         self.rows = rows
@@ -48,7 +50,9 @@ class training_environemnt(gym.Env):
         self.number_of_plants = len(load_attributes("plants"))
         # Plants that have to be clicked to shoot, which the AI has no move for
         self.manual_plants = [i for i, stats in enumerate(load_attributes("plants").values()) if stats.get("manual")]
-        self.zombie_numbers = {name: i for i, name in enumerate(load_attributes("zombies"))}
+        # The zombies that levels are made of. The others only come out of something, such as imps and barrels.
+        waves_have = [name for name, stats in load_attributes("zombies").items() if stats["world"] == SHARED or stats["share"] > 0]
+        self.zombie_numbers = {name: i for i, name in enumerate(waves_have)}
         
         # TODO: Later, add plant food (max 10?) to the observations
         # TODO: Later, add placing plant food and releasing lawn mowers to the actions, and firing the Coconut Cannon
@@ -76,12 +80,22 @@ class training_environemnt(gym.Env):
             # Tiles that are under water now, and all the tiles that the tide can reach
             "water_grid": box(self.rows, self.cols),
             "tide_grid": box(self.rows, self.cols),
-            # Total health of the zombies in each cell
+            # Total health of the zombies in each cell. This is the square root of their share of MAX_ZOMBIE_HEALTH, so that the
+            # difference between weak ones can be seen as well.
             "zombie_health_grid": box(self.rows, self.cols),
             "zombie_eating_grid": box(self.rows, self.cols),
             # Zombies that can't move because of ice, a stun or still rising from a grave, and zombies at half speed
             "zombie_held_grid": box(self.rows, self.cols),
             "zombie_slowed_grid": box(self.rows, self.cols),
+            # How fast the fastest one in the cell is
+            "zombie_speed_grid": box(self.rows, self.cols),
+            # What the zombies there can do: fly over plants, dive below straight shots, stop or send back shots, and do something
+            # else to plants than eating them, such as smashing, burning or pushing. The last one is for things like barrels.
+            "zombie_flying_grid": box(self.rows, self.cols),
+            "zombie_submerged_grid": box(self.rows, self.cols),
+            "zombie_guard_grid": box(self.rows, self.cols),
+            "zombie_crush_grid": box(self.rows, self.cols),
+            "zombie_thing_grid": box(self.rows, self.cols),
             # Total health of the zombies that fight on our side
             "ally_health_grid": box(self.rows, self.cols),
             # How far the closest zombie in each row is from the house, 1 if there is none
@@ -91,7 +105,7 @@ class training_environemnt(gym.Env):
             # 1 for each row that a cold wind is about to hit
             "windy_rows": box(self.rows),
             # How many zombies of each type still have to spawn, which also helps to choose plants
-            "zombies_waiting": box(len(load_attributes("zombies"))),
+            "zombies_waiting": box(len(self.zombie_numbers)),
             # What the bar below the lawn shows a person: how far the level is, how long the next wave takes to come, whether
             # that one has a flag, and how much further the bar has to go to the next flag. Without a next one, both waits are 1.
             "level_progress": box(1),
@@ -99,6 +113,9 @@ class training_environemnt(gym.Env):
             "next_wave_flag": box(1),
             "next_flag": box(1),
             "sky_sun": box(1),
+            # Which world the level is in, and which music is playing in Neon Mixtape Tour
+            "world": box(len(LEVEL_WORLDS)),
+            "jam": box(len(JAMS)),
             "night": box(1),
             # Whether it is a level with cold winds
             "cold": box(1),
@@ -152,6 +169,10 @@ class training_environemnt(gym.Env):
         obs["sun"][0] = game.sun / MAX_SUN
         obs["game_time"][0] = game.ticks / to_ticks(game.spawns[-1]["time"])
         obs["sky_sun"][0] = game.level["sky_sun_amount"] / game.level["sky_sun_interval"] / MAX_SKY_SUN
+        if game.world in LEVEL_WORLDS:
+            obs["world"][LEVEL_WORLDS.index(game.world)] = 1
+        if game.jam:
+            obs["jam"][JAMS.index(game.jam)] = 1
         obs["night"][0] = "night" in game.level
         obs["cold"][0] = "wind" in game.level
         obs["windy_rows"][list(game.windy_rows)] = 1
@@ -191,20 +212,31 @@ class training_environemnt(gym.Env):
         obs["tide_grid"][:, self.cols - game.tide_line:] = 1
         
         obs["zombie_front"][:] = 1
+        speeds = obs["zombie_speed_grid"]
         for zombie in game.zombies:
-            col = min(max(int(zombie.x), 0), self.cols - 1)
+            col, stats = min(max(int(zombie.x), 0), self.cols - 1), game.zombie_types[zombie.name]
             obs["zombie_health_grid"][zombie.row, col] += zombie.health / MAX_ZOMBIE_HEALTH
+            speeds[zombie.row, col] = max(speeds[zombie.row, col], game.speed_of(zombie) / MAX_ZOMBIE_SPEED)
+            for name, has_it in (
+                ("flying", zombie.flying or zombie.flight), ("submerged", zombie.submerged), ("thing", stats["thing"]),
+                ("guard", stats["struck"] or stats["covers"] or zombie.shielded), ("crush", stats["smash"] or stats["meets"] or zombie.load)
+            ):
+                if has_it:
+                    obs[f"zombie_{name}_grid"][zombie.row, col] = 1
             if zombie.eating:
                 obs["zombie_eating_grid"][zombie.row, col] = 1
             if zombie.frozen or zombie.stunned or zombie.rising:
                 obs["zombie_held_grid"][zombie.row, col] = 1
             if zombie.chilled or zombie.slowed:
                 obs["zombie_slowed_grid"][zombie.row, col] = 1
-            obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
+            if not stats["thing"]:
+                obs["zombie_front"][zombie.row] = min(obs["zombie_front"][zombie.row], zombie.x / self.cols)
         
         for ally in game.allies:
             col = min(max(int(ally.x), 0), self.cols - 1)
             obs["ally_health_grid"][ally.row, col] += ally.health / MAX_ZOMBIE_HEALTH
+        for name in ("zombie_health_grid", "ally_health_grid"):
+            np.sqrt(np.maximum(obs[name], 0), out=obs[name])
         
         return {name: np.clip(values, 0, 1) for name, values in obs.items()}
     
@@ -215,10 +247,14 @@ class training_environemnt(gym.Env):
             return 0.0
         return sum(zombie.health * (1 - zombie.x / self.cols) for zombie in self.game.zombies) / self.level_health
     
-    # Sets up a fresh environment
+    # Sets up a fresh environment. Random levels go through the worlds in order, and a seed also decides where to start. So seeds
+    # that follow each other, like the ones of the tests, have the same number of levels from every world.
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.game = Game(self.rows, self.cols, self.np_random, self.level, self.night_share)
+        if seed is not None:
+            self.next_world = seed % len(LEVEL_WORLDS)
+        self.game = Game(self.rows, self.cols, self.np_random, self.level, LEVEL_WORLDS[self.next_world])
+        self.next_world = (self.next_world + 1) % len(LEVEL_WORLDS)
         self.steps = 0
         self.level_health = self.game.zombie_health_left
         return self.get_observations(), {}

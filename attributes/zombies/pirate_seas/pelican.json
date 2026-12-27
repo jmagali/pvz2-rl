@@ -1,0 +1,8 @@
+{
+  "display_name": "Pelican Zombie",
+  "max_health": 270,
+  "speed": "flighty",
+  "share": 3,
+  "from": 0.5,
+  "flying": "low"
+}

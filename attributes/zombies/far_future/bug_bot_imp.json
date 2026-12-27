@@ -1,0 +1,7 @@
+{
+  "display_name": "Bug Bot Imp",
+  "max_health": 270,
+  "speed": "hungry",
+  "share": 1,
+  "from": 0.3
+}

@@ -1,0 +1,8 @@
+{
+  "display_name": "Blastronaut Zombie",
+  "max_health": 390,
+  "speed": "flighty",
+  "share": 3,
+  "from": 0.45,
+  "damage_per_second": 150
+}

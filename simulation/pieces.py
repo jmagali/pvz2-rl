@@ -68,6 +68,17 @@ class Plant:
     since: int = 0  # For its rules: the tick when something last happened, such as growing a leaf
     ready_at: int = 0   # The tick it can attack in again, for plants whose rules have to run in every tick
     frost: int = 0      # How many cold winds hit it, always less than FROST_STAGES. With the last one it gets an Ice block instead.
+    # It does nothing while one of these two counts. Game.stuck lists the plants they belong to.
+    enchanted: "Zombie | None" = None   # The zombie that turned it into a sheep. It ends with that zombie.
+    lulled: int = 0     # Ticks until it wakes up
+
+# On its way through the air, such as an imp that was thrown. Nothing can hit it until it lands.
+@dataclass(eq=False)
+class Flight:
+    ticks: int      # Ticks until it lands
+    total: int      # Ticks it takes in all
+    start: tuple    # (x, row) where it started
+    height: float   # How high it gets, in cells
 
 @dataclass(eq=False)
 class Zombie:
@@ -96,6 +107,21 @@ class Zombie:
     sun_rate: float = 0 # Sun it drops for every point of damage it takes
     sun_left: float = 0 # Sun it can still drop
     sun_owed: float = 0 # Sun it should have dropped already, but that is too little to show
+    # For its rules in zombie_rules, which say what they mean
+    timer: int = 0
+    stage: int = 0
+    gear: float = 0
+    load: list = field(default_factory=list)    # What it pushes in front of itself, from left to right
+    owner: "Zombie | None" = None               # Who pushes it, or whom it belongs to
+    swing: float = 0                # Seconds since its last blow, for zombies that smash plants
+    pace: float | None = None       # Cells per second, or None for the speed in its stats
+    flying: str | None = None       # "low" is over plants that zombies walk over anyway, "high" is over all but tall plants
+    submerged: bool = False         # Straight shots go over it
+    shielded: int = 0               # Ticks in which nothing can hurt it
+    immune: tuple = ()              # The same as "immune" in its stats, for what its rules can change
+    flight: Flight | None = None    # While it is thrown through the air
+    summoned: bool = False          # Whether it wasn't on the list of the level, so that it doesn't count for the reward
+    came_from: float | None = None  # Where it was a tick ago, to draw what is in between
 
 @dataclass(eq=False)
 class Projectile:
@@ -117,6 +143,7 @@ class Projectile:
     target: Zombie | None = None
     expires: int | None = None  # The tick it disappears in if it hasn't hit anything
     over_obstacles: bool = False    # Whether it flies over graves and ice, like lobbed shots that are aimed at a zombie
+    hostile: bool = False   # Whether a zombie sent it back, so that it hits plants
 
 # Stops straight shots. It is as wide as a zombie and also has an x, so that a shot can meet either of them.
 @dataclass(eq=False)
@@ -135,10 +162,11 @@ class Grave(Obstacle):
     health: float = GRAVE_HEALTH
     born: int | None = None # The tick it started to rise in, or None if it was there at the start. Only changes how it looks.
 
-# The block of ice around a frozen plant. Zombies have to get through it first.
+# What holds a plant, so that it can't do anything. Our plants can break it, and zombies have to get through it first.
 @dataclass(eq=False)
 class Ice(Obstacle):
     health: float = ICE_HEALTH
+    kind: str = "ice"   # Only heat for "ice" melts it. Zombies can also bring other kinds.
 
 # Sun on the lawn, waiting to be picked up. Only used when it isn't collected automatically.
 @dataclass(eq=False)
@@ -158,11 +186,12 @@ class Sun:
         return x, y - self.hop * 4 * done * (1 - done)
 
 # What can lie on a tile, next to a plant
-GROUND = ("gold", "sap", "lava", "fallen")
+GROUND = ("gold", "sap", "lava", "fallen", "scorched")
 # Water washes these away
 LIQUIDS = ("sap", "lava")
 
-# Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot.
+# Something that lies on a tile. "fallen" is where a plant was defeated, which only matters to Intensive Carrot. "scorched" is
+# where a zombie burned the ground, so that nothing can be planted there for a while.
 @dataclass(eq=False)
 class Patch:
     kind: str       # One of GROUND

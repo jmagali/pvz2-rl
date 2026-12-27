@@ -1,0 +1,8 @@
+{
+  "display_name": "Impunk",
+  "max_health": 190,
+  "speed": "hungry",
+  "share": 3,
+  "from": 0.1,
+  "deaf": true
+}

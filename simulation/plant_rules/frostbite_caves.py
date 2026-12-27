@@ -53,7 +53,7 @@ def rotobaga_act(game, plant):
 
 # Only on a plant in ice, one at a time
 def hot_potato_fits(game, row, col):
-    return (row, col) in game.ice and game.tops[row][col] is None
+    return (row, col) in game.ice and game.ice[row, col].kind == "ice" and game.tops[row][col] is None
 
 # Melts whatever is left of the ice evenly, so that it is gone right at the end. That also uses up the potato.
 def hot_potato_act(game, plant):

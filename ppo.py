@@ -12,7 +12,8 @@ import time
 from collections import deque
 import numpy as np
 import torch
-from simulation.game import RANDOM_LEVEL, WON, load_attributes
+from simulation.attributes import LEVEL_WORLDS, load_attributes
+from simulation.game import RANDOM_LEVEL, WON
 from learning.model import PlantModel, to_layers
 from learning.games import add_games, record_of, start_games
 from learning.progress import RunsProgress, report, say
@@ -27,9 +28,6 @@ DEFAULT_STEPS = 5_000_000
 ROUND_STEPS = 256
 # Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
 GAMES = 48
-# The share of random training levels that are at night. The tests keep the normal share (NIGHT_SHARE in levels.py), so that
-# scores still compare. With the normal share, 3 runs of 5 million steps won almost every day level and 5% to 20% at night.
-TRAINING_NIGHT_SHARE = 0.5
 # Between 0 and 1. Lower trusts the model's own guesses more, higher trusts what really happened more.
 # Together with DISCOUNT it decides how far back a move gets credit: about 33 game seconds with 0.99, and 9 with 0.95.
 # A sunflower takes 24 seconds to make its first sun, and with 0.95 some runs gave up on them.
@@ -230,7 +228,7 @@ def train(steps=None, seed=None, number_of_games=GAMES, level=None, resume_path=
     
     steps_before = run["steps"] if run else 0
     torch.manual_seed(seed + steps_before)
-    envs = [training_environemnt(level=level, night_share=TRAINING_NIGHT_SHARE) for _ in range(number_of_games)]
+    envs = [training_environemnt(level=level) for _ in range(number_of_games)]
     # Counting the earlier steps gives a resumed run new levels instead of the ones it started with
     games = Games(envs, seed * 1000 + steps_before // ROUND_STEPS)
     model = PlantModel(layers=len(games.layers[0]), choices=envs[0].choices)
@@ -393,8 +391,8 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=1, help="train this many new runs side by side, and show their average and worst")
     parser.add_argument("--watch", action="store_true", help="show all the games in a window while training, which makes it slower")
     parser.add_argument("--threads", type=int, default=8, help="processor threads to use, shared by all runs")
-    parser.add_argument("--level", choices=[RANDOM_LEVEL, *load_attributes("levels")],
-                        help="random makes up a new level for every game, a name repeats that level (default: random, or the same as before when resuming)")
+    parser.add_argument("--level", choices=[RANDOM_LEVEL, *LEVEL_WORLDS, *load_attributes("levels")],
+                        help="random makes up a new level for every game and goes from world to world, a world does the same in only that world, and another name repeats that level (default: random, or the same as before when resuming)")
     # Only for train_several, which reads what its runs print
     parser.add_argument("--report", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

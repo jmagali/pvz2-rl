@@ -59,7 +59,7 @@ zombies = load_attributes("zombies")
 made = [levels.random_level(np.random.default_rng(seed), zombies) for seed in range(2000)]
 with_graves = [level for level in made if "graves" in level]
 share = len(with_graves) / len(made)
-ok(f"{share:.1%} of the levels have graves", abs(share - levels.NIGHT_SHARE * levels.NIGHT_GRAVES - (1 - levels.NIGHT_SHARE - levels.WATER_LEVELS) * levels.DAY_GRAVES) < 0.03)
+ok(f"{share:.1%} of the levels have graves, all in Ancient Egypt and Dark Ages", {level["world"] for level in with_graves} == {"ancient_egypt", "dark_ages"} and abs(share - 1.6 / 11) < 0.03)
 ok("3 to 10 at the start", {level["graves"]["start"] for level in with_graves} == set(range(3, 11)))
 seeds = [seed for seed, level in enumerate(made) if "graves" in level][:60]
 starts = [Game(5, 9, np.random.default_rng(seed), "random") for seed in seeds]
@@ -243,13 +243,11 @@ ok("no trouble when something else destroys the grave first", not game.graves an
 
 # ---- The AI ----
 
-levels.NIGHT_GRAVES = levels.DAY_GRAVES = 0
-env = training_environemnt(level="random")
+env = training_environemnt(level="pirate_seas")
 env.reset(seed=0)
 ok("Grave Buster stays home without graves", not env.action_masks()[env.first_choose_action + buster] and not env.game.choose(buster))
 
-levels.WATER_LEVELS, levels.NIGHT_GRAVES, levels.DAY_GRAVES = 0, 1, 1
-env = training_environemnt(level="random")
+env = training_environemnt(level="ancient_egypt")
 for seed in range(3):
     obs = env.reset(seed=seed)[0]
     chance = np.random.default_rng(seed)

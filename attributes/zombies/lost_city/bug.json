@@ -1,0 +1,8 @@
+{
+  "display_name": "Bug Zombie",
+  "max_health": 350,
+  "speed": "speedy",
+  "share": 6,
+  "from": 0.2,
+  "flying": "high"
+}

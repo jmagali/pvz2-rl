@@ -1,0 +1,8 @@
+{
+  "display_name": "Pianist Zombie",
+  "max_health": 840,
+  "speed": "creeper",
+  "share": 2,
+  "from": 0.3,
+  "most": 1
+}

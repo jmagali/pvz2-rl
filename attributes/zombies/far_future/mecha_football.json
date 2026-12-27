@@ -1,0 +1,8 @@
+{
+  "display_name": "Mecha-Football Zombie",
+  "max_health": 2000,
+  "share": 3,
+  "from": 0.5,
+  "most": 1,
+  "immune": ["poison"]
+}

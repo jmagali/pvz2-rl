@@ -1,0 +1,2 @@
+def check(ok,new):
+    lawn=new(); g=lawn.game; pea,beet,mine=lawn.put(0,1,'peashooter'),lawn.put(1,1,'phatbeet'),lawn.put(3,1,'spikeweed'); z=lawn.add('boombox',x=6.0); lawn.run(1); late=lawn.put(4,1,'peashooter'); x=z.x; ok('his ballad stops all plants, apart from Phat Beet, the ones on the ground and new ones',[g.is_frozen(p) for p in (pea,beet,mine,late)]==[True,False,False,False]); lawn.run(6.5); a=g.is_frozen(pea); lawn.run(1.2); ok('for 8 seconds, in which he stands still',a and not g.is_frozen(pea) and abs(z.x-x)<.15)

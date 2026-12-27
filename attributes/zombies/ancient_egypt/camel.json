@@ -1,0 +1,9 @@
+{
+  "display_name": "Camel Zombie",
+  "max_health": 420,
+  "speed": "creeper",
+  "share": 5,
+  "from": 0.15,
+  "group": [3, 6],
+  "most": 2
+}

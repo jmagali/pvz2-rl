@@ -1,0 +1,7 @@
+{
+  "display_name": "Chicken Wrangler Zombie",
+  "max_health": 190,
+  "speed": "hungry",
+  "share": 11,
+  "from": 0.25
+}

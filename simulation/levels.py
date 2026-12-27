@@ -1,11 +1,13 @@
 """Makes up random levels, so that training does not repeat the same one.
 
-Zombies come in waves, like in the real game. The numbers follow the wave tables of hard levels late in their
-world and a few easy ones, from plantsvszombies.wiki.gg. The wiki doesn't say how much time passes between
-waves, so all the times are guesses.
+Every level is in one of the worlds, and only has the zombies and the special features of that world. They are listed in
+attributes/worlds.json and attributes/zombies. Zombies come in waves, like in the real game. The numbers follow the wave
+tables of hard levels late in their world and a few easy ones, from plantsvszombies.wiki.gg. The wiki doesn't say how much
+time passes between waves, so all the times are guesses.
 """
 import math
 import numpy as np
+from simulation.attributes import LEVEL_WORLDS, load_attributes
 
 # Zombies in the easiest and hardest levels. Most levels are closer to the hardest.
 ZOMBIES = 30, 95
@@ -22,21 +24,26 @@ FIRST_SIZE = 0.25
 # Waves without a flag are randomly smaller or bigger, by up to this share
 SIZE_CHANGE = 0.4
 
-# Share of coneheads and bucketheads at the start, halfway and at the end of a level. The rest is plain zombies.
-# With these, levels of more than 62 zombies have about the same mix as the hard ones on the wiki.
-# Our game doesn't have the special zombies of the real levels, so others with roughly the same health take their place:
-# a conehead for each special zombie (usually at least as strong as a conehead), a plain zombie for an imp,
-# a buckethead (1290) for a knight (1790), 2 bucketheads for a brickhead (2390) and 3 for a gargantuar (3600).
-EASY_CONEHEADS, HARD_CONEHEADS = (0, 0.25, 0.5), (0.4, 0.65, 0.6)
-EASY_BUCKETHEADS, HARD_BUCKETHEADS = (0, 0, 0.05), (0, 0.15, 0.27)
+# How many kinds of special zombies come to the easiest and the hardest levels. Real levels also have only some of those of
+# their world. "share" in the stats of a zombie says how common it is in all the real levels of its world together.
+SPECIAL_ZOMBIES = 2, 7
+# As a level goes on, plain zombies get rarer, and the others more common: these are the first and the last wave, compared
+# to the shares in worlds.json. In easy levels the strong ones are rarer.
+PLAIN_CHANGE, CONEHEAD_CHANGE, BUCKETHEAD_CHANGE = (1.7, 0.6), (0.4, 1.3), (0, 1.7)
+EASY_STRONG = 0.4
+# A special zombie can come from its "from" on. That moves back by this much in the easiest levels. It takes this part of a
+# level until it is as common as it gets, starting at a third of that.
+EASY_LATER = 0.25
+SPECIAL_GROWS = 0.3
+# Zombies with more health than this count as strong
+STRONG = 1000
 
 # All times are in seconds, and guesses. The longest level has its last wave at 415 seconds.
 FIRST_WAVE = 20, 35         # When the first wave comes
 WAVE_GAP = 15, 20           # From one wave to the next
 WAVE_LENGTH = 5             # All zombies of a wave arrive within this time
 
-# Share of the levels that have water, like Big Wave Beach, and how many columns from the right it can reach there
-WATER_LEVELS = 0.25
+# In Big Wave Beach, how many columns from the right the water can reach
 TIDE_LINE = 4, 7
 # In some of them the tide never moves, like on the first day there. In the others it can change with every wave, from
 # TIDE columns up to the tide line. Now and then it is low for a few waves. These numbers follow day 30.
@@ -48,13 +55,9 @@ LOW_TIDE, LOW_TIDE_WAVES, LOW_TIDE_CHANCE = 1, 3, 0.2
 # Leads every wave with a flag, and is one of its zombies. It is as strong as a plain zombie.
 FLAG_ZOMBIE = "flag"
 
-# The share of levels that are at night, like Dark Ages, the only world where it is night. No sun falls from the sky then, and daytime plants that make sun stay at home.
-NIGHT_SHARE = 0.25
-
-# Share of the levels with graves: at night (Dark Ages), and by day (Ancient Egypt) on levels without water. Then how many those have at the start, and how many columns can have them, counted from the
-# right. The wiki doesn't say which columns, so that is a guess.
-NIGHT_GRAVES = 0.6
-DAY_GRAVES = 0.2
+# In worlds with graves, how many levels have them is in worlds.json: all of them in Ancient Egypt and 60% in Dark Ages. This
+# is how many there are at the start, and how many columns can have them, counted from the right. The wiki doesn't say which
+# columns, so that is a guess.
 GRAVES = 3, 10
 GRAVE_COLUMNS = 6
 # In some of those levels more graves rise when certain waves come. The waves are a share of all waves, because in
@@ -67,8 +70,6 @@ RISING_GRAVES = 3, 6
 AMBUSH_LEVELS = 0.5
 AMBUSH_ZOMBIES = 4, 5
 
-# Share of the levels with cold winds, like Frostbite Caves. They come only by day, without water and without graves.
-COLD_LEVELS = 0.15
 # The winds come together with some of the waves after this share of them, and this is how many of those have one. This
 # follows days 14 and 28 there: 4 winds in 15 waves and 5 in 12, the first one with wave 5.
 WIND_START = 0.3
@@ -78,6 +79,12 @@ WINDS = 1 / 3, 1 / 2
 WIND_ROWS = None
 # With such rows, this is how often a wind blows over the same ones as the wind before
 WIND_RETURNS = 0.5
+
+# The music in Neon Mixtape Tour, which the abilities of many of its zombies need. Each level plays some of these, one at a
+# time, and changes to another one every few waves, which is how the tables on the wiki look.
+JAMS = "punk", "pop", "rap", "eight_bit", "metal"
+JAM_KINDS = 2, 4
+JAM_WAVES = 2, 4
 
 # Sun at the start of every level, the same as in level_1
 STARTING_SUN = 50
@@ -115,11 +122,6 @@ def random_graves(rng, waves, spawns):
                 spawn["grave"] = True
     return graves
 
-# The share of a zombie type this far into the level, where 0 is the first wave and 1 the last
-def share_at(progress, hardness, easy, hard):
-    easy, hard = (np.interp(progress, (0, 0.5, 1), shares) for shares in (easy, hard))
-    return easy + (hard - easy) * hardness
-
 # "tides" has how many columns are under water from each wave on. The first one also counts before that wave.
 def random_water(rng, waves):
     line = int(rng.integers(TIDE_LINE[0], TIDE_LINE[1] + 1))
@@ -149,58 +151,107 @@ def random_winds(rng, waves, rows):
         winds.append({"time": late[i]["time"], "rows": list(hit)})
     return winds
 
-# Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same level.
-# Only levels with graves have "graves", which is also what tells whether Grave Buster can come along.
-# A higher night_share gives more night levels. The levels by day keep their mix of water, graves and cold winds.
-def random_level(rng, zombie_types, rows=5, night_share=NIGHT_SHARE):
+# When which music plays. The first one starts together with the level.
+def random_jams(rng, waves):
+    kinds = [str(jam) for jam in rng.choice(JAMS, int(rng.integers(JAM_KINDS[0], JAM_KINDS[1] + 1)), replace=False)]
+    jams, wave = [{"time": 0, "jam": kinds[0]}], int(rng.integers(JAM_WAVES[0], JAM_WAVES[1] + 1))
+    while wave < len(waves):
+        jams.append({"time": waves[wave]["time"], "jam": kinds[len(jams) % len(kinds)]})
+        wave += int(rng.integers(JAM_WAVES[0], JAM_WAVES[1] + 1))
+    return jams
+
+# The special zombies of a level, as {name: how common it is compared to the shares in worlds.json}
+def random_specials(rng, zombie_types, world, hardness):
+    shares = {name: stats["share"] for name, stats in zombie_types.items() if stats["world"] == world and stats["share"]}
+    if not shares:
+        return {}
+    fewest, most = SPECIAL_ZOMBIES
+    number = min(round(fewest + (most - fewest) * hardness), len(shares))
+    names = list(shares)
+    # The square root brings the rare ones in more often than their share. They are then just as rare within the level.
+    chances = np.array([shares[name] ** 0.5 for name in names])
+    chosen = [names[i] for i in sorted(rng.choice(len(names), number, replace=False, p=chances / chances.sum()))]
+    # Fewer kinds come more often, so that a level has as many special zombies as the real ones
+    scale = sum(shares.values()) / sum(shares[name] for name in chosen)
+    # But a single rare kind must not take over a whole level
+    return {name: shares[name] * min(scale, 3) for name in chosen}
+
+# How common each zombie is in a wave, where progress goes from 0 for the first wave to 1 for the last
+def wave_mix(zombie_types, specials, mix, progress, hardness):
+    changes = {"basic": PLAIN_CHANGE, "conehead": CONEHEAD_CHANGE, "buckethead": BUCKETHEAD_CHANGE}
+    shares = {name: mix[name] * (first + (last - first) * progress) for name, (first, last) in changes.items()}
+    for name, share in specials.items():
+        start = zombie_types[name]["from"] + EASY_LATER * (1 - hardness) * (1 - zombie_types[name]["from"])
+        if progress >= start:
+            shares[name] = share * min(1 / 3 + (progress - start) / SPECIAL_GROWS, 1) * 1.4
+    for name in shares:
+        if zombie_types[name]["max_health"] > STRONG:
+            shares[name] *= EASY_STRONG + (1 - EASY_STRONG) * hardness
+    return shares
+
+# The names of the zombies of one wave. Zombies that arrive together are one entry: (name, how many).
+def random_wave(rng, zombie_types, shares, size):
+    wave, counts = [], {}
+    while size > 0:
+        names = [name for name in shares if zombie_types[name]["most"] is None or counts.get(name, 0) < zombie_types[name]["most"]]
+        chances = np.array([shares[name] for name in names])
+        name = names[rng.choice(len(names), p=chances / chances.sum())]
+        group = zombie_types[name]["group"]
+        together = int(rng.integers(group[0], group[1] + 1)) if group else 1
+        # The share is about single zombies, so a group comes that much less often
+        if group and rng.random() > 1 / together:
+            continue
+        wave.append((name, together))
+        counts[name] = counts.get(name, 0) + 1
+        size -= together
+    return wave
+
+# Returns a level in the same format as levels.json, and also when each wave comes. The same rng state always gives the same
+# level. Without a world, it picks one. zombie_types are the stats from load_attributes("zombies").
+def random_level(rng, zombie_types, rows=5, world=None):
+    if world is None:
+        world = LEVEL_WORLDS[rng.integers(len(LEVEL_WORLDS))]
+    features = load_attributes("worlds")[world]
     # 0 is the easiest level and 1 the hardest. The square root makes hard levels more common.
     hardness = rng.random() ** 0.5
     sizes, flag_waves = random_waves(rng, ZOMBIES[0] + (ZOMBIES[1] - ZOMBIES[0]) * hardness)
-    # From weak to strong
-    others = [name for name in zombie_types if name != FLAG_ZOMBIE]
-    plain, conehead, buckethead = sorted(others, key=lambda name: zombie_types[name]["max_health"])
+    specials = random_specials(rng, zombie_types, world, hardness)
     
     waves, spawns = [], []
     time = rng.uniform(*FIRST_WAVE)
     for i, size in enumerate(sizes):
         waves.append({"time": round(time, 1), "flag": i in flag_waves})
-        
-        progress = i / (len(sizes) - 1)
-        coneheads = share_at(progress, hardness, EASY_CONEHEADS, HARD_CONEHEADS)
-        bucketheads = share_at(progress, hardness, EASY_BUCKETHEADS, HARD_BUCKETHEADS)
-        
         if i in flag_waves:
             # Comes first: the others arrive at the same time at the earliest, and are listed after it
             spawns.append({"time": waves[-1]["time"], "zombie": FLAG_ZOMBIE})
             size -= 1
-        for _ in range(size):
-            pick = rng.random()
-            # The first wave is always plain zombies, because there has been no time to prepare for others
-            if i == 0 or pick >= coneheads + bucketheads:
-                name = plain
-            else:
-                name = buckethead if pick < bucketheads else conehead
-            spawns.append({"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name})
+        # The first wave is always plain zombies, because there has been no time to prepare for others
+        shares = wave_mix(zombie_types, specials, features["mix"], i / (len(sizes) - 1), hardness) if i else {"basic": 1}
+        for name, together in random_wave(rng, zombie_types, shares, size):
+            spawn = {"time": round(waves[-1]["time"] + rng.uniform(0, WAVE_LENGTH), 1), "zombie": name}
+            if together > 1:
+                spawn["row"] = int(rng.integers(rows))
+            spawns += [dict(spawn) for _ in range(together)]
         time += rng.uniform(*WAVE_GAP)
     
     level = {
+        "world": world,
         "starting_sun": STARTING_SUN,
         "sky_sun_amount": 50,
         "sky_sun_interval": round(rng.uniform(7, 12), 1),
         "waves": waves,
         "spawns": spawns
     }
-    # Only levels that have something special mention it. As in the real game, only graves can come together with the night,
-    # and graves, water and cold winds are never in the same level.
-    night = rng.random() < night_share
-    if night:
+    # Only levels that have something special mention it, which is also what tells whether Grave Buster can come along
+    if "night" in features:
         level["night"] = True
         level["sky_sun_amount"] = 0
-    elif rng.random() < WATER_LEVELS / (1 - NIGHT_SHARE):
-        level["water"] = random_water(rng, len(waves))
-    if "water" not in level and rng.random() < (NIGHT_GRAVES if night else DAY_GRAVES):
+    if rng.random() < features.get("graves", 0):
         level["graves"] = random_graves(rng, waves, spawns)
-    plain_levels = (1 - NIGHT_SHARE - WATER_LEVELS) * (1 - DAY_GRAVES)
-    if not night and "water" not in level and "graves" not in level and rng.random() < COLD_LEVELS / plain_levels:
+    if "water" in features:
+        level["water"] = random_water(rng, len(waves))
+    if "wind" in features:
         level["wind"] = random_winds(rng, waves, rows)
+    if "jams" in features:
+        level["jams"] = random_jams(rng, waves)
     return level

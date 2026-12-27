@@ -1,0 +1,8 @@
+{
+  "display_name": "Imp Cannon",
+  "max_health": 600,
+  "share": 7,
+  "from": 0.35,
+  "most": 2,
+  "immune": ["push", "lane"]
+}

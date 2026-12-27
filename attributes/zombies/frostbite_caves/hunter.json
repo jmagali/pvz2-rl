@@ -1,0 +1,8 @@
+{
+  "display_name": "Hunter Zombie",
+  "max_health": 700,
+  "speed": "creeper",
+  "share": 7,
+  "from": 0.2,
+  "immune": ["freeze"]
+}

@@ -1,0 +1,7 @@
+{
+  "display_name": "Barrel",
+  "max_health": 1100,
+  "speed": "none",
+  "thing": true,
+  "under_lobs": true
+}

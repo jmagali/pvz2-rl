@@ -1,0 +1,8 @@
+{
+  "display_name": "Troglobite",
+  "max_health": 470,
+  "share": 3,
+  "from": 0.4,
+  "most": 2,
+  "immune": ["freeze"]
+}

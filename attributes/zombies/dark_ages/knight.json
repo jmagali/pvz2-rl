@@ -1,0 +1,7 @@
+{
+  "display_name": "Knight Zombie",
+  "max_health": 1790,
+  "share": 8,
+  "from": 0.35,
+  "metal": true
+}

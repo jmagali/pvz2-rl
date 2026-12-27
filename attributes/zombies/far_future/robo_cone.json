@@ -1,0 +1,9 @@
+{
+  "display_name": "Robo-Cone Zombie",
+  "max_health": 2500,
+  "speed": "stiff",
+  "share": 6,
+  "from": 0.5,
+  "most": 2,
+  "immune": ["poison"]
+}

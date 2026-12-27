@@ -1,0 +1,7 @@
+{
+  "display_name": "Ice Block",
+  "max_health": 600,
+  "speed": "none",
+  "thing": true,
+  "under_lobs": true
+}

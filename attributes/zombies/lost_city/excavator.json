@@ -1,0 +1,8 @@
+{
+  "display_name": "Excavator Zombie",
+  "max_health": 350,
+  "speed": "speedy",
+  "share": 9,
+  "from": 0.2,
+  "metal": true
+}

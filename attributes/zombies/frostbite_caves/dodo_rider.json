@@ -1,0 +1,8 @@
+{
+  "display_name": "Dodo Rider Zombie",
+  "max_health": 490,
+  "speed": "speedy",
+  "share": 10,
+  "from": 0.2,
+  "immune": ["freeze"]
+}

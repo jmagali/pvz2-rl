@@ -305,7 +305,7 @@ const CHARTS = [
   {key: "test_wins", title: "Test wins", main: true, height: 350, format: wholePercent, from: 0,
    text: `The share it wins of ${DATA.levels} levels it never trains on, the same ones every time. This is the most honest number. Each dot is a test.`},
   {key: "wins", title: "Training wins", height: 170, format: wholePercent, from: 0,
-   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down. About half are at night, more than in the tests, so the two don't compare."},
+   text: "The share won of the last 100 training games. The levels are always new, so luck moves it up and down."},
   {key: "reward", title: "Reward", height: 170, format: value => String(+value.toFixed(2)),
    text: "Points per training game: up to 1 for the zombie health removed, plus 1 for winning or minus 1 for losing."},
   {key: "entropy", title: "Entropy: how undecided it is", height: 170, format: value => String(+value.toFixed(2)), from: 0,
@@ -706,8 +706,9 @@ for (const run of DATA.runs) {
     games.forEach((game, i) => {
       game.run = run;
       game.id = `${run.name} ${source} ${game.level ?? run.played - games.length + i + 1}`;
+      // Games from before there were worlds only have what made the level special
       const special = game.special.filter(name => name !== "night").map(name => SPECIAL[name]);
-      game.kind = [game.special.includes("night") ? "Night" : "Day", ...special].join(", ");
+      game.kind = DATA.worlds[game.world] ?? [game.special.includes("night") ? "Night" : "Day", ...special].join(", ");
     });
   }
 }
@@ -745,7 +746,7 @@ function fillSorted(table, rows, columns, sorting, again, onRow) {
 }
 
 const KINDS = [
-  {key: "kind", title: "Kind of level", value: row => row.name, up: true, tip: "What makes the level special. Night has no falling sun."},
+  {key: "kind", title: "Kind of level", value: row => row.name, up: true, tip: "The world of the level. Runs from before there were worlds show what made it special."},
   {key: "games", title: "Games", value: row => row.games, show: whole, tip: "How many games of this kind there are."},
   {key: "won", title: "Won", value: row => row.won, show: whole, tip: "How many of them it won."},
   {key: "lost", title: "Lost", value: row => row.games - row.won, show: whole, tip: "How many of them it lost."},

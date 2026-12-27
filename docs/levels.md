@@ -3,10 +3,10 @@
 (G) marks a guess: the wiki does not state it.
 
 ## Zombies
-Basic 190 health, Conehead 560, Buckethead 1290, Knight 1790, Brickhead 2390, Gargantuar 3600, Flag zombie 190, Imp 190.
-"Basic" speed (basic, cone, bucket, flag): 5.0 seconds per tile = 0.2 tiles a second. Eating damage per second: not stated.
+See `zombies.md`.
+"Basic" speed (basic, cone, bucket, flag): 5.0 seconds per tile = 0.2 tiles a second.
 
-## Zombies per wave (counted from the wave tables; our game only has basic, cone and bucket)
+## Zombies per wave (counted from the wave tables)
 Hard levels, late in their world:
 - Ancient Egypt 24: 4 4 14 5 2 3 5 3 5 20 (10 waves, 1 flag, 65 zombies: 30 plain, 9 cone, 5 bucket, 21 special)
 - Wild West 24: 1 2 3 4 1 1 3 3 9 1 3 4 5 4 8 4 5 15 (18 waves, flags at 9 and 18, 76: 36 plain, 14 cone, 3 bucket, 23 special)

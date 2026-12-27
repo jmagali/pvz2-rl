@@ -1,0 +1,3 @@
+def check(ok,new):
+    lawn=new(); g=lawn.game; a,b,c=lawn.put(2,5,'tallnut'),lawn.put(2,1,'tallnut'),lawn.put(1,5,'tallnut'); z=lawn.add('turquoise_skull',x=8.0); lawn.run(4.9); x=a.health==a.max_health; lawn.run(.3); ok('burns the plants up to four tiles away after 5 seconds',x and a.max_health-a.health==4001 and b.health==b.max_health and c.health==c.max_health)
+    lawn=new(); g=lawn.game; far=lawn.put(2,2,'tallnut'); near=lawn.put(2,5,'tallnut'); z=lawn.add('turquoise_skull',x=8.0); lawn.run(1); g.sun=500; g._sort_zombies(); g.new_suns=[]; g.make_sun(100,1,1); g._update_zombies(); lawn.run(4.2); ok('stolen sun makes the beam longer, and is gone for good',g.sun==500 and far.health<far.max_health); g.damage(z,250); g.tick(); ok('also when he dies',g.sun==500)

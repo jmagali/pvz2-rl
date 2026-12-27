@@ -1,0 +1,7 @@
+{
+  "display_name": "Explorer Zombie",
+  "max_health": 250,
+  "speed": "hungry",
+  "share": 9,
+  "from": 0.3
+}

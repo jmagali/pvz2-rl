@@ -1,0 +1,7 @@
+{
+  "display_name": "Weasel Hoarder",
+  "max_health": 190,
+  "share": 2,
+  "from": 0.35,
+  "immune": ["freeze"]
+}

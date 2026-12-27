@@ -1,0 +1,8 @@
+{
+  "display_name": "Yeti Imp",
+  "max_health": 190,
+  "speed": "hungry",
+  "share": 4,
+  "from": 0.1,
+  "immune": ["freeze"]
+}

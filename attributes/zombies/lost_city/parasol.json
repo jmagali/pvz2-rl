@@ -1,0 +1,7 @@
+{
+  "display_name": "Parasol Zombie",
+  "max_health": 350,
+  "speed": "hungry",
+  "share": 6,
+  "from": 0.2
+}

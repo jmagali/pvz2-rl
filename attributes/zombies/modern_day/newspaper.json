@@ -1,0 +1,8 @@
+{
+  "display_name": "Newspaper Zombie",
+  "max_health": 1260,
+  "speed": "hungry",
+  "share": 6,
+  "from": 0.2,
+  "damage_per_second": 200
+}

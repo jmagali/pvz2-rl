@@ -19,20 +19,32 @@ def sun_bean_eaten(game, plant, zombie):
     stats = game.plant_types[plant.type]
     game.fill_with_sun(zombie, stats["sun_per_damage"], stats["most_sun"])
 
+# A bucket is gone once a zombie has less health than the ordinary one that Magnet-shroom would leave behind
+def has_metal(game, zombie):
+    stats = game.zombie_types[zombie.name]
+    if not stats["metal"] or zombie.shielded:
+        return False
+    # Other metal than armour is either there or not
+    if stats["unmetal"]:
+        return zombie.gear > 0
+    return stats["without_metal"] == "" or zombie.health > game.zombie_types[stats["without_metal"] or "basic"]["max_health"]
+
 # Pulls the metal off the closest zombie in range that still has it, which leaves an ordinary zombie
 def magnet_shroom_act(game, plant):
     stats = game.plant_types[plant.type]
-    ordinary = game.zombie_types[stats["leaves_behind"]]["max_health"]
+
     x, y = plant.col + 0.5, plant.row + 0.5
-    # A zombie with less health than an ordinary one has already lost its metal
-    metal = [
-        zombie for zombie in game.zombies_in_area(plant.row, plant.col, *stats["area"])
-        if game.zombie_types[zombie.name].get("metal") and zombie.health > ordinary
-    ]
+    metal = [zombie for zombie in game.zombies_in_area(plant.row, plant.col, *stats["area"]) if has_metal(game, zombie)]
     if not metal:
         return
     target = min(metal, key=lambda zombie: math.hypot(zombie.x + ZOMBIE_WIDTH / 2 - x, zombie.row + 0.5 - y))
-    target.name, target.health = stats["leaves_behind"], ordinary
+    rules = game.zombie_types[target.name]
+    if rules["unmetal"]:
+        rules["unmetal"](game, target)
+    elif rules["without_metal"] == "":
+        game.damage(target, target.health)
+    else:
+        game.turn_into(target, rules["without_metal"] or stats["leaves_behind"])
     plant.timer = to_ticks(stats["sleep_time"])
     
     # The bucket flies to the magnet, but only for show
