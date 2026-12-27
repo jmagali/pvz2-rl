@@ -4,6 +4,8 @@ from collections import Counter
 from functools import lru_cache
 import pygame
 from game import BLAST_SECONDS, CHOOSING, MOWER_SPEED, MOWER_WIDTH, PLAYING, SEED_SLOTS, SUN_FALL, SUN_FLY, SUN_HOP, SUN_POP, WON, ZOMBIE_WIDTH, TICK_SECONDS, to_ticks
+from plant_models import PLANT_MODELS
+from plant_models.shared import BLACK, PEA_GREEN, SUN_COLOUR, draw_eyes, draw_unknown_plant
 
 LAWN_ONE = pygame.Color("#8DB63A")
 LAWN_TWO = pygame.Color("#6E9A2C")
@@ -11,11 +13,6 @@ SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
 CARD_COLOUR = pygame.Color("#E8D9A8")
 TEXT_LIGHT = pygame.Color("#FFF6D6")
 TEXT_DARK = pygame.Color("#33220F")
-SUN_COLOUR = pygame.Color("#FFD42A")
-LEAF = pygame.Color("#2F6B22")
-PEA_GREEN = pygame.Color("#A4E34F")
-BLACK = pygame.Color("#1B1B1B")
-WHITE = pygame.Color("#FFFFFF")
 
 # The bar to the left of the lawn, from top to bottom:
 # sun, seed packets, shovel, who is playing, time, speed buttons
@@ -58,18 +55,6 @@ CANVAS = 200
 MODEL_OUTLINE = 6
 BOX_OUTLINE = 2
 
-# Cute eyes: mostly pupil, with a big and a small glint. Each eye is (x, y, radius).
-# "look" moves the pupils, for example to the left with (-1, 0).
-def draw_eyes(canvas, *eyes, look=(0, 0)):
-    for x, y, radius in eyes:
-        centre = pygame.Vector2(x, y)
-        pygame.draw.circle(canvas, BLACK, centre, radius + 3)
-        pygame.draw.circle(canvas, WHITE, centre, radius)
-        pupil = centre + pygame.Vector2(look) * radius * 0.18
-        pygame.draw.circle(canvas, BLACK, pupil, radius * 0.8)
-        pygame.draw.circle(canvas, WHITE, pupil + pygame.Vector2(-0.28, -0.32) * radius, radius * 0.3)
-        pygame.draw.circle(canvas, WHITE, pupil + pygame.Vector2(0.3, 0.32) * radius, radius * 0.14)
-
 def draw_sun(canvas):
     centre = pygame.Vector2(100, 100)
     for i in range(8):
@@ -77,96 +62,6 @@ def draw_sun(canvas):
         side = pygame.Vector2(62, 0)
         pygame.draw.polygon(canvas, SUN_COLOUR, [centre + tip, centre + side.rotate(i * 45 - 16), centre + side.rotate(i * 45 + 16)])
     pygame.draw.circle(canvas, SUN_COLOUR, centre, 54)
-
-def draw_stem(canvas):
-    pygame.draw.rect(canvas, LEAF, (94, 100, 12, 80))
-    pygame.draw.ellipse(canvas, LEAF, (52, 158, 96, 24))
-
-def draw_peashooter(canvas):
-    draw_stem(canvas)
-    pygame.draw.rect(canvas, PEA_GREEN, (100, 58, 74, 40))
-    pygame.draw.rect(canvas, LEAF, (164, 52, 14, 52), border_radius=5)
-    pygame.draw.circle(canvas, PEA_GREEN, (94, 78), 46)
-    draw_eyes(canvas, (82, 66, 15), (116, 66, 15), look=(1, 0))
-
-def draw_pea_head(canvas, centre, size):
-    x, y = centre
-    pygame.draw.rect(canvas, PEA_GREEN, (x, y - 18 * size, 74 * size, 38 * size))
-    pygame.draw.rect(canvas, LEAF, (x + 66 * size, y - 25 * size, 14 * size, 52 * size), border_radius=4)
-    pygame.draw.circle(canvas, PEA_GREEN, centre, 44 * size)
-    draw_eyes(canvas, (x - 13 * size, y - 11 * size, 15 * size), (x + 19 * size, y - 11 * size, 15 * size), look=(1, 0))
-
-def draw_threepeater(canvas):
-    for x, y in ((104, 38), (62, 82), (116, 112)):
-        pygame.draw.line(canvas, LEAF, (96, 172), (x, y), 11)
-    pygame.draw.ellipse(canvas, LEAF, (48, 160, 96, 24))
-    for centre in ((104, 38), (62, 82), (116, 116)):
-        draw_pea_head(canvas, centre, 0.68)
-
-def draw_kernel_pult(canvas):
-    # The arm with its basket reaches back over its head
-    pygame.draw.line(canvas, LEAF, (104, 150), (40, 62), 12)
-    pygame.draw.ellipse(canvas, "#8A5624", (12, 36, 58, 34))
-    pygame.draw.circle(canvas, SUN_COLOUR, (41, 38), 13)
-    pygame.draw.ellipse(canvas, SUN_COLOUR, (66, 40, 80, 132))
-    for y in range(66, 160, 22):
-        pygame.draw.line(canvas, "#DDA31A", (76, y), (136, y), 4)
-    pygame.draw.polygon(canvas, "#5FA83A", [(58, 96), (106, 182), (54, 178)])
-    pygame.draw.polygon(canvas, "#5FA83A", [(154, 96), (106, 182), (158, 178)])
-    draw_eyes(canvas, (92, 84, 15), (124, 84, 15), look=(1, 0))
-
-def draw_snapdragon(canvas):
-    draw_stem(canvas)
-    for angle in (150, 185, 220, 255):
-        pygame.draw.circle(canvas, "#C9302C", pygame.Vector2(88, 80) + pygame.Vector2(46, 0).rotate(angle), 20)
-    pygame.draw.circle(canvas, "#F0652F", (88, 80), 46)
-    pygame.draw.polygon(canvas, "#F0652F", [(100, 46), (182, 62), (176, 84), (100, 92)])
-    pygame.draw.polygon(canvas, "#F7B23B", [(98, 94), (164, 100), (150, 120), (92, 124)])
-    draw_eyes(canvas, (78, 66, 15), (112, 66, 15), look=(1, 0))
-
-def draw_spikes(canvas, colour, height):
-    for x in range(30, 171, 28):
-        pygame.draw.polygon(canvas, colour, [(x - 13, 156), (x + 13, 156), (x, 156 - height)])
-
-def draw_spikeweed(canvas):
-    draw_spikes(canvas, "#C9D3A2", 46)
-    pygame.draw.rect(canvas, "#5E8F3A", (16, 142, 168, 40), border_radius=18)
-    draw_eyes(canvas, (84, 160, 13), (116, 160, 13))
-
-def draw_spikerock(canvas):
-    draw_spikes(canvas, "#D5DADF", 70)
-    pygame.draw.polygon(canvas, "#7B848C", [(10, 184), (20, 140), (60, 128), (140, 128), (180, 140), (190, 184)])
-    draw_eyes(canvas, (82, 156, 15), (118, 156, 15))
-
-# "asleep" is 1 while it recovers from throwing a zombie back
-def draw_spring_bean(canvas, asleep=0):
-    for y in (178, 164, 150):
-        pygame.draw.ellipse(canvas, "#8A949C", (68, y - 8, 64, 14), 6)
-    top = 92 if asleep else 70
-    pygame.draw.ellipse(canvas, "#7CC24A", (52, top, 96, 146 - top + 6))
-    if asleep:
-        for x in (82, 118):
-            pygame.draw.arc(canvas, BLACK, (x - 13, 104, 26, 20), math.pi, 2 * math.pi, 5)
-    else:
-        draw_eyes(canvas, (83, 102, 16), (117, 102, 16))
-
-def draw_cherry_bomb(canvas):
-    pygame.draw.line(canvas, LEAF, (62, 110), (104, 34), 9)
-    pygame.draw.line(canvas, LEAF, (140, 116), (104, 34), 9)
-    pygame.draw.ellipse(canvas, LEAF, (100, 22, 58, 26))
-    for x, y in ((60, 126), (142, 132)):
-        pygame.draw.circle(canvas, "#D8242C", (x, y), 42)
-        draw_eyes(canvas, (x - 14, y - 6, 13), (x + 14, y - 6, 13))
-
-# "empty" is 1 while it reloads
-def draw_coconut_cannon(canvas, empty=0):
-    pygame.draw.ellipse(canvas, LEAF, (30, 150, 140, 34))
-    pygame.draw.polygon(canvas, "#8A5A30", [(34, 84), (150, 66), (150, 146), (34, 150)])
-    pygame.draw.circle(canvas, "#8A5A30", (46, 118), 36)
-    pygame.draw.ellipse(canvas, "#5E3A1C", (132, 62, 40, 88))
-    if not empty:
-        pygame.draw.circle(canvas, "#B98A55", (156, 106), 24)
-    draw_eyes(canvas, (62, 104, 15), (96, 104, 15), look=(1, 0))
 
 # A blast and Snapdragon's fire are drawn over 3 x 3 cells and 3 x 2 cells
 def draw_blast(canvas):
@@ -185,71 +80,12 @@ def draw_butter(canvas):
     pygame.draw.polygon(canvas, "#FFE88A", [(40, 120), (70, 70), (170, 70), (150, 120)])
     pygame.draw.rect(canvas, "#F7D34A", (40, 118, 110, 34))
 
-# A peashooter with a leaf at the back of its head and angry brows
-def draw_repeater(canvas):
-    pygame.draw.polygon(canvas, LEAF, [(60, 62), (14, 40), (30, 74), (12, 100), (60, 96)])
-    draw_peashooter(canvas)
-    pygame.draw.line(canvas, LEAF, (64, 42), (94, 54), 9)
-    pygame.draw.line(canvas, LEAF, (134, 42), (104, 54), 9)
-
-def draw_flower_head(canvas, centre, size):
-    centre = pygame.Vector2(centre)
-    for i in range(8):
-        pygame.draw.circle(canvas, SUN_COLOUR, centre + pygame.Vector2(42 * size, 0).rotate(i * 45), 20 * size)
-    pygame.draw.circle(canvas, "#7A4A1C", centre, 34 * size)
-    draw_eyes(canvas, (centre.x - 15 * size, centre.y - 3, 13 * size), (centre.x + 15 * size, centre.y - 3, 13 * size))
-
-def draw_sunflower(canvas):
-    draw_stem(canvas)
-    draw_flower_head(canvas, (100, 78), 1)
-
-def draw_twin_sunflower(canvas):
-    pygame.draw.line(canvas, LEAF, (100, 170), (56, 84), 12)
-    pygame.draw.line(canvas, LEAF, (100, 170), (146, 100), 12)
-    pygame.draw.ellipse(canvas, LEAF, (52, 158, 96, 24))
-    draw_flower_head(canvas, (56, 66), 0.75)
-    draw_flower_head(canvas, (144, 92), 0.75)
-
-# The shape of the boomerangs too, which is also the petals of the Bloomerang
+# What Bloomerang throws, in the colour of its petals
 def draw_boomerang(canvas):
     pygame.draw.lines(canvas, "#E8752A", False, [(50, 30), (130, 100), (50, 170)], 44)
     for point in ((50, 30), (130, 100), (50, 170)):
         pygame.draw.circle(canvas, "#E8752A", point, 22)
     pygame.draw.lines(canvas, "#FFD08A", False, [(54, 42), (118, 100), (54, 158)], 10)
-
-def draw_bloomerang(canvas):
-    draw_stem(canvas)
-    centre = pygame.Vector2(100, 90)
-    for i in range(5):
-        tip = centre + pygame.Vector2(66, 0).rotate(i * 72 - 90)
-        pygame.draw.line(canvas, "#E8752A", centre, tip, 26)
-        pygame.draw.circle(canvas, "#E8752A", tip, 13)
-    pygame.draw.circle(canvas, "#F6C445", centre, 38)
-    draw_eyes(canvas, (86, 88, 15), (118, 88, 15), look=(1, 0))
-
-# "punch" is 1 while it hits something to the right, -1 to the left, and 0 while it waits
-def draw_bonk_choy(canvas, punch=0):
-    for x, angle in ((62, -28), (100, 0), (138, 28)):
-        leaf = pygame.Vector2(0, -58).rotate(angle)
-        pygame.draw.line(canvas, "#3F8F35", (100, 80), pygame.Vector2(100, 80) + leaf, 30)
-        pygame.draw.circle(canvas, "#3F8F35", pygame.Vector2(100, 80) + leaf, 18)
-    pygame.draw.ellipse(canvas, "#D9EDB5", (58, 62, 84, 118))
-    for side in (-1, 1):
-        fist = (100 + side * 78, 104) if side == punch else (100 + side * 54, 132)
-        pygame.draw.line(canvas, "#A9CF7A", (100 + side * 34, 122), fist, 14)
-        pygame.draw.circle(canvas, "#6DB04F", fist, 21)
-    draw_eyes(canvas, (84, 98, 15), (116, 98, 15), look=(punch, 0))
-
-def draw_iceberg_lettuce(canvas):
-    for x, y, radius in ((62, 132, 34), (138, 132, 34), (74, 98, 32), (126, 98, 32), (100, 84, 30)):
-        pygame.draw.circle(canvas, "#8FD3E8", (x, y), radius)
-    pygame.draw.circle(canvas, "#CFF2FA", (100, 132), 42)
-    draw_eyes(canvas, (84, 128, 15), (116, 128, 15))
-
-def draw_wallnut(canvas):
-    pygame.draw.ellipse(canvas, "#A5652A", (44, 28, 112, 152))
-    pygame.draw.ellipse(canvas, "#C08345", (60, 44, 44, 92))
-    draw_eyes(canvas, (80, 88, 17), (120, 88, 17))
 
 def draw_shovel(canvas):
     pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
@@ -264,12 +100,6 @@ def draw_mower(canvas):
     for x in (72, 152):
         pygame.draw.circle(canvas, "#2E2E2E", (x, 144), 24)
         pygame.draw.circle(canvas, "#C9CED3", (x, 144), 10)
-
-# Used until a plant gets a model of its own
-def draw_unknown_plant(canvas):
-    draw_stem(canvas)
-    pygame.draw.circle(canvas, "#B05CC8", (100, 78), 46)
-    draw_eyes(canvas, (84, 74, 15), (116, 74, 15))
 
 # Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
 def draw_zombie(canvas, hat, pose, eating, frozen=False):
@@ -291,25 +121,6 @@ def draw_zombie(canvas, hat, pose, eating, frozen=False):
         pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
     elif hat == "buckethead":
         pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
-
-PLANT_MODELS = {
-    "peashooter": draw_peashooter,
-    "sunflower": draw_sunflower,
-    "wallnut": draw_wallnut,
-    "repeater": draw_repeater,
-    "bloomerang": draw_bloomerang,
-    "bonkchoy": draw_bonk_choy,
-    "iceberglettuce": draw_iceberg_lettuce,
-    "twinsunflower": draw_twin_sunflower,
-    "kernelpult": draw_kernel_pult,
-    "snapdragon": draw_snapdragon,
-    "spikeweed": draw_spikeweed,
-    "springbean": draw_spring_bean,
-    "threepeater": draw_threepeater,
-    "spikerock": draw_spikerock,
-    "cherrybomb": draw_cherry_bomb,
-    "coconutcannon": draw_coconut_cannon
-}
 
 # A fist stays stretched out for this long after a punch, and fire stays visible for this long, in seconds
 PUNCH_SECONDS = 0.2
