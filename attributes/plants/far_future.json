@@ -1,0 +1,33 @@
+{
+  "laserbean": {
+    "display_name": "Laser Bean",
+    "sun_cost": 200,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 2.8,
+    "range": "area",
+    "target": "all_zombies_in_lane",
+    "area": [0, 0, 9],
+    "effect": "beam"
+  },
+  "citron": {
+    "display_name": "Citron",
+    "sun_cost": 350,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 800,
+    "attack_interval": 9.5,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "arm_time": 9.5
+  },
+  "infinut": {
+    "display_name": "Infi-nut",
+    "sun_cost": 75,
+    "seed_recharge_time": 15,
+    "max_health": 2000,
+    "heal_time": 15
+  }
+}

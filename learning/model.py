@@ -12,10 +12,18 @@ WAIT_HEAD_START = 8.0
 def to_layers(obs):
     plants = obs["plant_position_grid"]
     rows, cols, kinds = plants.shape
-    grids = [obs[name] for name in ("plant_health_grid", "plant_asleep_grid", "zombie_health_grid", "zombie_eating_grid", "zombie_frozen_grid")]
+    grids = [obs[name] for name in (
+        "plant_health_grid", "plant_asleep_grid", "plant_count_grid", "zombie_health_grid", "zombie_eating_grid",
+        "zombie_held_grid", "zombie_slowed_grid", "ally_health_grid", "grave_health_grid", "water_grid", "tide_grid",
+        "plant_frost_grid", "ice_health_grid"
+    )]
+    grids += [grid for grid in obs["ground_grid"].transpose(2, 0, 1)]
     # Numbers about a row are repeated along it, and numbers about the whole game in every cell
-    grids += [obs[name][:, None] for name in ("zombie_front", "mowers")]
-    grids += [number for name in ("sun", "sky_sun", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time") for number in obs[name]]
+    grids += [obs[name][:, None] for name in ("zombie_front", "mowers", "windy_rows")]
+    grids += [number for name in (
+        "sun", "sky_sun", "night", "cold", "choosing", "chosen", "seed_recharge", "zombies_waiting", "game_time",
+        "level_progress", "next_wave", "next_wave_flag", "next_flag"
+    ) for number in obs[name]]
     
     # Filling in one array is quicker than stacking many small ones
     layers = np.empty((kinds + len(grids) + 1, rows, cols), dtype=np.float32)

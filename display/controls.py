@@ -1,6 +1,6 @@
 import pygame
-import renderer
-from game import CHOOSING, LOST, WON
+from display import renderer
+from simulation.game import CHOOSING, LOST, WON
 
 # What the person at the window has chosen. None of this is seen by the AI.
 class Controls:

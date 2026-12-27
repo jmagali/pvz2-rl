@@ -1,0 +1,58 @@
+{
+  "redstinger": {
+    "display_name": "Red Stinger",
+    "sun_cost": 150,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "attack_interval": 2,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "health_by_place": [300, 900, 1500],
+    "damage_by_place": [30, 15, 0],
+    "projectiles_by_place": [2, 1, 0]
+  },
+  "akee": {
+    "display_name": "A.K.E.E.",
+    "sun_cost": 175,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 60,
+    "attack_interval": 2.9,
+    "projectile_speed": 3,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "lobbed": true,
+    "bounces": 3,
+    "bounce_reach": 5,
+    "bounce_damage_lost": 10
+  },
+  "endurian": {
+    "display_name": "Endurian",
+    "sun_cost": 100,
+    "seed_recharge_time": 15,
+    "max_health": 3000,
+    "damage_when_bitten": 20
+  },
+  "stallia": {
+    "display_name": "Stallia",
+    "sun_cost": 0,
+    "seed_recharge_time": 20,
+    "max_health": 300,
+    "range": "contact",
+    "target": "all_zombies_in_area",
+    "area": [1, 1, 1],
+    "slow_time": 12,
+    "blocks_zombies": false,
+    "single_use": true
+  },
+  "goldleaf": {
+    "display_name": "Gold Leaf",
+    "sun_cost": 80,
+    "seed_recharge_time": 50,
+    "max_health": 300,
+    "gold_sun": 50,
+    "gold_interval": 20,
+    "single_use": true
+  }
+}

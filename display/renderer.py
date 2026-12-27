@@ -1,0 +1,1140 @@
+import math
+import random
+from collections import Counter
+from functools import lru_cache
+import pygame
+from simulation.game import CHOOSING, PLAYING, SEED_SLOTS, WON
+from simulation.pieces import GRAVE_HEALTH, ICE_HEALTH, MOWER_SPEED, MOWER_WIDTH, NORMAL_SUN, RISE_SECONDS, SUN_FALL, SUN_FLY, SUN_POP, TICK_SECONDS, WIND_SECONDS, ZOMBIE_WIDTH, to_ticks
+from display.plant_models import GROUND_MODELS, PLANT_MODELS, SHOT_MODELS
+from display.plant_models.shared import BLACK, PEA, SUN_COLOUR, draw_butter, draw_eyes, draw_unknown_plant
+
+LAWN_ONE = pygame.Color("#8DB63A")
+LAWN_TWO = pygame.Color("#6E9A2C")
+SAND_COLOURS = "#D9BE84", "#CDB075"
+WATER_COLOURS = "#3E9BCB", "#3590C0"
+WAVE_COLOUR = pygame.Color("#CFEFFA")
+# Lies over the lawn at night, below the plants and zombies. The last number is how dark it is, out of 255.
+NIGHT_COLOUR = (22, 24, 78, 150)
+# Lies over the lawn in levels with cold winds, and the heaps of snow on it
+SNOW_COLOUR = (222, 238, 250, 150)
+SNOW_HEAP = pygame.Color("#F4FAFF")
+# How much of a plant's own colour gets lost at each stage of frost, out of 255. The last one is inside a block of ice.
+FROST_COLOUR = (196, 230, 252)
+FROST_STRENGTHS = 0, 70, 125, 85
+SIDEBAR_COLOUR = pygame.Color("#5A3A1E")
+CARD_COLOUR = pygame.Color("#E8D9A8")
+TEXT_LIGHT = pygame.Color("#FFF6D6")
+TEXT_DARK = pygame.Color("#33220F")
+TEXT_FAINT = pygame.Color("#A08A62")
+
+# The bar to the left of the lawn, from top to bottom:
+# sun, seed packets, who is playing, shovel, button to switch player, time, speed buttons
+SIDEBAR_WIDTH = 160
+# Between the bar and the lawn, where the lawn mowers wait
+MOWER_STRIP = 72
+LAWN_LEFT = SIDEBAR_WIDTH + MOWER_STRIP
+STRIP_COLOUR = pygame.Color("#B9A77C")
+SUN_COUNTER = (36, 34)
+# Seed slots without a plant are drawn empty
+SLOT_COLOUR = pygame.Color("#432A14")
+CARD_TOP = 68
+CARD_HEIGHT = 50
+CARD_GAP = 4
+
+# Above and below the cards to choose plants from: the title, and the bar with the upcoming zombies
+TITLE_HEIGHT = 70
+UPCOMING_HEIGHT = 112
+CHOICE_GAP = 6
+# Cards that are at least this wide have room for the name of the plant
+NAME_WIDTH = 130
+
+# Below the lawn, with the bar that shows how far the level is
+PROGRESS_STRIP = 48
+PROGRESS_WIDTH = 0.6        # As a share of the lawn
+PROGRESS_THICKNESS = 16
+PROGRESS_COLOUR = pygame.Color("#A8D63A")
+FLAG_COLOUR = pygame.Color("#D8362A")
+# How long a flag takes to go up when its wave comes, in seconds of game time
+FLAG_SECONDS = 0.5
+
+# The big messages about waves stay for this many seconds of real time, and fade out during the last part.
+# From this speed on there are none, because they would follow each other too quickly to read.
+MESSAGE_SECONDS = 2.5
+MESSAGE_FADE = 0.4
+MESSAGE_SPEED_LIMIT = 25
+
+# Stands for the shovel when a person picks it up instead of a plant
+SHOVEL = "shovel"
+
+# Border around a cell where the AI just removed a plant
+REMOVED_COLOUR = pygame.Color("#E5281E")
+REMOVED_MILLISECONDS = 500
+
+# Keys 1 to 8 pick these in order
+SPEEDS = (1, 2, 3, 4, 10, 25, 50, 100)
+SPEEDS_PER_ROW = 4
+
+# One full walking or chewing movement takes this many seconds, split into this many poses
+CYCLE_SECONDS = 0.8
+POSES = 16
+
+# How long a wave on the water takes to move back and forth, in seconds
+WAVE_SECONDS = 3
+# How long the water takes to come in or go out, in seconds of game time
+TIDE_SECONDS = 1.5
+# How deep zombies are in the water, in cells
+WATER_DEPTH = 0.2
+
+# How long a sun lies still before it is collected for the AI, in seconds
+SUN_REST = 0.8
+# How close to the middle of a sun the mouse has to be to pick it up, in cells
+SUN_REACH = 0.35
+
+# Models are drawn on a 200 x 200 canvas, then shrunk, which smooths their edges
+CANVAS = 200
+
+# Thickness of the black outline: on that canvas for models, and in pixels for boxes
+MODEL_OUTLINE = 6
+BOX_OUTLINE = 2
+
+def draw_sun(canvas):
+    centre = pygame.Vector2(100, 100)
+    for i in range(8):
+        tip = pygame.Vector2(94, 0).rotate(i * 45)
+        side = pygame.Vector2(62, 0)
+        pygame.draw.polygon(canvas, SUN_COLOUR, [centre + tip, centre + side.rotate(i * 45 - 16), centre + side.rotate(i * 45 + 16)])
+    pygame.draw.circle(canvas, SUN_COLOUR, centre, 54)
+
+def draw_blast(canvas):
+    for radius, colour in ((96, "#E8452A"), (74, "#F7922E"), (48, "#FFE27A")):
+        for i in range(8):
+            pygame.draw.circle(canvas, colour, pygame.Vector2(100, 100) + pygame.Vector2(radius * 0.62, 0).rotate(i * 45), radius * 0.36)
+        pygame.draw.circle(canvas, colour, (100, 100), radius * 0.7)
+
+# These are drawn over one tile, and repeated for every tile an attack covers
+def draw_flames(canvas):
+    for x, y, radius in ((44, 100, 40), (110, 78, 46), (150, 124, 44)):
+        pygame.draw.circle(canvas, "#F0562A", (x, y), radius)
+    for x, y, radius in ((40, 100, 20), (106, 82, 25), (148, 122, 22)):
+        pygame.draw.circle(canvas, "#FFC63B", (x, y), radius)
+
+def draw_gas(canvas, colour="#B9D65A", light="#DDEE9C"):
+    for x, y, radius in ((56, 84, 44), (128, 66, 42), (150, 130, 42), (78, 138, 46), (104, 100, 40)):
+        pygame.draw.circle(canvas, colour, (x, y), radius)
+    for x, y, radius in ((60, 78, 20), (132, 70, 18), (100, 132, 22)):
+        pygame.draw.circle(canvas, light, (x, y), radius)
+
+def draw_fumes(canvas):
+    draw_gas(canvas, "#A874D6", "#D9BDF0")
+
+def draw_star(canvas):
+    points = [pygame.Vector2(0, -90 if i % 2 == 0 else -40).rotate(i * 36) + (100, 100) for i in range(10)]
+    pygame.draw.polygon(canvas, SUN_COLOUR, points)
+
+# "cracks" goes from 0 for a whole grave to 3 for one that is about to fall apart
+def draw_grave(canvas, cracks=0):
+    stone, light, dark = "#8D959C", "#A9B1B7", "#5C646B"
+    pygame.draw.ellipse(canvas, "#6B4A2B", (22, 152, 156, 36))
+    pygame.draw.rect(canvas, stone, (46, 22, 108, 148), border_top_left_radius=52, border_top_right_radius=52)
+    pygame.draw.rect(canvas, light, (56, 32, 88, 130), 8, border_top_left_radius=44, border_top_right_radius=44)
+    for y, width in ((74, 44), (94, 56), (114, 36)):
+        pygame.draw.line(canvas, dark, (100 - width // 2, y), (100 + width // 2, y), 8)
+    for points in ([(128, 26), (112, 52), (126, 72), (108, 98)], [(50, 124), (76, 114), (92, 136), (116, 128)],
+                   [(152, 92), (130, 108), (142, 132), (122, 166)])[:cracks]:
+        pygame.draw.lines(canvas, BLACK, False, points, 7)
+    # Broken corners
+    if cracks > 1:
+        pygame.draw.polygon(canvas, (0, 0, 0, 0), [(40, 16), (88, 16), (72, 40), (60, 44), (46, 74), (40, 74)])
+    if cracks > 2:
+        pygame.draw.polygon(canvas, (0, 0, 0, 0), [(126, 14), (162, 14), (162, 88), (146, 72), (142, 50)])
+
+# Snow at the feet of a plant with frost on it, with more of it at the second stage
+def draw_snowy_feet(canvas, stage):
+    for x, y, radius in ((44, 178, 15), (70, 182, 13), (150, 180, 15)) + (((98, 180, 17), (124, 178, 19), (172, 176, 14), (24, 176, 14)) if stage > 1 else ()):
+        pygame.draw.circle(canvas, SNOW_HEAP, (x, y), radius)
+
+# The block of ice around a plant. It is clear, so that the plant and its eyes can be seen. "cracks" goes from 0 to 5.
+def draw_ice(canvas, cracks):
+    pygame.draw.polygon(canvas, (150, 208, 244, 105), [(26, 26), (156, 26), (176, 12), (46, 12)])
+    pygame.draw.polygon(canvas, (112, 178, 228, 150), [(156, 26), (176, 12), (176, 168), (156, 188)])
+    pygame.draw.rect(canvas, (166, 218, 248, 88), (26, 26, 130, 162))
+    # Light on the front, and the edges
+    for start, end, width in (((42, 74), (74, 42), 9), ((42, 100), (98, 44), 5), ((112, 176), (144, 144), 7)):
+        pygame.draw.line(canvas, (255, 255, 255, 190), start, end, width)
+    for points in ([(26, 26), (156, 26), (156, 188), (26, 188)], [(26, 26), (46, 12), (176, 12), (176, 168), (156, 188), (156, 26)]):
+        pygame.draw.polygon(canvas, "#5E9CC8", points, 6)
+    pygame.draw.line(canvas, "#5E9CC8", (156, 26), (176, 12), 6)
+    for points in ([(156, 60), (134, 72), (140, 90), (122, 100)], [(26, 150), (50, 142), (56, 160), (78, 168)],
+                   [(70, 26), (76, 48), (62, 58), (68, 74)], [(156, 128), (130, 134), (124, 152), (106, 156)],
+                   [(26, 92), (46, 104), (40, 122), (62, 130)])[:cracks]:
+        pygame.draw.lines(canvas, "#2F6A98", False, points, 9)
+        pygame.draw.lines(canvas, "#F4FBFF", False, points, 4)
+
+def draw_shovel(canvas):
+    pygame.draw.line(canvas, "#8A5624", (150, 50), (90, 110), 16)
+    pygame.draw.line(canvas, "#8A5624", (130, 30), (170, 70), 16)
+    pygame.draw.polygon(canvas, "#6F7880", [(70, 85), (115, 130), (75, 170), (28, 172), (30, 125)])
+
+def draw_mower(canvas):
+    pygame.draw.line(canvas, "#7A828A", (70, 110), (22, 48), 12)
+    pygame.draw.line(canvas, BLACK, (10, 48), (40, 48), 14)
+    pygame.draw.rect(canvas, "#D8362A", (50, 88, 126, 50), border_radius=14)
+    pygame.draw.rect(canvas, "#4A5056", (88, 62, 50, 32), border_radius=6)
+    for x in (72, 152):
+        pygame.draw.circle(canvas, "#2E2E2E", (x, 144), 24)
+        pygame.draw.circle(canvas, "#C9CED3", (x, 144), 10)
+
+# Colours of the skin, suit and trousers of a zombie, depending on what happened to it
+ZOMBIE_COLOURS = {
+    "normal": ("#B9C4AE", "#6B4A35", "#3E4A66"),
+    "frozen": ("#BFE6F5", "#6E9DB8", "#5A7FA6"),
+    "chilled": ("#A9CBD6", "#5F6F80", "#465F85"),
+    "poisoned": ("#B7A3D0", "#5C4A5E", "#4A3E66"),
+    "charmed": ("#E3A6E8", "#8B4A9C", "#5E3A86")
+}
+
+# A red flag with a brain on it. The zombie holds it behind its head, so that its face stays visible.
+def draw_flag(canvas, skin, swing):
+    pygame.draw.line(canvas, "#8A5624", (142, 136), (142, 12), 9)
+    # The loose end waves up and down
+    end = round(5 * swing)
+    pygame.draw.polygon(canvas, FLAG_COLOUR, [(142, 10), (194, 14 + end), (194, 62 + end), (142, 58)])
+    for x, y, radius in ((158, 34, 9), (169, 29, 10), (180, 35, 9), (169, 41, 9)):
+        pygame.draw.circle(canvas, "#F7B9C4", (x, y + end // 2), radius)
+    pygame.draw.line(canvas, "#C9657B", (169, 24 + end // 2), (169, 46 + end // 2), 3)
+    pygame.draw.line(canvas, skin, (118, 98), (142, 114), 13)
+    pygame.draw.circle(canvas, skin, (142, 114), 10)
+
+# Zombies face left. The pose counts from 0 to POSES - 1 to animate the walking and chewing.
+def draw_zombie(canvas, hat, pose, eating, look=None):
+    skin, suit, trousers = ZOMBIE_COLOURS[look or "normal"]
+    
+    # Goes smoothly from 1 to -1 and back
+    swing = math.cos(2 * math.pi * pose / POSES)
+    stride = 16 if eating else round(24 * swing)
+    for hip, foot in ((88, 100 - stride), (112, 100 + stride)):
+        pygame.draw.line(canvas, trousers, (hip, 130), (foot, 182), 18)
+    
+    pygame.draw.rect(canvas, suit, (72, 84, 56, 62), border_radius=12)
+    # The arms reach forward, and swing while eating
+    pygame.draw.rect(canvas, skin, (34, 103 - round(7 * swing) if eating else 96, 62, 13), border_radius=6)
+    pygame.draw.circle(canvas, skin, (98, 56), 33)
+    draw_eyes(canvas, (80, 58, 13), (108, 58, 13), look=(-1, 0))
+    
+    if hat == "conehead":
+        pygame.draw.polygon(canvas, "#F07A1A", [(66, 38), (130, 38), (98, 9)])
+    elif hat == "buckethead":
+        pygame.draw.polygon(canvas, "#87919A", [(64, 42), (132, 42), (122, 8), (74, 8)])
+    elif hat == "flag":
+        draw_flag(canvas, skin, swing)
+
+def draw_zombie_head(canvas):
+    pygame.draw.circle(canvas, ZOMBIE_COLOURS["normal"][0], (100, 100), 84)
+    draw_eyes(canvas, (58, 104, 33), (128, 104, 33), look=(-1, 0))
+
+# How big a zombie is after it was shrunk, compared to normal
+SHRUNK = 0.62
+
+# How big a Hot Potato is on top of a block of ice, compared to other plants
+POTATO_SIZE = 0.42
+
+# How high lobbed projectiles fly, in cells
+LOB_HEIGHT = 0.9
+
+# Puts a black copy of the shape behind it, shifted in every direction
+def add_outline(canvas):
+    shape = pygame.mask.from_surface(canvas).to_surface(setcolor=BLACK, unsetcolor=(0, 0, 0, 0))
+    outlined = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+    for angle in range(0, 360, 15):
+        outlined.blit(shape, pygame.Vector2(MODEL_OUTLINE, 0).rotate(angle))
+    outlined.blit(canvas, (0, 0))
+    return outlined
+
+# Each model is only drawn once per size, then reused
+@lru_cache(maxsize=None)
+def make_model(draw, size, *details):
+    canvas = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+    draw(canvas, *details)
+    return pygame.transform.smoothscale(add_outline(canvas), (size, size))
+
+def plant_model(name, size, *details):
+    return make_model(PLANT_MODELS.get(name, draw_unknown_plant), size, *details)
+
+# The same with frost on it, in three stages. The last one is for inside the ice.
+@lru_cache(maxsize=None)
+def frosty_plant_model(name, size, stage, *details):
+    model = plant_model(name, size, *details).copy()
+    shape = pygame.mask.from_surface(model)
+    model.blit(shape.to_surface(setcolor=(*FROST_COLOUR, FROST_STRENGTHS[stage]), unsetcolor=(0, 0, 0, 0)), (0, 0))
+    if stage < 3:
+        # Snow lies on everything that has nothing above it, right below the black outline
+        edge = round(size * MODEL_OUTLINE / CANVAS)
+        snow = pygame.mask.Mask((size, size))
+        snow.draw(shape, (0, edge))
+        snow.erase(shape, (0, edge + round(size * 0.05 * stage)))
+        model.blit(snow.overlap_mask(shape, (0, 0)).to_surface(setcolor=SNOW_HEAP, unsetcolor=(0, 0, 0, 0)), (0, 0))
+        model.blit(make_model(draw_snowy_feet, size, stage), (0, 0))
+    return model
+
+# Drawn without the black outline of other models, which would cover what is inside
+@lru_cache(maxsize=None)
+def ice_model(size, cracks):
+    canvas = pygame.Surface((CANVAS, CANVAS), pygame.SRCALPHA)
+    draw_ice(canvas, cracks)
+    return pygame.transform.smoothscale(canvas, (size, size))
+
+@lru_cache(maxsize=None)
+def get_font(size):
+    return pygame.font.Font(None, size)
+
+def draw_text(screen, text, size, colour, **position):
+    label = get_font(size).render(text, True, colour)
+    screen.blit(label, label.get_rect(**position))
+
+# The big red letters of a message, with a black edge to read them over anything
+@lru_cache(maxsize=None)
+def message_label(text, edge=4):
+    letters, shape = (get_font(78).render(text, True, colour) for colour in (FLAG_COLOUR, BLACK))
+    label = pygame.Surface((letters.get_width() + 2 * edge, letters.get_height() + 2 * edge), pygame.SRCALPHA)
+    for angle in range(0, 360, 30):
+        label.blit(shape, pygame.Vector2(edge, edge) + pygame.Vector2(edge, 0).rotate(angle))
+    label.blit(letters, (edge, edge))
+    return label
+
+def draw_box(screen, colour, box):
+    pygame.draw.rect(screen, colour, box)
+    pygame.draw.rect(screen, BLACK, box, BOX_OUTLINE)
+
+def draw_health_bar(screen, centre_x, y, width, fraction):
+    bar = pygame.Rect(0, 0, width, 7)
+    bar.midtop = (centre_x, y)
+    pygame.draw.rect(screen, BLACK, bar, border_radius=3)
+    bar.width = max(round(width * fraction), 4)
+    colour = "#5BD75B" if fraction > 0.5 else "#F2B134" if fraction > 0.25 else "#E5483B"
+    pygame.draw.rect(screen, colour, bar.inflate(-2, -2), border_radius=3)
+
+def draw_lawn(screen, rows, cols, size):
+    pygame.draw.rect(screen, STRIP_COLOUR, (SIDEBAR_WIDTH, 0, MOWER_STRIP, rows * size))
+    for r in range(rows):
+        for c in range(cols):
+            cell = pygame.Rect(LAWN_LEFT + c * size, r * size, size, size)
+            
+            # To select the colour
+            if (r + c) % 2 == 0:
+                pygame.draw.rect(screen, LAWN_ONE, cell)
+            else:
+                pygame.draw.rect(screen, LAWN_TWO, cell)
+
+# How far the water has come, in columns from the right. Water that comes in reaches its place at the time of the wave,
+# which is when plants are lost, and water that goes out leaves after it.
+def shoreline(game, progress):
+    if not game.tide_line:
+        return 0
+    now, tides = game.seconds - (1 - progress) * TICK_SECONDS, game.level["water"]["tides"]
+    shore = tides[0]
+    for wave, before, after in zip(game.waves[1:], tides, tides[1:]):
+        start = wave["time"] - (TIDE_SECONDS if after > before else 0)
+        if now > start:
+            shore = before + (after - before) * min((now - start) / TIDE_SECONDS, 1)
+    return shore
+
+# One tile of water with two small waves, which move with the pose. The sand below shines through a bit.
+@lru_cache(maxsize=None)
+def water_tile(size, colour, pose):
+    tile = pygame.Surface((size, size), pygame.SRCALPHA)
+    tile.fill((*pygame.Color(colour)[:3], 225))
+    for x, y in ((0.12, 0.3), (0.5, 0.74)):
+        x += 0.06 * math.sin(2 * math.pi * (pose / POSES + y))
+        for i in range(2):
+            pygame.draw.arc(tile, WAVE_COLOUR, ((x + i * 0.16) * size, y * size, 0.18 * size, 0.12 * size), math.pi, 2 * math.pi, max(size // 45, 1))
+    return tile
+
+# The wet sand that the tide can reach, and the water where it is now
+def draw_water(screen, game, size, progress):
+    if not game.tide_line:
+        return
+    for row in range(game.rows):
+        for col in range(game.cols - game.tide_line, game.cols):
+            pygame.draw.rect(screen, SAND_COLOURS[(row + col) % 2], (LAWN_LEFT + col * size, row * size, size, size))
+    
+    pose = int((game.seconds - (1 - progress) * TICK_SECONDS) / WAVE_SECONDS * POSES) % POSES
+    shore = LAWN_LEFT + round((game.cols - shoreline(game, progress)) * size)
+    edge = LAWN_LEFT + game.cols * size
+    for row in range(game.rows):
+        # From the right edge, up to the tile that is only partly under water
+        for left in range(edge - size, shore - size, -size):
+            col = (left - LAWN_LEFT) // size
+            tile = water_tile(size, WATER_COLOURS[(row + col) % 2], pose)
+            hidden = max(shore - left, 0)
+            screen.blit(tile, (left + hidden, row * size), (hidden, 0, size, size))
+    pygame.draw.rect(screen, WAVE_COLOUR, (shore, 0, max(size // 20, 1), game.rows * size))
+
+def window_size(rows, cols, size):
+    return LAWN_LEFT + cols * size, rows * size + PROGRESS_STRIP
+
+def progress_bar(game, size):
+    bar = pygame.Rect(0, 0, round(game.cols * size * PROGRESS_WIDTH), PROGRESS_THICKNESS)
+    bar.center = (LAWN_LEFT + game.cols * size // 2, game.rows * size + 28)
+    return bar
+
+# Fills from right to left, the way the zombies walk. The notches are waves, and the flags are the waves that have one.
+def draw_progress(screen, game, size):
+    top = game.rows * size
+    pygame.draw.rect(screen, SIDEBAR_COLOUR, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, PROGRESS_STRIP))
+    pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH, top, screen.get_width() - SIDEBAR_WIDTH, BOX_OUTLINE))
+    # The level hasn't started yet, and this is where the button to start it is
+    if game.status == CHOOSING:
+        return
+    
+    bar = progress_bar(game, size)
+    draw_box(screen, SLOT_COLOUR, bar.inflate(2 * BOX_OUTLINE, 2 * BOX_OUTLINE))
+    front = bar.right - round(bar.width * game.progress)
+    pygame.draw.rect(screen, PROGRESS_COLOUR, (front, bar.top, bar.right - front, bar.height))
+    places = [bar.right - round(bar.width * (i + 1) / len(game.waves)) for i in range(len(game.waves))]
+    for x in places[:-1]:
+        pygame.draw.line(screen, BLACK, (x, bar.bottom - 5), (x, bar.bottom - 1))
+    
+    for wave, x in zip(game.waves, places):
+        if wave["flag"]:
+            raised = min(max((game.seconds - wave["time"]) / FLAG_SECONDS, 0), 1)
+            y = bar.top - 4 - round(12 * raised)
+            pygame.draw.line(screen, BLACK, (x, y - 1), (x, bar.bottom), 3)
+            cloth = [(x + 1, y), (x + 23, y + 7), (x + 1, y + 14)]
+            pygame.draw.polygon(screen, FLAG_COLOUR, cloth)
+            pygame.draw.polygon(screen, BLACK, cloth, 2)
+    head = make_model(draw_zombie_head, 34)
+    screen.blit(head, head.get_rect(center=(front, bar.centery)))
+
+def speed_buttons(screen):
+    width = (SIDEBAR_WIDTH - 16) // SPEEDS_PER_ROW
+    buttons = {}
+    for i, speed in enumerate(SPEEDS):
+        row, col = divmod(i, SPEEDS_PER_ROW)
+        buttons[speed] = pygame.Rect(8 + col * width, screen.get_height() - 64 + row * 30, width - 4, 26)
+    return buttons
+
+# Returns the speed whose button is at this position, or None
+def speed_at(screen, position):
+    for speed, button in speed_buttons(screen).items():
+        if button.collidepoint(position):
+            return speed
+    return None
+
+def shovel_button(screen):
+    return pygame.Rect(8, screen.get_height() - 186, SIDEBAR_WIDTH - 16, 28)
+
+# Switches between watching the AI and playing yourself
+def player_button(screen):
+    return pygame.Rect(8, screen.get_height() - 154, SIDEBAR_WIDTH - 16, 28)
+
+def seed_packet(slot):
+    return pygame.Rect(8, CARD_TOP + slot * (CARD_HEIGHT + CARD_GAP), SIDEBAR_WIDTH - 16, CARD_HEIGHT)
+
+# Returns the number of the plant whose seed packet is at this position, or None
+def seed_packet_at(game, position):
+    for slot, plant_type in enumerate(game.chosen):
+        if seed_packet(slot).collidepoint(position):
+            return plant_type
+    return None
+
+# Returns the row whose lawn mower is at this position, or None
+def mower_at(game, size, position):
+    row = position[1] // size
+    return row if SIDEBAR_WIDTH <= position[0] < LAWN_LEFT and 0 <= row < game.rows else None
+
+# Room for the text under the picture on a card of this width: the sun cost, and the name if it fits
+def choice_text_height(width):
+    return 44 if width >= NAME_WIDTH else 20
+
+# The cards to choose plants from before the level starts, as {plant number: box}.
+# The more plants there are, the smaller the cards, so all of them always fit without scrolling.
+def choice_cards(screen, game):
+    plants = [plant for plant in range(len(game.plant_types)) if game.allows(plant)]
+    count = len(plants)
+    area = pygame.Rect(LAWN_LEFT + 8, TITLE_HEIGHT, screen.get_width() - LAWN_LEFT - 16, screen.get_height() - TITLE_HEIGHT - UPCOMING_HEIGHT - 8)
+    
+    # How large the cards can be with this many in a row. They are never taller than the picture and the text need.
+    def card_size(per_row):
+        width = area.width // per_row - CHOICE_GAP
+        height = area.height // math.ceil(count / per_row) - CHOICE_GAP
+        return width, min(height, width + choice_text_height(width))
+    
+    # 3 rows of 8 cards have room for the names. With more plants, the tallest cards are best: they have the largest pictures.
+    per_row = 8 if count <= 24 else max(range(9, count + 1), key=lambda number: card_size(number)[1])
+    width, height = card_size(per_row)
+    grid = pygame.Rect(0, 0, per_row * (width + CHOICE_GAP) - CHOICE_GAP, math.ceil(count / per_row) * (height + CHOICE_GAP) - CHOICE_GAP)
+    grid.center = area.center
+    cards = {}
+    for i, plant in enumerate(plants):
+        row, col = divmod(i, per_row)
+        cards[plant] = pygame.Rect(grid.x + col * (width + CHOICE_GAP), grid.y + row * (height + CHOICE_GAP), width, height)
+    return cards
+
+def choice_at(screen, game, position):
+    for plant_type, card in choice_cards(screen, game).items():
+        if card.collidepoint(position):
+            return plant_type
+    return None
+
+def start_button(screen):
+    button = pygame.Rect(0, 0, 240, 64)
+    button.midright = (screen.get_width() - 24, screen.get_height() - UPCOMING_HEIGHT // 2)
+    return button
+
+# Returns the (row, column) of the lawn at this position, or None
+def cell_at(game, size, position):
+    row, col = position[1] // size, (position[0] - LAWN_LEFT) // size
+    if 0 <= row < game.rows and 0 <= col < game.cols:
+        return row, col
+    return None
+
+def draw_seed_packets(screen, game, selected):
+    for i in range(SEED_SLOTS):
+        card = seed_packet(i)
+        if i >= len(game.chosen):
+            draw_box(screen, SLOT_COLOUR, card)
+            continue
+
+        plant_type = game.chosen[i]
+        name, stats = game.plant_names[plant_type], game.plant_types[plant_type]
+        draw_box(screen, CARD_COLOUR, card)
+        screen.blit(plant_model(name, CARD_HEIGHT - 4), (card.x + 10, card.y + 2))
+        draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.right - 34, card.centery))
+        
+        # The shade shrinks as the seed recharges. Seeds that cost too much are lightly shaded.
+        shade = pygame.Surface(card.size, pygame.SRCALPHA)
+        if game.sun < stats["sun_cost"]:
+            shade.fill((0, 0, 0, 90))
+        left = game.recharge[plant_type] / max(to_ticks(stats["seed_recharge_time"]), 1)
+        shade.fill((0, 0, 0, 160), (0, 0, card.width, round(card.height * left)))
+        screen.blit(shade, card)
+        if selected == plant_type:
+            pygame.draw.rect(screen, SUN_COLOUR, card, 4)
+
+def format_time(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes}:{seconds:02}"
+
+# Between the seed packets and the shovel
+def player_label(screen):
+    top = seed_packet(SEED_SLOTS - 1).bottom + 4
+    return pygame.Rect(8, top, SIDEBAR_WIDTH - 16, shovel_button(screen).top - 4 - top)
+
+# Who is playing, such as "run_003 (79% wins)". Long names get smaller letters.
+def draw_player(screen, name):
+    box = player_label(screen)
+    draw_text(screen, "Playing now", 20, CARD_COLOUR, midtop=(box.centerx, box.top + 6))
+    size = next((size for size in range(28, 12, -1) if get_font(size).size(name)[0] <= box.width), 12)
+    screen.set_clip(box)
+    draw_text(screen, name, size, TEXT_LIGHT, center=(box.centerx, box.bottom - 16))
+    screen.set_clip(None)
+
+def draw_sidebar(screen, game, controls, real_seconds, player_name):
+    height = screen.get_height()
+    pygame.draw.rect(screen, SIDEBAR_COLOUR, (0, 0, SIDEBAR_WIDTH, height))
+    pygame.draw.rect(screen, BLACK, (SIDEBAR_WIDTH - BOX_OUTLINE, 0, BOX_OUTLINE, height))
+    draw_sun_at(screen, SUN_COUNTER, 52)
+    draw_text(screen, str(game.sun), 38, TEXT_LIGHT, midleft=(70, SUN_COUNTER[1]))
+    draw_seed_packets(screen, game, controls.selected)
+    draw_player(screen, player_name)
+
+    if controls.playing:
+        button = shovel_button(screen)
+        draw_box(screen, CARD_COLOUR, button)
+        shovel = make_model(draw_shovel, button.height)
+        screen.blit(shovel, shovel.get_rect(center=button.center))
+        if controls.selected == SHOVEL:
+            pygame.draw.rect(screen, SUN_COLOUR, button, 4)
+
+    button = player_button(screen)
+    draw_box(screen, CARD_COLOUR, button)
+    draw_text(screen, "Watch the AI" if controls.playing else "Play yourself", 26, TEXT_DARK, center=button.center)
+
+    remaining = len(game.spawns) - game.next_spawn + len(game.zombies)
+    lines = (("Game time", format_time(game.seconds)), ("Real time", format_time(real_seconds)), ("Zombies left", str(remaining)))
+    for i, (label, value) in enumerate(lines):
+        y = height - 113 + i * 18
+        draw_text(screen, label, 22, TEXT_LIGHT, midleft=(10, y))
+        draw_text(screen, value, 22, TEXT_LIGHT, midright=(SIDEBAR_WIDTH - 10, y))
+    
+    for choice, button in speed_buttons(screen).items():
+        chosen = choice == controls.speed
+        draw_box(screen, SUN_COLOUR if chosen else CARD_COLOUR, button)
+        draw_text(screen, f"{choice}x", 18, TEXT_DARK, center=button.center)
+        if not chosen:
+            shade = pygame.Surface(button.size, pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 90))
+            screen.blit(shade, button)
+
+# What lies on the tiles. A fallen plant is a faint grey copy of it.
+def draw_ground(screen, game, size):
+    for patch in game.ground.values():
+        name, corner = game.plant_names[patch.type], (LAWN_LEFT + patch.col * size, patch.row * size)
+        if patch.kind == "fallen":
+            if game.grid[patch.row][patch.col] is None:
+                model = pygame.transform.grayscale(plant_model(name, size))
+                model.set_alpha(110)
+                screen.blit(model, corner)
+        elif name in GROUND_MODELS:
+            screen.blit(make_model(GROUND_MODELS[name], size), corner)
+
+# Draws something that comes out of the ground. "risen" goes from 0 to 1, and the rest of it is still hidden.
+def draw_rising(screen, model, corner, risen):
+    if risen >= 1:
+        screen.blit(model, corner)
+        return
+    # Where the ground is in the drawings of zombies and graves
+    ground = round(model.get_height() * 0.93)
+    hidden = round(ground * (1 - max(risen, 0)))
+    screen.blit(model, (corner[0], corner[1] + hidden), (0, 0, model.get_width(), ground - hidden))
+
+def draw_graves(screen, game, size, progress):
+    for grave in game.graves.values():
+        cracks = min(int((1 - grave.health / GRAVE_HEALTH) * 4), 3)
+        risen = 1 if grave.born is None else (game.ticks - grave.born + progress) * TICK_SECONDS / RISE_SECONDS
+        x, y, model = LAWN_LEFT + grave.col * size, grave.row * size, make_model(draw_grave, size, cracks)
+        eater = game.grid[grave.row][grave.col]
+        if eater is None:
+            draw_rising(screen, model, (x, y), risen)
+        else:
+            # Only a Grave Buster can stand on it, which eats it from the top down
+            gone = round(size * (0.1 + 0.16 * game.look(eater)))
+            screen.blit(model, (x, y + gone), (0, gone, size, size - gone))
+
+# A Hot Potato, which is small enough to leave the face of the plant below it visible
+def draw_on_ice(screen, game, size, row, col):
+    potato = game.tops[row][col]
+    if potato is not None:
+        x, y, width = LAWN_LEFT + col * size, row * size, round(size * POTATO_SIZE)
+        light = warm_glow(size)
+        screen.blit(light, light.get_rect(center=(x + size // 2, y + width // 2)))
+        screen.blit(plant_model(game.plant_names[potato.type], width), (x + (size - width) // 2, y - size // 20))
+        if potato.health < potato.max_health:
+            draw_health_bar(screen, x + size // 2, y + width, width, potato.health / potato.max_health)
+
+def draw_plants(screen, game, size):
+    # Lily Pads lie below the plants that stand on them
+    for plant in game.lily_pads + game.plants:
+        x, y = LAWN_LEFT + plant.col * size, plant.row * size
+        look = game.look(plant)
+        details = (look,) if look else ()
+        name = game.plant_names[plant.type]
+        ice = game.ice.get((plant.row, plant.col))
+        if ice is not None:
+            screen.blit(frosty_plant_model(name, size, 3, *details), (x, y))
+            # One more crack after every 100 damage
+            screen.blit(ice_model(size, min(int((1 - ice.health / ICE_HEALTH) * 6), 5)), (x, y))
+            draw_on_ice(screen, game, size, plant.row, plant.col)
+        elif plant.frost:
+            screen.blit(frosty_plant_model(name, size, plant.frost, *details), (x, y))
+        else:
+            screen.blit(plant_model(name, size, *details), (x, y))
+        if game.is_swimming(plant):
+            pygame.draw.arc(screen, WAVE_COLOUR, (x + size * 0.14, y + size * 0.82, size * 0.72, size * 0.14), math.pi, 2 * math.pi, max(size // 40, 1))
+        
+        fraction = plant.health / plant.max_health
+        if fraction < 1:
+            draw_health_bar(screen, x + size // 2, y + size - 10, size // 2, fraction)
+
+# One big drawing that fades out
+def show_blast(screen, box, size, strength):
+    model = make_model(draw_blast, max(box.size)).copy()
+    model.set_alpha(round(230 * strength))
+    screen.blit(model, model.get_rect(center=box.center))
+
+# The same drawing on every tile
+def show_tiles(screen, box, size, strength, draw):
+    model = make_model(draw, size).copy()
+    model.set_alpha(round(100 + 110 * strength))
+    for x in range(box.left, box.right, size):
+        for y in range(box.top, box.bottom, size):
+            screen.blit(model, (x, y))
+
+def show_flames(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_flames)
+
+def show_gas(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_gas)
+
+def show_fumes(screen, box, size, strength):
+    show_tiles(screen, box, size, strength, draw_fumes)
+
+# A straight light along the middle of the box
+def show_beam(screen, box, size, strength):
+    for colour, height in (("#E8452A", 0.2), ("#FFE9C9", 0.08)):
+        thickness = max(round(size * height * strength), 1)
+        pygame.draw.rect(screen, colour, (box.left, box.centery - thickness // 2 - size // 9, box.width, thickness))
+
+# A ring that grows until it fills the box
+def show_shockwave(screen, box, size, strength):
+    ring = box.scale_by(1 - 0.7 * strength)
+    pygame.draw.ellipse(screen, BLACK, ring, 9)
+    pygame.draw.ellipse(screen, "#F7E7B0", ring.inflate(-4, -4), 5)
+
+# A curved stroke, for plants that hit what is in front of them
+def show_swipe(screen, box, size, strength):
+    for colour, thickness in ((BLACK, 13), ("#C9A8E8", 7)):
+        pygame.draw.arc(screen, colour, box.inflate(-size // 5, -size // 5), -1.3, 1.3 - 1.6 * strength, thickness)
+
+# Goes from one corner of the box to the other, with a few random bends
+def show_lightning(screen, box, size, strength):
+    start, end = pygame.Vector2(box.topleft), pygame.Vector2(box.left + box.width, box.top + box.height)
+    bends = random.Random(round(strength * 10))
+    points = [start.lerp(end, i / 5) + (0 if i in (0, 5) else bends.uniform(-0.12, 0.12) * size,) * 2 for i in range(6)]
+    pygame.draw.lines(screen, "#3E7BD6", False, points, 7)
+    pygame.draw.lines(screen, "#E8F6FF", False, points, 3)
+
+# White lines with a curl at the end that race to the right
+def show_wind(screen, box, size, strength):
+    for i in range(box.width // size):
+        x = box.left + (i * 0.62 + (1 - strength) * 2) % 1 * box.width
+        y = box.top + (0.3 + i % 3 * 0.24) * box.height
+        curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(-turn * 60) for turn in range(6)]
+        pygame.draw.lines(screen, "#E4F6EE", False, [(x - size * 0.8, y), *curl], 4)
+
+# Snow that races to the left over a row. "done" is how much of it has passed, and "flakes" how thick it is.
+def draw_snowstorm(screen, box, size, done, flakes):
+    chance = random.Random(box.top)
+    for i in range(flakes):
+        x, y, radius, speed = chance.random(), chance.random(), chance.uniform(0.02, 0.05), chance.uniform(0.8, 1.6)
+        place = pygame.Vector2(box.right - (x + done * speed) % 1 * box.width, box.top + y * box.height)
+        pygame.draw.line(screen, "#A9D8F2", place, place + (size * 0.16, 0), max(size // 60, 1))
+        pygame.draw.circle(screen, SNOW_HEAP, place, max(size * radius, 1))
+
+# A cold wind: long white lines with a curl at the end, and snow
+def show_cold_wind(screen, box, size, strength):
+    done = 1 - strength
+    draw_snowstorm(screen, box, size, done, 24)
+    for i in range(6):
+        x = box.right - ((i * 0.37 + box.top / 700) % 1 + done * 1.5) % 1 * box.width
+        y = box.top + (0.2 + i % 3 * 0.28) * box.height
+        curl = [pygame.Vector2(x, y - size * 0.1) + pygame.Vector2(0, size * (0.1 - turn * 0.015)).rotate(turn * 60) for turn in range(6)]
+        points = [(x + size * 1.3, y), *curl]
+        pygame.draw.lines(screen, "#7FB9DD", False, points, max(size // 20, 2))
+        pygame.draw.lines(screen, "#FFFFFF", False, points, max(size // 40, 1))
+
+# The first snow blows over a row shortly before a cold wind hits it
+def draw_wind_warning(screen, game, size, progress):
+    if not game.windy_rows:
+        return
+    screen.set_clip((LAWN_LEFT, 0, game.cols * size, game.rows * size))
+    seconds = game.seconds - (1 - progress) * TICK_SECONDS
+    for row in game.windy_rows:
+        box = pygame.Rect(LAWN_LEFT, row * size, game.cols * size, size)
+        draw_snowstorm(screen, box, size, seconds / WIND_SECONDS / 2, 12)
+        # Blinks at the side the wind comes from
+        if seconds % 0.5 < 0.3:
+            pygame.draw.rect(screen, "#7FD0FF", (box.right - max(size // 12, 2), box.top, max(size // 12, 2), size))
+    screen.set_clip(None)
+
+# A soft orange light that is brightest around the fire plant in the middle
+@lru_cache(maxsize=None)
+def warm_glow(size):
+    glow = pygame.Surface((size, size), pygame.SRCALPHA)
+    for i in range(16):
+        pygame.draw.circle(glow, (255, 150, 40, 12 + i * 9), (size // 2, size // 2), round(size / 2 * (1 - i / 17)))
+    return glow
+
+# Swells up and fades out again
+def show_warmth(screen, box, size, strength):
+    glow = warm_glow(box.width).copy()
+    glow.set_alpha(round(255 * math.sin(math.pi * strength)))
+    screen.blit(glow, box)
+
+# A ring of drops that fly up, where water took a plant or a zombie
+def show_splash(screen, box, size, strength):
+    done = 1 - strength
+    middle = pygame.Vector2(box.centerx, box.top + box.height * 0.72)
+    ring = pygame.Rect(0, 0, round(size * (0.4 + 0.5 * done)), round(size * (0.14 + 0.14 * done)))
+    ring.center = middle
+    pygame.draw.ellipse(screen, WAVE_COLOUR, ring, 3)
+    for i in range(7):
+        side = (i - 3) / 3
+        drop = middle + pygame.Vector2(side * size * 0.45 * done, -4 * done * (1 - done) * size * (0.65 - 0.3 * abs(side)))
+        pygame.draw.circle(screen, WAVE_COLOUR, drop, size * 0.06)
+        pygame.draw.circle(screen, WATER_COLOURS[0], drop, size * 0.035)
+
+# What Game.show can show. "strength" goes from 1 to 0 while it fades.
+EFFECTS = {
+    "blast": show_blast,
+    "flames": show_flames,
+    "gas": show_gas,
+    "fumes": show_fumes,
+    "beam": show_beam,
+    "shockwave": show_shockwave,
+    "swipe": show_swipe,
+    "lightning": show_lightning,
+    "wind": show_wind,
+    "cold_wind": show_cold_wind,
+    "warmth": show_warmth,
+    "splash": show_splash
+}
+
+# Fire, explosions and other things that only last a moment, over the plants and zombies
+def draw_effects(screen, game, size):
+    # Big ones go over the edge of the lawn
+    screen.set_clip((LAWN_LEFT, 0, game.cols * size, game.rows * size))
+    for effect in game.effects:
+        box = pygame.Rect(LAWN_LEFT + round(effect.x * size), round(effect.y * size), round(effect.width * size), round(effect.height * size))
+        EFFECTS[effect.kind](screen, box, size, effect.ticks / effect.total)
+    screen.set_clip(None)
+
+# "progress" goes from 0 to 1 between the previous tick and the latest one. These two work out
+# where something was at that moment, which gives the in-between frames.
+def projectile_x(projectile, progress):
+    return projectile.x - projectile.speed * TICK_SECONDS * (1 - progress)
+
+def zombie_x(game, zombie, progress):
+    if zombie.blown:
+        # The edge of the lawn stops it
+        return zombie.x - (zombie.wind * TICK_SECONDS * (1 - progress) if zombie.x < game.cols else 0)
+    if zombie.eating or zombie.frozen or zombie.stunned or zombie.rising:
+        return zombie.x
+    speed = game.zombie_types[zombie.name]["speed"]
+    if zombie.chilled or zombie.slowed:
+        speed /= 2
+    # The ones on our side walk to the right
+    return zombie.x + (-speed if zombie.charmed else speed) * TICK_SECONDS * (1 - progress)
+
+def zombie_look(zombie):
+    if zombie.frozen:
+        return "frozen"
+    if zombie.charmed:
+        return "charmed"
+    if zombie.poisoned:
+        return "poisoned"
+    return "chilled" if zombie.chilled else None
+
+# Whether a projectile is still inside the plant that shot it
+def is_leaving(game, projectile, x):
+    plant = game.grid[projectile.row][min(int(projectile.home), game.cols - 1)]
+    return plant is not None and plant.type == projectile.type and abs(x - projectile.home) < 0.45
+
+# Draws either the projectiles that are still leaving their own plant, or all the others
+def draw_projectiles(screen, game, size, progress, leaving):
+    for projectile in game.projectiles:
+        x = projectile_x(projectile, progress)
+        if is_leaving(game, projectile, x) != leaving:
+            continue
+        # Level with the peashooter's snout
+        y = projectile.y - 0.11 - projectile.rise * TICK_SECONDS * (1 - progress)
+        if game.plant_types[projectile.type]["lobbed"]:
+            flown = min(max((x - projectile.home) / ((projectile.aim - projectile.home) or 1), 0), 1)
+            y -= LOB_HEIGHT * math.sin(math.pi * flown)
+        
+        draw, width, spins = SHOT_MODELS.get(game.plant_names[projectile.type], PEA)
+        model = make_model(draw, round(width * size), *((projectile.look,) if projectile.look else ()))
+        if spins:
+            model = pygame.transform.rotate(model, -projectile.x * 240)
+        elif projectile.speed < 0:
+            model = pygame.transform.flip(model, True, False)
+        screen.blit(model, model.get_rect(center=(LAWN_LEFT + round(x * size), round(y * size))))
+
+def draw_zombies(screen, game, size, progress):
+    seconds = game.seconds - (1 - progress) * TICK_SECONDS
+    pose = int(seconds / CYCLE_SECONDS * POSES) % POSES
+    for zombie in sorted(game.zombies + game.allies, key=lambda z: z.row):
+        # Line the middle of the model up with the middle of the zombie's body
+        centre_x = LAWN_LEFT + round((zombie_x(game, zombie, progress) + ZOMBIE_WIDTH / 2) * size)
+        # Zombies that were shrunk still stand at the bottom of their row
+        height = round(size * SHRUNK) if zombie.weakness > 1 else size
+        y = (zombie.row + 1) * size - height
+        still = zombie.frozen or zombie.stunned or zombie.blown or zombie.rising
+        model = make_model(draw_zombie, height, zombie.name, 0 if still else pose, zombie.eating, zombie_look(zombie))
+        if zombie.charmed:
+            model = pygame.transform.flip(model, True, False)
+        risen = 1 - (zombie.rising + 1 - progress) * TICK_SECONDS / RISE_SECONDS if zombie.rising else 1
+        # In water it stands deeper, and its legs can't be seen. It walks in and out of it slowly.
+        under = min(max((centre_x - LAWN_LEFT) / size - game.cols + shoreline(game, progress), 0) * 2, 1)
+        if under:
+            deep = round(WATER_DEPTH * height * under)
+            y += deep
+            screen.blit(model, (centre_x - height // 2, y), (0, 0, height, round(height * 0.92) - deep))
+            ripple = pygame.Rect(0, 0, round(height * 0.62), round(height * 0.12))
+            ripple.center = (centre_x, y - deep + round(height * 0.92))
+            pygame.draw.arc(screen, WAVE_COLOUR, ripple, math.pi, 2 * math.pi, max(size // 40, 1))
+        else:
+            draw_rising(screen, model, (centre_x - height // 2, y), risen)
+        if zombie.stunned and zombie.buttered:
+            butter = make_model(draw_butter, height // 2)
+            screen.blit(butter, butter.get_rect(center=(centre_x, y + height // 8)))
+        elif zombie.stunned:
+            # Stars that circle around its head
+            for i in range(3):
+                offset = pygame.Vector2(size * 0.24, 0).rotate(i * 120 + seconds * 200)
+                star = make_model(draw_star, size // 6)
+                screen.blit(star, star.get_rect(center=(centre_x + round(offset.x), y + height // 8 + round(offset.y / 3))))
+        
+        fraction = zombie.health / game.zombie_types[zombie.name]["max_health"]
+        if fraction < 1:
+            draw_health_bar(screen, centre_x, (zombie.row + 1) * size - 8, size // 2, fraction)
+
+def draw_mowers(screen, game, size, progress):
+    model = make_model(draw_mower, round(size * 0.53))
+    for mower in game.mowers:
+        if mower is not None:
+            x = mower.x - (MOWER_SPEED * TICK_SECONDS * (1 - progress) if mower.moving else 0)
+            screen.blit(model, model.get_rect(center=(LAWN_LEFT + round((x + MOWER_WIDTH / 2) * size), round((mower.row + 0.6) * size))))
+
+# Suns that are worth less than usual are smaller
+def sun_size(amount, size):
+    return size // 2 if amount >= NORMAL_SUN else size // 3
+
+# A soft light around a sun, so that it stands out from the yellow of a Sunflower
+@lru_cache(maxsize=None)
+def sun_glow(size):
+    glow = pygame.Surface((size, size), pygame.SRCALPHA)
+    for i in range(12):
+        pygame.draw.circle(glow, (255, 250, 200, 14 + i * 12), (size // 2, size // 2), round(size / 2 * (1 - i / 14)))
+    return glow
+
+def draw_sun_at(screen, centre, size, glow=False):
+    centre = (round(centre[0]), round(centre[1]))
+    if glow:
+        light = sun_glow(round(size * 1.7))
+        screen.blit(light, light.get_rect(center=centre))
+    model = make_model(draw_sun, size)
+    screen.blit(model, model.get_rect(center=centre))
+
+# Moves a sun from where it appears, to where it lands, then to the counter.
+# "left" is the seconds until the game adds this sun, and "hop" is how high it jumps on the way.
+def draw_moving_sun(screen, start, landing, left, travel_time, hop, width, glow=False):
+    start, landing = pygame.Vector2(start), pygame.Vector2(landing)
+    if left < SUN_FLY:
+        position = landing.lerp(SUN_COUNTER, 1 - left / SUN_FLY)
+    else:
+        progress = min(1 - (left - SUN_FLY - SUN_REST) / travel_time, 1)
+        if progress < 0:
+            return
+        position = start.lerp(landing, progress)
+        position.y -= hop * 4 * progress * (1 - progress)
+    draw_sun_at(screen, position, width, glow)
+
+# Returns the sun on the lawn at this position that can be picked up, or None
+def sun_at(game, size, position):
+    # The latest one is drawn on top
+    for sun in reversed(game.suns):
+        x, y = sun.position()
+        if sun.flying is None and math.dist(position, (LAWN_LEFT + x * size, y * size)) <= SUN_REACH * size:
+            return sun
+    return None
+
+# The suns a person has to pick up
+def draw_lawn_suns(screen, game, size, progress):
+    for sun in game.suns:
+        x, y = sun.position(progress)
+        position = pygame.Vector2(LAWN_LEFT + x * size, y * size)
+        if sun.flying is not None:
+            left = (sun.flying + 1 - progress) * TICK_SECONDS
+            position = position.lerp(SUN_COUNTER, min(max(1 - left / SUN_FLY, 0), 1))
+        draw_sun_at(screen, position, sun_size(sun.amount, size), glow=True)
+
+# The suns that fall from the sky for the AI. The game already knows when the next one is due, so the animation is worked
+# out from that, and ends when the game adds the sun to the counter.
+def draw_suns(screen, game, size, progress):
+    if not game.auto_collect:
+        draw_lawn_suns(screen, game, size, progress)
+        return
+    if not game.level["sky_sun_amount"]:
+        return
+
+    # Time left in the current tick
+    extra = (1 - progress) * TICK_SECONDS
+    
+    interval = to_ticks(game.level["sky_sun_interval"])
+    # Subtracting 1 keeps the sun visible until the end of the tick that adds it
+    drop, passed = divmod(max(game.ticks - 1, 0), interval)
+    # The drop number picks the cell, so the sun keeps the same target while it falls
+    cell = random.Random(drop)
+    x = LAWN_LEFT + (cell.randrange(game.cols) + 0.5) * size
+    y = (cell.randrange(game.rows) + 0.5) * size
+    draw_moving_sun(screen, (x, -size / 2), (x, y), (interval - 1 - passed) * TICK_SECONDS + extra, SUN_FALL, 0, size // 2)
+
+# The suns that popped out for the AI: a list of (x, y, sun number, amount, when). This uses real time instead of game
+# time, because at higher speeds they would be gone before anyone sees them.
+def draw_popped_suns(screen, size, popped):
+    now = pygame.time.get_ticks()
+    for x, y, i, amount, time in popped:
+        left = SUN_POP + SUN_REST + SUN_FLY - (now - time) / 1000
+        if left > 0:
+            x, y = LAWN_LEFT + x * size, y * size
+            landing = (x + (0.25 - i * 0.5) * size, y + 0.35 * size)
+            draw_moving_sun(screen, (x, y), landing, left, SUN_POP, size * 0.6, sun_size(amount, size), glow=True)
+
+def draw_choice(screen, game, plant_type, card):
+    stats = game.plant_types[plant_type]
+    draw_box(screen, SUN_COLOUR if plant_type in game.chosen else CARD_COLOUR, card)
+    model = plant_model(game.plant_names[plant_type], card.height - choice_text_height(card.width) - 6)
+    screen.blit(model, model.get_rect(midtop=(card.centerx, card.top + 4)))
+    if card.width >= NAME_WIDTH:
+        draw_text(screen, stats["display_name"], 21, TEXT_DARK, center=(card.centerx, card.bottom - 35))
+        draw_text(screen, str(stats["sun_cost"]), 30, TEXT_DARK, center=(card.centerx, card.bottom - 15))
+    else:
+        draw_text(screen, str(stats["sun_cost"]), 22, TEXT_DARK, center=(card.centerx, card.bottom - 11))
+
+# Outlines the card under the mouse, and shows the name of the plant if the card has no room for it
+def draw_hovered_choice(screen, name, card):
+    pygame.draw.rect(screen, TEXT_LIGHT, card, 3)
+    if card.width >= NAME_WIDTH:
+        return
+    label = pygame.Rect((0, 0), get_font(28).size(name)).inflate(16, 12)
+    label.midbottom = (card.centerx, card.top - 2)
+    # Above the first row it would cover the title
+    if label.top < TITLE_HEIGHT:
+        label.top = card.bottom + 2
+    label.clamp_ip((LAWN_LEFT, 0, screen.get_width() - LAWN_LEFT, screen.get_height()))
+    draw_box(screen, TEXT_LIGHT, label)
+    draw_text(screen, name, 28, TEXT_DARK, center=label.center)
+
+# How many zombies of each type are coming, in the middle of this space
+def draw_upcoming_zombies(screen, game, space):
+    counts = Counter(spawn["zombie"] for spawn in game.spawns)
+    names = [name for name in game.zombie_types if counts[name]]
+    # Smaller and closer together if there are many types
+    step = min(160, (space.width - 220) // len(names))
+    size = min(100, step - 60)
+    x = space.centerx - (210 + step * len(names)) // 2
+    draw_text(screen, "Zombies in this level", 28, TEXT_LIGHT, midleft=(x, space.centery))
+    x += 210
+    for name in names:
+        model = make_model(draw_zombie, size, name, 0, False, False)
+        screen.blit(model, model.get_rect(midleft=(x, space.centery)))
+        draw_text(screen, f"x {counts[name]}", 34, TEXT_LIGHT, midleft=(x + size - 4, space.centery))
+        x += step
+
+# What makes a level special, as {name in the level: text for the plant chooser}
+SPECIAL_LEVELS = {
+    "night": "Night: no sun falls from the sky, and Sunflowers stay at home.",
+    "graves": "Graves stop straight shots. Grave Buster removes them.",
+    "water": "Water: it comes and goes, and most plants need a Lily Pad there.",
+    "wind": "Cold winds: after three of them, a plant is stuck in ice. Fire plants are immune and warm others, and Hot Potato melts the ice."
+}
+
+# Shown before the level starts: the plants to choose from, and which zombies are coming
+def draw_chooser(screen, game, playing):
+    shade = pygame.Surface((screen.get_width() - LAWN_LEFT, screen.get_height()), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 140))
+    screen.blit(shade, (LAWN_LEFT, 0))
+    middle = (LAWN_LEFT + screen.get_width()) // 2
+    title = "Choose your plants" if playing else "The AI is choosing its plants"
+    special = [text for name, text in SPECIAL_LEVELS.items() if name in game.level]
+    draw_text(screen, f"{title} ({len(game.chosen)}/{game.slots})", 52, TEXT_LIGHT, center=(middle, 26 if special else 38))
+    draw_text(screen, "   ".join(special), 24, SUN_COLOUR, center=(middle, 56))
+    
+    bar = pygame.Rect(LAWN_LEFT, screen.get_height() - UPCOMING_HEIGHT, screen.get_width() - LAWN_LEFT, UPCOMING_HEIGHT)
+    draw_box(screen, SIDEBAR_COLOUR, bar)
+    if playing:
+        button = start_button(screen)
+        draw_box(screen, SUN_COLOUR if game.chosen else SLOT_COLOUR, button)
+        draw_text(screen, "Start the level", 36, TEXT_DARK if game.chosen else TEXT_FAINT, center=button.center)
+        # The zombies use what is left of the bar
+        bar.width = button.left - bar.left
+    draw_upcoming_zombies(screen, game, bar)
+    
+    cards = choice_cards(screen, game)
+    for plant_type, card in cards.items():
+        draw_choice(screen, game, plant_type, card)
+    # Last, because the name can lie over other cards
+    hovered = choice_at(screen, game, pygame.mouse.get_pos())
+    if hovered is not None:
+        draw_hovered_choice(screen, game.plant_types[hovered]["display_name"], cards[hovered])
+
+# "message" is a text and when it appeared, in milliseconds of real time
+def draw_message(screen, game, size, message):
+    text, time = message
+    left = MESSAGE_SECONDS - (pygame.time.get_ticks() - time) / 1000
+    if left > 0:
+        label = message_label(text)
+        label.set_alpha(round(255 * min(left / MESSAGE_FADE, 1)))
+        screen.blit(label, label.get_rect(center=(LAWN_LEFT + game.cols * size // 2, game.rows * size // 2)))
+
+def draw_result(screen, game):
+    shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 140))
+    screen.blit(shade, (0, 0))
+    text = "LEVEL COMPLETE!" if game.status == WON else "THE ZOMBIES GOT IN!"
+    centre = pygame.Vector2(screen.get_rect().center)
+    draw_text(screen, text, 100, TEXT_LIGHT, center=centre)
+    draw_text(screen, "Click the lawn or press R to start again", 40, TEXT_LIGHT, center=centre + (0, 70))
+
+# Outlines the cell under the mouse, with a faint preview of the plant if it can go there
+def draw_selected(screen, game, size, selected):
+    cell = cell_at(game, size, pygame.mouse.get_pos())
+    if selected is None or cell is None:
+        return
+
+    row, col = cell
+    corner = (LAWN_LEFT + col * size, row * size)
+    if selected != SHOVEL and game.can_place(row, col, selected):
+        preview = plant_model(game.plant_names[selected], size).copy()
+        preview.set_alpha(130)
+        screen.blit(preview, corner)
+    pygame.draw.rect(screen, TEXT_LIGHT, (*corner, size, size), 3)
+
+# "removed" maps each (row, column) to when the AI removed its plant. This uses real time instead
+# of game time, so the border stays visible for just as long at higher speeds.
+def draw_removed(screen, size, removed):
+    now = pygame.time.get_ticks()
+    for (row, col), time in removed.items():
+        if now - time < REMOVED_MILLISECONDS:
+            pygame.draw.rect(screen, REMOVED_COLOUR, (LAWN_LEFT + col * size, row * size, size, size), 5)
+
+def draw_night(screen, game, size):
+    shade = pygame.Surface((MOWER_STRIP + game.cols * size, game.rows * size), pygame.SRCALPHA)
+    shade.fill(NIGHT_COLOUR)
+    screen.blit(shade, (SIDEBAR_WIDTH, 0))
+
+# A thin layer of snow, with a few heaps that are always in the same places. Only made once per size.
+@lru_cache(maxsize=None)
+def snow_layer(rows, cols, size):
+    snow = pygame.Surface((MOWER_STRIP + cols * size, rows * size), pygame.SRCALPHA)
+    snow.fill(SNOW_COLOUR)
+    chance = random.Random(1)
+    for row in range(rows):
+        for col in range(cols):
+            if chance.random() < 0.4:
+                x, y = MOWER_STRIP + (col + chance.uniform(0.2, 0.8)) * size, (row + chance.choice((0.1, 0.93))) * size
+                for side in (-1, 0, 1):
+                    pygame.draw.circle(snow, SNOW_HEAP, (x + side * size * 0.1, y), size * (0.07 if side else 0.1))
+    return snow
+
+# Everything on the lawn, from bottom to top. The window with all training games uses this too.
+def draw_pieces(screen, game, size, progress):
+    draw_water(screen, game, size, progress)
+    if "night" in game.level:
+        draw_night(screen, game, size)
+    if "wind" in game.level:
+        screen.blit(snow_layer(game.rows, game.cols, size), (SIDEBAR_WIDTH, 0))
+    draw_ground(screen, game, size)
+    draw_graves(screen, game, size, progress)
+    # Peas start behind their own plant, so they appear to come out of the snout. Then they fly over other plants.
+    draw_projectiles(screen, game, size, progress, leaving=True)
+    draw_plants(screen, game, size)
+    draw_projectiles(screen, game, size, progress, leaving=False)
+    draw_mowers(screen, game, size, progress)
+    draw_zombies(screen, game, size, progress)
+    draw_effects(screen, game, size)
+    draw_wind_warning(screen, game, size, progress)
+
+def human_renderer(screen, game, size, controls, removed, real_seconds, progress=1.0, popped=(), message=None, player_name=""):
+    # The game stops moving once it is over
+    if game.status != PLAYING:
+        progress = 1.0
+    
+    draw_lawn(screen, game.rows, game.cols, size)
+    draw_pieces(screen, game, size, progress)
+    draw_removed(screen, size, removed)
+    draw_progress(screen, game, size)
+    draw_sidebar(screen, game, controls, real_seconds, player_name)
+    if game.status == PLAYING:
+        draw_selected(screen, game, size, controls.selected)
+        draw_suns(screen, game, size, progress)
+        draw_popped_suns(screen, size, popped)
+        if message and controls.speed < MESSAGE_SPEED_LIMIT:
+            draw_message(screen, game, size, message)
+    elif game.status == CHOOSING:
+        draw_chooser(screen, game, controls.playing)
+    else:
+        draw_result(screen, game)
+    
+    pygame.display.flip()

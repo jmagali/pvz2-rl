@@ -1,0 +1,60 @@
+{
+  "sunshroom": {
+    "display_name": "Sun-shroom",
+    "sun_cost": 25,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "sun_amount": 25,
+    "sun_interval": 34,
+    "grow_times": [18, 72],
+    "grown_sun_amounts": [50, 75],
+    "night": true
+  },
+  "puffshroom": {
+    "display_name": "Puff-shroom",
+    "sun_cost": 0,
+    "seed_recharge_time": 5,
+    "max_health": 150,
+    "damage": 20,
+    "attack_interval": 1.4,
+    "projectile_speed": 1.5,
+    "range": "lane",
+    "target": "first_zombie_in_lane",
+    "reach": 3,
+    "life_time": 60,
+    "night": true
+  },
+  "fumeshroom": {
+    "display_name": "Fume-shroom",
+    "sun_cost": 125,
+    "seed_recharge_time": 5,
+    "max_health": 300,
+    "damage": 40,
+    "attack_interval": 2.4,
+    "range": "area",
+    "target": "all_zombies_in_area",
+    "area": [0, 0, 4],
+    "effect": "fumes",
+    "night": true
+  },
+  "sunbean": {
+    "display_name": "Sun Bean",
+    "sun_cost": 50,
+    "seed_recharge_time": 20,
+    "max_health": 50,
+    "sun_per_damage": 0.2,
+    "most_sun": 300,
+    "single_use": true
+  },
+  "magnetshroom": {
+    "display_name": "Magnet-shroom",
+    "sun_cost": 100,
+    "seed_recharge_time": 15,
+    "max_health": 300,
+    "target": "closest_metal",
+    "area": [2, 3, 3],
+    "leaves_behind": "basic",
+    "sleep_time": 10,
+    "night": true
+  }
+}
