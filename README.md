@@ -105,22 +105,16 @@ Zombies use their real abilities, such as throwing imps, surfing, stealing sun a
 
 About 40% of the random levels have an extra rule, and the AI can see which one.
 
-| | Level | The rule | `--level` |
-|---|---|---|---|
-| <img src="docs/images/conveyor-belt.png" width="300" alt="Conveyor belt"> | **Conveyor belt** | A belt brings the plants. They cost no sun, and there is nothing to choose. | `conveyor` |
-| <img src="docs/images/last-stand.png" width="300" alt="Last Stand"> | **Last Stand** | Plant everything first while time stands still, and then send for the zombies. | `last_stand` |
-| <img src="docs/images/locked.png" width="300" alt="Locked and Loaded"> | **Locked and Loaded** | All or most of the plants are given. | `locked` |
-| <img src="docs/images/endangered.png" width="300" alt="Save Our Seeds"> | **Save Our Seeds** | The plants on striped tiles have to survive. | `endangered` |
-| <img src="docs/images/flowers.png" width="300" alt="Flowers"> | **Flowers** | Zombies may not walk over the line of flowers. | `flowers` |
-| <img src="docs/images/mold.png" width="300" alt="Mold"> | **Mold** | Nothing can be planted on the mold. | `mold` |
-| <img src="docs/images/max-plants.png" width="300" alt="Few plants"> | **Few plants** | Only so many plants can be on the lawn at the same time. | `max_plants` |
-| <img src="docs/images/lose-limit.png" width="300" alt="Keep your plants"> | **Keep your plants** | The zombies may only destroy so many plants. | `lose_limit` |
-| <img src="docs/images/spend-limit.png" width="300" alt="Spend little sun"> | **Spend little sun** | Only so much sun can be spent in the whole level. | `spend_limit` |
-| <img src="docs/images/produce-sun.png" width="300" alt="Collect sun"> | **Collect sun** | Collect a certain amount of sun before the level ends. | `produce_sun` |
-| <img src="docs/images/quick-kills.png" width="300" alt="Quick kills"> | **Quick kills** | Defeat a number of zombies within a few seconds. | `quick_kills` |
-| <img src="docs/images/no-mowers.png" width="300" alt="No lawn mowers"> | **No lawn mowers** | There are no lawn mowers to save a row. | `no_mowers` |
+| | |
+|---|---|
+| ![Conveyor belt](docs/images/conveyor-belt.png)<br>**Conveyor belt** (`conveyor`)<br>A belt brings the plants. They cost no sun, and there is nothing to choose. | ![Last Stand](docs/images/last-stand.png)<br>**Last Stand** (`last_stand`)<br>Plant everything first while time stands still, and then send for the zombies. |
+| ![Locked and Loaded](docs/images/locked.png)<br>**Locked and Loaded** (`locked`)<br>All or most of the plants are given. | ![Save Our Seeds](docs/images/endangered.png)<br>**Save Our Seeds** (`endangered`)<br>The plants on striped tiles have to survive. |
+| ![Flowers](docs/images/flowers.png)<br>**Flowers** (`flowers`)<br>Zombies may not walk over the line of flowers. | ![Mold](docs/images/mold.png)<br>**Mold** (`mold`)<br>Nothing can be planted on the mold. |
+| ![Few plants](docs/images/max-plants.png)<br>**Few plants** (`max_plants`)<br>Only so many plants can be on the lawn at the same time. | ![Keep your plants](docs/images/lose-limit.png)<br>**Keep your plants** (`lose_limit`)<br>The zombies may only destroy so many plants. |
+| ![Spend little sun](docs/images/spend-limit.png)<br>**Spend little sun** (`spend_limit`)<br>Only so much sun can be spent in the whole level. | ![Collect sun](docs/images/produce-sun.png)<br>**Collect sun** (`produce_sun`)<br>Collect a certain amount of sun before the level ends. |
+| ![Quick kills](docs/images/quick-kills.png)<br>**Quick kills** (`quick_kills`)<br>Defeat a number of zombies within a few seconds. | ![No lawn mowers](docs/images/no-mowers.png)<br>**No lawn mowers** (`no_mowers`)<br>There are no lawn mowers to save a row. |
 
-They work in every world, and a few levels have two of these rules at once. Use the last column to play or train on only one kind, such as `python train.py --level mold`.
+They work in every world, and a few levels have two of these rules at once. Use the name in brackets with `--level` to play or train on only one kind, such as `python train.py --level mold`.
 
 ### Play it yourself
 
