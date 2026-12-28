@@ -22,9 +22,9 @@ from simulation.pieces import TICK_SECONDS
 from learning.runs import LEADERBOARD, MODELS, find_run, fits_game, latest_run, load_model, new_run_path, ranked_runs, read_run, save_run, write_leaderboard
 from simulation.environment import DISCOUNT, TICKS_PER_STEP, training_environemnt
 
-# Steps in a new run, over all games. An estimate: with graves and water, 2 runs were at 32% and 45% test wins after 344,000
-# steps, where an easier version of the game was at 60%. That one had 73% after 516,000 steps and 78% after 1.1 million.
-DEFAULT_STEPS = 5_000_000
+# Steps in a new run, over all games. An estimate: with everything in the game, 6 runs of 1 million steps won 27% of the test
+# levels on average, from 15% to 42%, and most were still getting better. An early, much easier version had 78% after 1.1 million.
+DEFAULT_STEPS = 10_000_000
 # Steps played in each game before every update
 ROUND_STEPS = 256
 # Games played side by side. With fewer, a couple of lucky or unlucky levels can push the model the wrong way.
