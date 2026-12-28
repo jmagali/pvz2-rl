@@ -18,10 +18,12 @@ When the user suggests a change to how we work, add it to this list.
 Use Python 3.10 to 3.13. The code uses `match`, and `pygame` has no ready-made Windows install for 3.14.
 
 ```
-python -m pip install gymnasium numpy pygame torch
+python -m pip install -r requirements.txt
 python ppo.py
 python train.py
 ```
+
+`requirements.txt` has ranges and not exact versions, because the newest `numpy` and `torch` don't support Python 3.10. Add new packages there.
 
 `ppo.py` trains the model without a window, as fast as the processor allows. Each new run gets its own file in `models/`, such as `run_001.pt`, and a `run_001.csv` with the results of every round, to see whether it got better or worse. That folder is not committed. See `python ppo.py --help` for its options.
 

@@ -1,0 +1,11 @@
+# Everything the project needs, for Python 3.10 to 3.13. Install it with: python -m pip install -r requirements.txt
+# The ranges allow newer versions, but not the next major one, which can break things.
+
+# The standard way to connect a game to a learning program
+gymnasium>=1.0,<2
+# Fast tables of numbers. Python 3.10 gets an older version than 3.13.
+numpy>=2.1,<3
+# The window. 2.6.1 is the first version with a ready-made install for Python 3.13.
+pygame>=2.6.1,<3
+# The neural network
+torch>=2.6,<3
