@@ -16,13 +16,29 @@ An AI that learns to play **Plants vs. Zombies 2**. It picks its own plants, pla
 
 ## Quick start
 
-You need Python 3.10 to 3.13. Run these in this order:
+You need Python 3.10 to 3.13. First get the project and make a virtual environment:
 
 ```
 git clone https://github.com/jmagali/pvz2-rl.git
 cd pvz2-rl
-python -m pip install gymnasium numpy pygame torch
+python -m venv .venv
 ```
+
+Turn the environment on. It keeps these packages apart from your other projects:
+
+| System | Command |
+|---|---|
+| Windows, PowerShell | `.venv\Scripts\Activate.ps1` |
+| Windows, Command Prompt | `.venv\Scripts\activate.bat` |
+| Linux and macOS | `source .venv/bin/activate` |
+
+Then install everything the project needs:
+
+```
+python -m pip install -r requirements.txt
+```
+
+Now run these files:
 
 | Step | Command | What it does |
 |---|---|---|
@@ -89,12 +105,22 @@ Zombies use their real abilities, such as throwing imps, surfing, stealing sun a
 
 About 40% of the random levels have an extra rule, and the AI can see which one.
 
-| Conveyor belt | Last Stand | Flowers |
-|---|---|---|
-| ![A conveyor belt level](docs/images/conveyor-belt.png) | ![Planting before the zombies come](docs/images/last-stand.png) | ![A line of flowers](docs/images/flowers.png) |
-| A belt brings the plants, and they cost nothing. | Plant first while time stands still. | Zombies may not touch the line. |
+| | Level | The rule | `--level` |
+|---|---|---|---|
+| <img src="docs/images/conveyor-belt.png" width="300" alt="Conveyor belt"> | **Conveyor belt** | A belt brings the plants. They cost no sun, and there is nothing to choose. | `conveyor` |
+| <img src="docs/images/last-stand.png" width="300" alt="Last Stand"> | **Last Stand** | Plant everything first while time stands still, and then send for the zombies. | `last_stand` |
+| <img src="docs/images/locked.png" width="300" alt="Locked and Loaded"> | **Locked and Loaded** | All or most of the plants are given. | `locked` |
+| <img src="docs/images/endangered.png" width="300" alt="Save Our Seeds"> | **Save Our Seeds** | The plants on striped tiles have to survive. | `endangered` |
+| <img src="docs/images/flowers.png" width="300" alt="Flowers"> | **Flowers** | Zombies may not walk over the line of flowers. | `flowers` |
+| <img src="docs/images/mold.png" width="300" alt="Mold"> | **Mold** | Nothing can be planted on the mold. | `mold` |
+| <img src="docs/images/max-plants.png" width="300" alt="Few plants"> | **Few plants** | Only so many plants can be on the lawn at the same time. | `max_plants` |
+| <img src="docs/images/lose-limit.png" width="300" alt="Keep your plants"> | **Keep your plants** | The zombies may only destroy so many plants. | `lose_limit` |
+| <img src="docs/images/spend-limit.png" width="300" alt="Spend little sun"> | **Spend little sun** | Only so much sun can be spent in the whole level. | `spend_limit` |
+| <img src="docs/images/produce-sun.png" width="300" alt="Collect sun"> | **Collect sun** | Collect a certain amount of sun before the level ends. | `produce_sun` |
+| <img src="docs/images/quick-kills.png" width="300" alt="Quick kills"> | **Quick kills** | Defeat a number of zombies within a few seconds. | `quick_kills` |
+| <img src="docs/images/no-mowers.png" width="300" alt="No lawn mowers"> | **No lawn mowers** | There are no lawn mowers to save a row. | `no_mowers` |
 
-There are also levels with given plants, endangered plants, mold, no lawn mowers, limits for plants, lost plants and spent sun, and goals for collected sun and quick kills.
+They work in every world, and a few levels have two of these rules at once. Use the last column to play or train on only one kind, such as `python train.py --level mold`.
 
 ### Play it yourself
 
@@ -206,7 +232,7 @@ flowchart LR
 | [NumPy](https://numpy.org) | Fast tables of numbers for what the AI sees |
 | [pygame](https://www.pygame.org) | The window. All plants and zombies are drawn in code, without image files. |
 
-These four are the only packages you have to install. PPO is written in this project, without a training library. The charts page is plain HTML and JavaScript, and needs no internet.
+These four are the only packages you have to install, and [`requirements.txt`](requirements.txt) lists the versions that work. PPO is written in this project, without a training library. The charts page is plain HTML and JavaScript, and needs no internet.
 
 ## Project structure
 
@@ -215,6 +241,7 @@ pvz2-rl/
 ├── ppo.py                  Trains the model
 ├── train.py                Opens the window to watch the AI or play
 ├── charts.py               Makes the page with the results
+├── requirements.txt        The packages to install
 ├── CLAUDE.md               Detailed notes on how everything works
 │
 ├── simulation/             The game itself, without any drawing
