@@ -242,6 +242,7 @@ pvz2-rl/
 ├── train.py                Opens the window to watch the AI or play
 ├── charts.py               Makes the page with the results
 ├── requirements.txt        The packages to install
+├── LICENSE                 The MIT license
 ├── CLAUDE.md               Detailed notes on how everything works
 │
 ├── simulation/             The game itself, without any drawing
@@ -323,3 +324,7 @@ flowchart LR
 
 - Left out on purpose: Zombosses, and levels that are games of their own, such as Vasebreaker and Beghouled.
 - This is a fan project for learning. It is not connected to PopCap or Electronic Arts, who own Plants vs. Zombies. Check the game's terms of service before you let a program play it.
+
+## License
+
+The code is under the [MIT license](LICENSE): you may use, change and share it, as long as you keep the license text with it. This doesn't cover Plants vs. Zombies itself, such as its name and characters, or texts quoted from the wikis in `docs/`.
