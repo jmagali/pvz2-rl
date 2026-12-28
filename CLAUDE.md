@@ -18,10 +18,12 @@ When the user suggests a change to how we work, add it to this list.
 Use Python 3.10 to 3.13. The code uses `match`, and `pygame` has no ready-made Windows install for 3.14.
 
 ```
-python -m pip install gymnasium numpy pygame torch
+python -m pip install -r requirements.txt
 python ppo.py
 python train.py
 ```
+
+`requirements.txt` has ranges and not exact versions, because the newest `numpy` and `torch` don't support Python 3.10. Add new packages there.
 
 `ppo.py` trains the model without a window, as fast as the processor allows. Each new run gets its own file in `models/`, such as `run_001.pt`, and a `run_001.csv` with the results of every round, to see whether it got better or worse. That folder is not committed. See `python ppo.py --help` for its options.
 
@@ -86,6 +88,7 @@ Commands are in the main folder. The rest is grouped into `simulation/` (the gam
 - `checks/world_elements/`: the same for the special things of the worlds. `checks/elements.py` runs them, and `checks/element_games.py` plays random games with them.
 - `checks/level_types/`: the same for special levels. `checks/level_types.py` runs them.
 - `docs/`: what the wiki says about the plants (`plants.md`), plant food (`plant_food.md`), the zombies (`zombies.md`), the special things of the worlds and what we guessed there (`elements.md`), special levels and our guesses there (`special_levels.md`), and about hard levels, graves, water and cold winds (`levels.md`), so that it doesn't have to be looked up again.
+- `README.md`: the introduction for people who are new here, with its pictures in `docs/images/`. Update it when the commands, the requirements or the features change.
 - `charts.py`: the command that draws the training runs. It reads the `.csv`, `.pt` and `_games.jsonl` files and writes `models/charts.html`, one page that needs no internet. How the page looks and what it calculates is in `display/charts_template.html`, in plain JavaScript without libraries. A run's colour and dashes come from the number in its name, so they stay the same when other runs are added or hidden.
 - `learning/progress.py`: the table with the progress of several runs (`RunsProgress`). `ppo.py` gives each of those runs the hidden option `--report`, so that it prints its news in a form this file can read. New numbers for the table go through `say` in `train`.
 - `display/watch.py`: the window of `ppo.py --watch` (`TrainingWindow`). It only looks at the games, and `ppo.py` calls it after every tick and between parts of the learning and testing. It draws the lawns with `draw_pieces` in `renderer.py`, like the normal window.
